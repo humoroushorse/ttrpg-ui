@@ -68,7 +68,7 @@ test.describe('SSR Rendering Tests', () => {
     );
 
     // Should not have critical console errors
-    expect(criticalErrors.length).toBe(0);
+    expect(criticalErrors).toHaveLength(0);
   });
 });
 

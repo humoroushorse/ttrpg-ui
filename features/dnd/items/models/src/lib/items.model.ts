@@ -94,7 +94,6 @@ export interface ItemSchema {
   updated_by: string | null;
 }
 
-/** The list store's entity id */
 export const selectItemId: SelectEntityId<ItemSchema> = (item) => item.id;
 
 export const selectItemIdKey: EntityId = 'id' as keyof ItemSchema;

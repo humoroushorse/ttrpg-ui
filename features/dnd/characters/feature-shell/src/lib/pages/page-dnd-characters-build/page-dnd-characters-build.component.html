@@ -29,8 +29,8 @@
         </p>
       </mat-card-content>
     </mat-card>
-  } @else if (build.character(); as c) {
-    <h1 class="g-text-h1 m-0">Build {{ c.name }}</h1>
+  } @else if (build.character(); as character) {
+    <h1 class="g-text-h1 m-0">Build {{ character.name }}</h1>
 
     <div class="build-layout">
       <div class="flex flex-col gap-3">
@@ -38,8 +38,10 @@
           <mat-card-content>
             <div class="flex flex-col gap-2">
               <h3 class="g-text-h3 m-0">Class</h3>
-              @if (c.levels.length > 1) {
-                <p class="g-text-body-sm m-0">A new class replaces it on all {{ c.levels.length }} planned levels.</p>
+              @if (character.levels.length > 1) {
+                <p class="g-text-body-sm m-0">
+                  A new class replaces it on all {{ character.levels.length }} planned levels.
+                </p>
               }
               <lib-dnd-build-entry-picker kind="class" label="Class" />
             </div>
@@ -82,45 +84,46 @@
           </mat-card-content>
         </mat-card>
 
-        @let cs = currentSheet();
-        @if (cs?.spellcasting; as sc) {
+        @let current = currentSheet();
+        @if (current?.spellcasting; as spellcasting) {
           <mat-card>
             <mat-card-content>
               <div class="flex flex-col gap-2">
                 <h3 class="g-text-h3 m-0">Spells</h3>
                 <p class="g-text-body m-0">
-                  {{ sc.source }} at level {{ c.current_level }}: save DC
-                  <lib-dnd-sheet-stat [stat]="sc.save_dc" label="Spell save DC" />, attack
-                  <lib-dnd-sheet-stat [stat]="sc.attack" label="Spell attack" [bonus]="true" />.
-                  @if (sc.cantrips; as l) {
-                    Cantrips {{ l.chosen }} of {{ l.limit }}, picked at each level below.
+                  {{ spellcasting.source }} at level {{ character.current_level }}: save DC
+                  <lib-dnd-sheet-stat [stat]="spellcasting.save_dc" label="Spell save DC" />, attack
+                  <lib-dnd-sheet-stat [stat]="spellcasting.attack" label="Spell attack" [bonus]="true" />.
+                  @if (spellcasting.cantrips; as cantrips) {
+                    Cantrips {{ cantrips.chosen }} of {{ cantrips.limit }}, picked at each level below.
                   }
                 </p>
-                @if (sc.has_spellbook) {
+                @if (spellcasting.has_spellbook) {
                   <mat-slide-toggle
-                    [checked]="!!sc.spellbook_rule"
-                    [disabled]="c.rules_from === 'campaign' || build.saving()"
+                    [checked]="!!spellcasting.spellbook_rule"
+                    [disabled]="character.rules_from === 'campaign' || build.saving()"
                     (change)="onSpellbookRule($event.checked)"
                   >
                     <span class="g-text-body-sm">
                       Spellbook rule: learn spells into the spellbook at each level and prepare from it
-                      {{ c.rules_from === 'campaign' ? '(set by the campaign)' : '' }}
+                      {{ character.rules_from === 'campaign' ? '(set by the campaign)' : '' }}
                     </span>
                   </mat-slide-toggle>
                 }
-                @if (sc.change === 'level_up') {
+                @if (spellcasting.change === 'level_up') {
                   <p class="g-text-body-sm m-0">
-                    {{ sc.source }} learns its spells at each level: {{ sc.prepared?.chosen ?? 0 }} of
-                    {{ sc.prepared?.limit ?? 0 }} picked. They're in the picks below.
+                    {{ spellcasting.source }} learns its spells at each level:
+                    {{ spellcasting.prepared?.chosen ?? 0 }} of {{ spellcasting.prepared?.limit ?? 0 }} picked. They're
+                    in the picks below.
                   </p>
                 } @else {
                   <p class="g-text-body-sm m-0">
                     Preparing is optional here: the sheet has the same list. The counts are at the current level.
                   </p>
-                  @if (cs) {
+                  @if (current) {
                     <lib-dnd-prepared-spells
-                      [character]="c"
-                      [sheet]="cs"
+                      [character]="character"
+                      [sheet]="current"
                       [saving]="build.saving()"
                       (toggled)="onSpellToggled($event)"
                     />
@@ -141,7 +144,7 @@
               @for (group of pointsByLevel(); track group.level) {
                 <h4 class="g-text-h4 m-0">
                   Level {{ group.level }}
-                  @if (group.level > c.current_level) {
+                  @if (group.level > character.current_level) {
                     <span class="g-text-caption">planned</span>
                   }
                 </h4>
@@ -155,22 +158,27 @@
           </mat-card-content>
         </mat-card>
 
-        @if (build.orphans().length || build.unplanned().length) {
+        @if (build.leftoverPicks().length || build.unplanned().length) {
           <mat-card>
             <mat-card-content>
               <div class="flex flex-col gap-2">
-                @if (build.orphans().length) {
+                @if (build.leftoverPicks().length) {
                   <h3 class="g-text-h3 m-0">Picks nothing asks for</h3>
                   <p class="g-text-body-sm m-0">
                     Left over from an earlier class, species, background or feat. A pick that granted others can be
                     removed once those are.
                   </p>
-                  @for (o of build.orphans(); track o.id) {
+                  @for (o of build.leftoverPicks(); track o.id) {
                     <div class="flex flex-row items-center gap-2">
                       <span class="g-text-body grow">
                         {{ o | choiceLabel }} <span class="g-text-caption">{{ o.kind }}, {{ o.slot }}</span>
                       </span>
-                      <button mat-stroked-button type="button" [disabled]="build.saving()" (click)="onRemoveOrphan(o)">
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        [disabled]="build.saving()"
+                        (click)="onRemoveLeftover(o)"
+                      >
                         Remove
                       </button>
                     </div>
@@ -187,7 +195,12 @@
                         Level {{ o.level }}: {{ o | choiceLabel }}
                         <span class="g-text-caption">{{ o.kind }}, {{ o.slot }}</span>
                       </span>
-                      <button mat-stroked-button type="button" [disabled]="build.saving()" (click)="onRemoveOrphan(o)">
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        [disabled]="build.saving()"
+                        (click)="onRemoveLeftover(o)"
+                      >
                         Remove
                       </button>
                     </div>
@@ -227,34 +240,36 @@
           </mat-card-content>
         </mat-card>
 
-        @if (build.sheet(); as s) {
+        @if (build.sheet(); as sheet) {
           <mat-card>
             <mat-card-content>
               <div class="flex flex-col gap-2">
-                <h3 class="g-text-h3 m-0">{{ className() ?? 'No class' }} {{ s.level }}</h3>
-                @if (s.level !== c.current_level) {
-                  <p class="g-text-body-sm m-0">At the plan's top level; the current level is {{ c.current_level }}.</p>
+                <h3 class="g-text-h3 m-0">{{ className() ?? 'No class' }} {{ sheet.level }}</h3>
+                @if (sheet.level !== character.current_level) {
+                  <p class="g-text-body-sm m-0">
+                    At the plan's top level; the current level is {{ character.current_level }}.
+                  </p>
                 }
                 <div class="build-abilities">
                   @for (a of abilities; track a.code) {
                     <div class="flex flex-col items-center">
                       <span class="g-text-label-sm">{{ a.code | uppercase }}</span>
                       <span class="g-text-body-strong"
-                        ><lib-dnd-sheet-stat [stat]="s.abilities[a.code].score" [label]="a.name"
+                        ><lib-dnd-sheet-stat [stat]="sheet.abilities[a.code].score" [label]="a.name"
                       /></span>
-                      <span class="g-text-caption">{{ s.abilities[a.code].modifier | signed }}</span>
+                      <span class="g-text-caption">{{ sheet.abilities[a.code].modifier | signed }}</span>
                     </div>
                   }
                 </div>
                 <p class="g-text-body m-0">
-                  AC <lib-dnd-sheet-stat [stat]="s.armor_class" label="Armor Class" /> · HP
-                  <lib-dnd-sheet-stat [stat]="s.hit_points.max" label="Max HP" /> · Speed
-                  {{ s.speed.walk?.value ?? '?' }} ft · {{ s.size || 'size?' }}
+                  AC <lib-dnd-sheet-stat [stat]="sheet.armor_class" label="Armor Class" /> · HP
+                  <lib-dnd-sheet-stat [stat]="sheet.hit_points.max" label="Max HP" /> · Speed
+                  {{ sheet.speed.walk?.value ?? '?' }} ft · {{ sheet.size || 'size?' }}
                 </p>
                 <p class="g-text-body-sm m-0">{{ openCount() }} picks still open.</p>
-                @if (s.issues.length) {
+                @if (sheet.issues.length) {
                   <ul class="build-issues">
-                    @for (i of s.issues; track $index) {
+                    @for (i of sheet.issues; track $index) {
                       <li class="g-text-body-sm" [class]="'g-color-' + i.severity">{{ i.message }}</li>
                     }
                   </ul>

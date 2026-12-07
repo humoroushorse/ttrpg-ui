@@ -1,0 +1,30 @@
+.dnd-vtt-scene-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-scene-settings-header,
+.dnd-vtt-scene-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-scene-settings-row {
+  display: grid;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+  grid-template-columns: 1fr 1fr;
+}
+
+.dnd-vtt-scene-settings-color {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-scene-settings-slider {
+  display: flex;
+  flex-direction: column;
+}

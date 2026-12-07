@@ -1,0 +1,13 @@
+<header class="shared-dialog-header">
+  <h2 class="g-text-h2 shared-dialog-title">{{ title() }}</h2>
+  <button
+    mat-icon-button
+    type="button"
+    class="shared-dialog-close"
+    [matTooltip]="closeLabel()"
+    [attr.aria-label]="closeLabel()"
+    (click)="close()"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</header>

@@ -1,34 +1,34 @@
-@let p = point();
+@let choicePoint = point();
 
 <div class="flex flex-col gap-2">
   <div class="flex flex-row flex-wrap items-baseline gap-2">
-    <span class="g-text-body-strong">{{ p.source }}</span>
-    <span class="g-text-body">{{ p.text ?? p.kinds.join(' or ') }}</span>
-    @if (p.open) {
-      <span class="g-text-caption">{{ p.chosen }}</span>
+    <span class="g-text-body-strong">{{ choicePoint.source }}</span>
+    <span class="g-text-body">{{ choicePoint.text ?? choicePoint.kinds.join(' or ') }}</span>
+    @if (choicePoint.open) {
+      <span class="g-text-caption">{{ choicePoint.chosen }}</span>
     } @else {
       <span class="g-text-caption" [class.g-color-warning]="!full()" data-point-count
-        >{{ p.chosen }} of {{ p.count }}</span
+        >{{ choicePoint.chosen }} of {{ choicePoint.count }}</span
       >
     }
   </div>
 
-  @if (p.options?.length) {
+  @if (choicePoint.options?.length) {
     <ul class="m-0 flex list-none flex-col gap-1 p-0">
-      @for (o of p.options; track o.label) {
+      @for (option of choicePoint.options; track option.label) {
         <li class="g-text-body">
-          <span class="g-text-body-strong">{{ o.label }}:</span> {{ o.text }}
+          <span class="g-text-body-strong">{{ option.label }}:</span> {{ option.text }}
         </li>
       }
     </ul>
   }
 
   @if (picks().length) {
-    <mat-chip-set [attr.aria-label]="p.source + ' picks'">
-      @for (c of picks(); track c.id) {
-        <mat-chip [disabled]="build.saving()" (removed)="onRemove(c)">
-          {{ pickLabel(c) }}
-          <button matChipRemove [attr.aria-label]="'Remove ' + pickLabel(c)">
+    <mat-chip-set [attr.aria-label]="choicePoint.source + ' picks'">
+      @for (pick of picks(); track pick.id) {
+        <mat-chip [disabled]="build.saving()" (removed)="onRemove(pick)">
+          {{ pickLabel(pick) }}
+          <button matChipRemove [attr.aria-label]="'Remove ' + pickLabel(pick)">
             <mat-icon>cancel</mat-icon>
           </button>
         </mat-chip>
@@ -38,15 +38,17 @@
 
   @if (canPick()) {
     <div class="flex flex-row flex-wrap items-center gap-2">
-      @if (p.kinds.length > 1) {
+      @if (choicePoint.kinds.length > 1) {
         <mat-button-toggle-group
           [value]="kind()"
           (change)="onKind($event.value)"
           [hideSingleSelectionIndicator]="true"
           aria-label="Answer with"
         >
-          @for (k of p.kinds; track k) {
-            <mat-button-toggle [value]="k">{{ k === 'asi' ? 'Ability increase' : (k | codeLabel) }}</mat-button-toggle>
+          @for (kindOption of choicePoint.kinds; track kindOption) {
+            <mat-button-toggle [value]="kindOption">
+              {{ kindOption === 'asi' ? 'Ability increase' : (kindOption | codeLabel) }}
+            </mat-button-toggle>
           }
         </mat-button-toggle-group>
       }
@@ -59,8 +61,8 @@
             [hideSingleSelectionIndicator]="true"
             aria-label="Split"
           >
-            @for (s of asiSplits(); track $index) {
-              <mat-button-toggle [value]="s">{{ splitLabel(s) }}</mat-button-toggle>
+            @for (split of asiSplits(); track $index) {
+              <mat-button-toggle [value]="split">{{ splitLabel(split) }}</mat-button-toggle>
             }
           </mat-button-toggle-group>
         }
@@ -68,8 +70,8 @@
           <mat-form-field subscriptSizing="dynamic" class="point-select-sm">
             <mat-label>+{{ part }}</mat-label>
             <mat-select [value]="asiPicks()[$index]" (selectionChange)="onAsiAbility($index, $event.value)">
-              @for (a of asiChoices($index); track a) {
-                <mat-option [value]="a">{{ a | codeLabel }}</mat-option>
+              @for (ability of asiChoices($index); track ability) {
+                <mat-option [value]="ability">{{ ability | codeLabel }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -87,7 +89,7 @@
               [optionTemplate]="catalogOption"
               [debounceTime]="250"
               [placeholder]="'Search by name'"
-              [dataTestId]="p.slot"
+              [dataTestId]="choicePoint.slot"
             />
           </mat-form-field>
         }
@@ -101,12 +103,12 @@
             [viewValueAccessorFn]="valueLabel"
             [optionTemplate]="valueOption"
             multiInstanceTerm="options"
-            [dataTestId]="p.slot"
+            [dataTestId]="choicePoint.slot"
           />
         </mat-form-field>
       } @else {
         <mat-form-field subscriptSizing="dynamic" class="grow">
-          <mat-label>{{ p.text ?? 'Type the ' + kind() }}</mat-label>
+          <mat-label>{{ choicePoint.text ?? 'Type the ' + kind() }}</mat-label>
           <input matInput #text [value]="freeText()" (input)="freeText.set(text.value)" (keydown.enter)="onTextAdd()" />
         </mat-form-field>
         @if (freeText().trim(); as typed) {
@@ -126,21 +128,22 @@
   }
 </div>
 
-<ng-template #catalogOption let-o>
-  {{ o.name }}
+<ng-template #catalogOption let-option>
+  {{ option.name }}
   <span class="g-text-caption">
-    {{ o.source_slug }}{{ o.level !== undefined ? ', level ' + o.level : '' }}{{ o.category ? ', ' + o.category : '' }}
+    {{ option.source_slug }}{{ option.level !== undefined ? ', level ' + option.level : ''
+    }}{{ option.category ? ', ' + option.category : '' }}
   </span>
-  @if (!o.allowed) {
-    <span class="g-text-caption"> — {{ o.reasons?.join('; ') }}</span>
-  } @else if (o.chosen && !replacing()) {
+  @if (!option.allowed) {
+    <span class="g-text-caption"> — {{ option.reasons?.join('; ') }}</span>
+  } @else if (option.chosen && !replacing()) {
     <span class="g-text-caption"> — already picked</span>
   }
 </ng-template>
 
-<ng-template #valueOption let-v>
-  {{ valueLabel(v) }}
-  @if (alreadyHas(v)) {
+<ng-template #valueOption let-value>
+  {{ valueLabel(value) }}
+  @if (alreadyHas(value)) {
     <span class="g-text-caption"> — already proficient</span>
   }
 </ng-template>

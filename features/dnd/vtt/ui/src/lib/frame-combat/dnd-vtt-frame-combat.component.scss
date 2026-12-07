@@ -1,0 +1,22 @@
+.dnd-vtt-frame-combat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-frame-combat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+
+  mat-form-field {
+    width: 7rem;
+  }
+}
+
+// Roll and its menu of ways to roll, as one control
+.dnd-vtt-frame-combat-split {
+  display: inline-flex;
+  align-items: center;
+}

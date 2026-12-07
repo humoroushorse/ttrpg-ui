@@ -1,0 +1,50 @@
+@let resource = monster();
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-2">
+  <div>
+    <a mat-button routerLink="/dnd/monsters"><mat-icon>arrow_back</mat-icon> Monsters</a>
+  </div>
+  @if (resource.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading monster" />
+  }
+  @if (resource.status() === 'error') {
+    <mat-card>
+      <mat-card-content>
+        <p class="g-text-body g-color-error m-0">{{ errorMessage() }}</p>
+      </mat-card-content>
+    </mat-card>
+  } @else if (shown(); as monster) {
+    <mat-card>
+      <mat-card-content>
+        <div class="flex flex-col gap-4">
+          <header class="flex flex-row flex-wrap items-start gap-4">
+            @if (monster.token_url) {
+              <img
+                class="size-16 shrink-0 rounded-full"
+                [src]="monster.token_url"
+                alt=""
+                referrerpolicy="no-referrer"
+              />
+            }
+            <div class="flex grow flex-col gap-1">
+              <h1 class="g-text-h1 m-0">{{ monster.name }}</h1>
+              <p class="g-text-body m-0">Source: {{ sourceLine() }}</p>
+              <p class="g-text-body-sm m-0" [class.g-color-warning]="!monster.is_srd">
+                {{
+                  monster.is_srd
+                    ? 'In the System Reference Document: it can go on the table.'
+                    : 'Not in the System Reference Document.'
+                }}
+              </p>
+            </div>
+          </header>
+          <mat-divider />
+          <lib-dnd-monster-stat-block [monster]="monster" [sectionLevel]="2" />
+          @if (monster.description) {
+            <mat-divider />
+            <div class="g-prose" [innerHTML]="monster.description"></div>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

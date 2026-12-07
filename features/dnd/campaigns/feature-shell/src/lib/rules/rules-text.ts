@@ -32,32 +32,35 @@ export const OPTIONAL_RULES: { key: Exclude<keyof OptionalRules, 'encumbrance'>;
 ];
 
 /** The rule set in words, a line per part, for reading */
-export const rulesSummary = (r: Rules): { label: string; text: string }[] => {
-  const other = r.edition === 2024 ? 2014 : 2024;
-  const methods = r.ability_score_methods.map((m) => {
-    if (m === 'point_buy') return `Point Buy (${r.point_buy_budget} points)`;
-    if (m === 'rolled') return `Rolled (last ${r.rolled_sets_kept} sets kept)`;
-    return titleWords(m);
+export const rulesSummary = (rules: Rules): { label: string; text: string }[] => {
+  const other = rules.edition === 2024 ? 2014 : 2024;
+  const methods = rules.ability_score_methods.map((method) => {
+    if (method === 'point_buy') return `Point Buy (${rules.point_buy_budget} points)`;
+    if (method === 'rolled') return `Rolled (last ${rules.rolled_sets_kept} sets kept)`;
+    return titleWords(method);
   });
-  const optional = OPTIONAL_RULES.filter((o) => r.optional_rules[o.key]).map((o) => o.label);
-  if (r.optional_rules.encumbrance !== 'off') optional.push(`${titleWords(r.optional_rules.encumbrance)} encumbrance`);
-  const extras = [r.allow_unearthed_arcana && 'Unearthed Arcana', r.allow_playtest && 'playtest content'].filter(
-    Boolean,
-  );
+  const optional = OPTIONAL_RULES.filter((o) => rules.optional_rules[o.key]).map((o) => o.label);
+  if (rules.optional_rules.encumbrance !== 'off') {
+    optional.push(`${titleWords(rules.optional_rules.encumbrance)} encumbrance`);
+  }
+  const extras = [
+    rules.allow_unearthed_arcana && 'Unearthed Arcana',
+    rules.allow_playtest && 'playtest content',
+  ].filter(Boolean);
   return [
     {
       label: 'Edition',
-      text: `${r.edition}; ${other} content: ${OTHER_EDITION_LABELS[r.other_edition.default].toLowerCase()}`,
+      text: `${rules.edition}; ${other} content: ${OTHER_EDITION_LABELS[rules.other_edition.default].toLowerCase()}`,
     },
     { label: 'Extra content', text: extras.length ? extras.join(' and ') : 'No Unearthed Arcana or playtest' },
-    { label: 'Sources', text: r.sources.allow ? r.sources.allow.join(', ') : 'Every source' },
+    { label: 'Sources', text: rules.sources.allow ? rules.sources.allow.join(', ') : 'Every source' },
     {
       label: 'Ability scores',
-      text: `${methods.join(', ')}; ${titleWords(r.ability_score_default)} by default`,
+      text: `${methods.join(', ')}; ${titleWords(rules.ability_score_default)} by default`,
     },
     {
       label: 'Hit points',
-      text: `${r.hp_methods.map(titleWords).join(', ')}; ${titleWords(r.hp_default)} by default`,
+      text: `${rules.hp_methods.map(titleWords).join(', ')}; ${titleWords(rules.hp_default)} by default`,
     },
     { label: 'Optional rules', text: optional.length ? optional.join(', ') : 'None' },
   ];

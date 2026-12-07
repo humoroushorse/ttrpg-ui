@@ -3,8 +3,8 @@ import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/loca
 import { SharedTableToolsColumnSettingsComponent } from './shared-table-tools-column-settings.component';
 
 describe('SharedTableToolsColumnSettingsComponent', () => {
-  let component: SharedTableToolsColumnSettingsComponent;
-  let fixture: ComponentFixture<SharedTableToolsColumnSettingsComponent>;
+  let component: SharedTableToolsColumnSettingsComponent<unknown>;
+  let fixture: ComponentFixture<SharedTableToolsColumnSettingsComponent<unknown>>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({

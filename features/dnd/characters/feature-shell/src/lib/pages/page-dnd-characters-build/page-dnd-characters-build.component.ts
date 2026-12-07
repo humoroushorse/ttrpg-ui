@@ -73,7 +73,7 @@ export class PageDndCharactersBuildComponent {
 
   /** The picks below the origin pickers, by the level that asks for them */
   protected readonly pointsByLevel = computed(() => {
-    const points = (this.build.sheet()?.choice_points ?? []).filter((p) => !ORIGIN_SLOTS.has(p.slot));
+    const points = (this.build.sheet()?.choice_points ?? []).filter((point) => !ORIGIN_SLOTS.has(point.slot));
     const levels = [...new Set(points.map((p) => p.level))].sort((a, b) => a - b);
     return levels.map((level) => ({ level, points: points.filter((p) => p.level === level) }));
   });
@@ -113,9 +113,9 @@ export class PageDndCharactersBuildComponent {
   private readonly currentLevelSheet = rxResource({
     params: computed(
       () => {
-        const c = this.build.character();
-        if (!c || c.current_level === this.build.buildLevel()) return undefined;
-        return { id: c.id, level: c.current_level, version: c.version };
+        const character = this.build.character();
+        if (!character || character.current_level === this.build.buildLevel()) return undefined;
+        return { id: character.id, level: character.current_level, version: character.version };
       },
       { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
     ),
@@ -130,9 +130,9 @@ export class PageDndCharactersBuildComponent {
 
   /** Prepared spells are the current level's: the sheet there (the builder's own when it's the same level) */
   protected readonly currentSheet = computed(() => {
-    const c = this.build.character();
-    if (!c) return null;
-    if (c.current_level === this.build.buildLevel()) return this.build.sheet();
+    const character = this.build.character();
+    if (!character) return null;
+    if (character.current_level === this.build.buildLevel()) return this.build.sheet();
     return this.loadedCurrentSheet() ?? null;
   });
 
@@ -144,7 +144,7 @@ export class PageDndCharactersBuildComponent {
     }));
   }
 
-  onRemoveOrphan(choice: Choice): void {
+  onRemoveLeftover(choice: Choice): void {
     this.build.write({ run: removeChoiceWrite(choice) });
   }
 

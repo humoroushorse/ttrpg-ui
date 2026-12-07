@@ -6,7 +6,6 @@ import { DndItemModels } from '@ttrpg-ui/features/dnd/items/models';
 
 type Item = DndItemModels.Items.ItemSchema;
 
-/** The API's list response */
 interface ItemQueryResponse {
   entities?: Item[];
   total_entities_count?: number;
@@ -33,7 +32,6 @@ const LIST_FIELDS: (keyof Item)[] = [
   'weight',
 ];
 
-/** The items API: /items under the configured base path */
 @Injectable({ providedIn: 'root' })
 export class DndItemApiService {
   private readonly config = inject(DndItemModels.Service.DND_ITEM_API_SERVICE_CONFIG_TOKEN);

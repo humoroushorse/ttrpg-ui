@@ -34,6 +34,11 @@
   --g-color-error-container: #{red-palette.color(90)};
   --g-color-on-error: #{red-palette.color(100)};
   --g-color-on-error-container: #{red-palette.color(10)};
+  // Success: things going well (healthy, a helpful effect), from Material's green palette
+  --g-color-success: #{map.get(mat.$green-palette, 40)};
+  --g-color-success-container: #{map.get(mat.$green-palette, 90)};
+  --g-color-on-success: #{map.get(mat.$green-palette, 100)};
+  --g-color-on-success-container: #{map.get(mat.$green-palette, 10)};
 
   // Info color tokens (blue)
   --g-color-info: #{blue-palette.color(40)};

@@ -1,0 +1,415 @@
+<section class="dnd-vtt-gm-panel" aria-label="DM tools">
+  <header class="dnd-vtt-gm-panel-header" libVttPanelHandle>
+    <h3 class="g-text-h3 m-0 grow">DM tools</h3>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close DM tools"
+      aria-label="Close DM tools"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  <mat-tab-group animationDuration="0ms" [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
+    <mat-tab label="Scenes">
+      <div class="dnd-vtt-gm-panel-body">
+        @if (editing(); as scene) {
+          <lib-dnd-vtt-scene-settings
+            [scene]="scene"
+            [scenes]="scenes()"
+            [active]="scene.id === activeSceneId()"
+            [busy]="busy()"
+            (save)="updateScene.emit({ id: scene.id, fields: $event })"
+            (deleteScene)="deleteScene.emit(scene)"
+            (dismiss)="editingId.set(null)"
+          />
+        } @else {
+          @if (currentSceneId() !== null) {
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="!hasMap()"
+              [matTooltip]="hasMap() ? '' : 'The scene needs a map first'"
+              (click)="fitGrid.emit()"
+            >
+              <mat-icon>grid_on</mat-icon> Fit the grid to the map
+            </button>
+            <div class="dnd-vtt-gm-panel-row">
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="busy()"
+                matTooltip="Remember where every token is now, so Reset can put them back"
+                (click)="saveStart.emit()"
+              >
+                <mat-icon>bookmark_add</mat-icon> Save as start
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="busy() || !shown()?.start_saved_at"
+                matTooltip="Every token back where it was saved: placed since go, removed ones return"
+                (click)="resetToStart.emit()"
+              >
+                <mat-icon>restart_alt</mat-icon> Reset
+              </button>
+            </div>
+            <p class="g-text-body-sm m-0">
+              @if (shown()?.start_saved_at; as savedAt) {
+                Start saved {{ savedAt | date: 'medium' }}
+              } @else {
+                No start saved for this scene yet
+              }
+            </p>
+          }
+          @if (!following()) {
+            <button mat-stroked-button type="button" (click)="openScene.emit(null)">
+              <mat-icon>sync</mat-icon> Back to the table's scene
+            </button>
+          }
+          <ul class="dnd-vtt-gm-panel-list">
+            @for (row of tree(); track row.scene.id) {
+              <li class="dnd-vtt-gm-panel-scene" [style.--dnd-depth]="row.depth">
+                <span class="g-text-body grow">
+                  {{ row.scene.name }}
+                  @if (row.scene.id === activeSceneId()) {
+                    <span class="g-text-label-sm g-color-primary">· everyone's here</span>
+                  }
+                  @if (row.scene.id === currentSceneId()) {
+                    <span class="g-text-label-sm">· showing</span>
+                  }
+                  @if (splitCounts().get(row.scene.id); as split) {
+                    <span class="g-text-label-sm g-color-info">
+                      · {{ split === 1 ? '1 player' : split + ' players' }}
+                    </span>
+                  }
+                </span>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-label]="'Settings of ' + row.scene.name"
+                  matTooltip="Settings"
+                  (click)="editingId.set(row.scene.id)"
+                >
+                  <mat-icon>settings</mat-icon>
+                </button>
+                @if (row.scene.id !== currentSceneId()) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Open ' + row.scene.name + ' (only you)'"
+                    matTooltip="Open (only you)"
+                    (click)="openScene.emit(row.scene.id)"
+                  >
+                    <mat-icon>visibility</mat-icon>
+                  </button>
+                }
+                @if (row.scene.id !== activeSceneId()) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Show ' + row.scene.name + ' to everyone'"
+                    matTooltip="Show to everyone"
+                    (click)="activateScene.emit(row.scene.id)"
+                  >
+                    <mat-icon>groups</mat-icon>
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li class="g-text-body-sm">No scenes yet. Make one below.</li>
+            }
+          </ul>
+          <form class="dnd-vtt-gm-panel-form" aria-label="New scene" [formRoot]="sceneForm">
+            <h4 class="g-text-h4 m-0">New scene</h4>
+            <mat-form-field>
+              <mat-label>Name</mat-label>
+              <input matInput [formField]="sceneForm.name" />
+              <mat-error>Give it a name</mat-error>
+            </mat-form-field>
+            <div class="dnd-vtt-gm-panel-row">
+              <mat-form-field>
+                <mat-label>Width (cells)</mat-label>
+                <input matInput type="number" [formField]="sceneForm.widthCells" />
+                <mat-error>A whole number, 1 to 500</mat-error>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Height (cells)</mat-label>
+                <input matInput type="number" [formField]="sceneForm.heightCells" />
+                <mat-error>A whole number, 1 to 500</mat-error>
+              </mat-form-field>
+            </div>
+            <mat-form-field>
+              <mat-label>Map image URL (optional)</mat-label>
+              <input matInput type="url" [formField]="sceneForm.mapUrl" />
+              <mat-hint>The host must allow CORS</mat-hint>
+              <mat-error>An http(s) URL, or nothing for a blank grid</mat-error>
+            </mat-form-field>
+            <div class="dnd-vtt-gm-panel-row">
+              <mat-form-field>
+                <mat-label>Pixels per cell</mat-label>
+                <input matInput type="number" [formField]="sceneForm.cellPx" />
+                <mat-error>8 to 1024</mat-error>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Grid</mat-label>
+                <mat-select [formField]="sceneForm.gridType">
+                  <mat-option value="square">Square</mat-option>
+                  <mat-option value="none">None</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <button mat-flat-button type="submit" [showProgress]="busy()">
+              <mat-icon>add</mat-icon> Make the scene
+              <mat-spinner progressIndicator diameter="18" aria-label="Making the scene" />
+            </button>
+          </form>
+          <button
+            mat-button
+            type="button"
+            [attr.aria-expanded]="recentlyDeletedOpen()"
+            (click)="onToggleRecentlyDeleted()"
+          >
+            <mat-icon>{{ recentlyDeletedOpen() ? 'expand_less' : 'restore_from_trash' }}</mat-icon> Recently deleted
+          </button>
+          @if (recentlyDeletedOpen()) {
+            @if (recentlyDeleted(); as deleted) {
+              <ul class="dnd-vtt-gm-panel-list">
+                @for (group of recentlyDeletedGroups(); track group.deletedAt) {
+                  @for (root of group.roots; track root.id) {
+                    <li class="dnd-vtt-gm-panel-scene">
+                      <span class="g-text-body grow">
+                        {{ root.name }}
+                        @if (group.inside > 0) {
+                          <span class="g-text-label-sm">and {{ group.inside }} inside</span>
+                        }
+                        <span class="g-text-label-sm">· {{ group.deletedAt | date: 'medium' }}</span>
+                      </span>
+                      <button mat-stroked-button type="button" [disabled]="busy()" (click)="restoreScene.emit(root.id)">
+                        Restore
+                      </button>
+                    </li>
+                  }
+                } @empty {
+                  <li class="g-text-body-sm">Nothing deleted.</li>
+                }
+              </ul>
+              <p class="g-text-body-sm m-0">
+                Deleted scenes are kept {{ deleted.keep_days }} days, then gone for good.
+              </p>
+            } @else {
+              <p class="g-text-body-sm m-0" role="status">Loading…</p>
+            }
+          }
+        }
+      </div>
+    </mat-tab>
+    <mat-tab label="Tokens" [disabled]="currentSceneId() === null">
+      <div class="dnd-vtt-gm-panel-body">
+        <h4 class="g-text-h4 m-0">Characters</h4>
+        <p class="g-text-body-sm m-0">Drag one onto the map, or right-click the map to place one there.</p>
+        <ul class="dnd-vtt-gm-panel-list">
+          @for (c of characters(); track c.id) {
+            @let here = placed().has(c.id);
+            <li
+              class="dnd-vtt-gm-panel-scene"
+              [class.dnd-vtt-gm-panel-draggable]="!here"
+              [attr.draggable]="here ? null : 'true'"
+              (dragstart)="onDragStart($event, c.id)"
+            >
+              @if (!here) {
+                <mat-icon class="dnd-vtt-gm-panel-grip" aria-hidden="true">drag_indicator</mat-icon>
+              }
+              <span class="g-text-body grow">{{ c.name }}</span>
+              @if (here) {
+                <span class="g-text-label-sm">on the scene</span>
+              } @else {
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="addCharacter.emit(c.id)">
+                  Place
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="g-text-body-sm">The campaign has no characters yet.</li>
+          }
+        </ul>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="busy()"
+          matTooltip="Everyone without a token here, in the arrival zone (or the middle)"
+          (click)="placeParty.emit()"
+        >
+          <mat-icon>groups</mat-icon> Place the party
+        </button>
+        <h4 class="g-text-h4 m-0">Arrival zone</h4>
+        <p class="g-text-body-sm m-0">
+          @if (arrivalZone(); as zone) {
+            {{ zone.width }} × {{ zone.height }} cells. Arriving characters go here, and players place theirs here when
+            the table lets them.
+          } @else {
+            None: arriving characters go to the middle of the scene.
+          }
+        </p>
+        <div class="dnd-vtt-gm-panel-row">
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="drawArrivalZone.emit()">
+            <mat-icon>highlight_alt</mat-icon> {{ arrivalZone() ? 'Redraw' : 'Draw' }}
+          </button>
+          @if (arrivalZone()) {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="clearArrivalZone.emit()">
+              <mat-icon>clear</mat-icon> Clear
+            </button>
+          }
+        </div>
+        <form class="dnd-vtt-gm-panel-form" aria-label="New marker" [formRoot]="markerForm">
+          <h4 class="g-text-h4 m-0">Marker</h4>
+          <mat-form-field>
+            <mat-label>Name</mat-label>
+            <input matInput [formField]="markerForm.name" />
+            <mat-error>Give it a name</mat-error>
+          </mat-form-field>
+          <div class="dnd-vtt-gm-panel-row">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>Disposition</mat-label>
+              <mat-select [formField]="markerForm.disposition">
+                @for (d of dispositions; track d) {
+                  <mat-option [value]="d">{{ d | titlecase }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>Size</mat-label>
+              <mat-select [formField]="markerForm.sizeCells">
+                @for (s of sizes; track s.cells) {
+                  <mat-option [value]="s.cells">{{ s.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Controlled by</mat-label>
+            <mat-select canSelectNullableOptions [formField]="markerForm.controllerCharacterId">
+              <mat-option [value]="null">Only the DM</mat-option>
+              @for (c of characters(); track c.id) {
+                <mat-option [value]="c.id">{{ c.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>A familiar or summon: that character's player can move it</mat-hint>
+          </mat-form-field>
+          <mat-checkbox [formField]="markerForm.hidden">Hidden from players (DM layer)</mat-checkbox>
+          @if (markerAt(); as at) {
+            <p class="g-text-body-sm m-0">
+              Goes at the spot picked on the map ({{ at.x }}, {{ at.y }}).
+              <button mat-button type="button" (click)="clearMarkerAt.emit()">Anywhere</button>
+            </p>
+          }
+          <button mat-flat-button type="submit" [showProgress]="busy()">
+            <mat-icon>add</mat-icon> Place the marker
+            <mat-spinner progressIndicator diameter="18" aria-label="Placing the marker" />
+          </button>
+        </form>
+      </div>
+    </mat-tab>
+    <mat-tab label="Monsters" [disabled]="currentSceneId() === null">
+      <div class="dnd-vtt-gm-panel-body">
+        <!-- the page's monster picker: its list and stat blocks come from the table's store -->
+        <ng-content />
+      </div>
+    </mat-tab>
+    <mat-tab label="Players">
+      <div class="dnd-vtt-gm-panel-body">
+        <h4 class="g-text-h4 m-0">At this table</h4>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Characters arrive</mat-label>
+          <mat-select
+            [value]="tableSettings().arrival"
+            [disabled]="busy()"
+            (valueChange)="updateTableSettings.emit({ arrival: $event })"
+          >
+            <mat-option value="dm">Placed by the DM</mat-option>
+            <mat-option value="auto">Placed for them, in the arrival zone</mat-option>
+            <mat-option value="players">Placed by their players</mat-option>
+          </mat-select>
+          <mat-hint>A character that already has a token on a scene keeps it where it was left</mat-hint>
+        </mat-form-field>
+        <div class="dnd-vtt-gm-panel-row">
+          <mat-form-field>
+            <mat-label>Summons and familiars</mat-label>
+            <mat-select
+              [value]="tableSettings().summons"
+              [disabled]="busy()"
+              (valueChange)="updateTableSettings.emit({ summons: $event })"
+            >
+              <mat-option value="dms">Placed by the DM</mat-option>
+              <mat-option value="players">Players place their own</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Per character, a scene</mat-label>
+            <input matInput type="number" [formField]="summonsCapForm.perCharacter" (change)="onSummonsCap()" />
+            <mat-error>A whole number, 1 to 20</mat-error>
+          </mat-form-field>
+        </div>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Players see markers' health</mat-label>
+          <mat-select
+            [value]="tableSettings().marker_health"
+            [disabled]="busy()"
+            (valueChange)="updateTableSettings.emit({ marker_health: $event })"
+          >
+            <mat-option value="cue">As healthy, wounded, bloodied or down</mat-option>
+            <mat-option value="hidden">Not at all: a locked bar</mat-option>
+          </mat-select>
+          <mat-hint>Only the DMs, and whoever plays a summon, see a marker's numbers</mat-hint>
+        </mat-form-field>
+        <h4 class="g-text-h4 m-0">Who's where</h4>
+        <p class="g-text-body-sm m-0">
+          Split the party: a player sees only the scene they're on. Showing a scene to everyone brings them all back.
+        </p>
+        @if (splitCounts().size > 0 && activeSceneId()) {
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="onEveryoneBack()">
+            <mat-icon>group_add</mat-icon> Everyone back to {{ activeName() }}
+          </button>
+        }
+        <ul class="dnd-vtt-gm-panel-list">
+          @for (p of players(); track p.member.user_id) {
+            <li class="dnd-vtt-gm-panel-scene">
+              <mat-form-field class="grow" subscriptSizing="dynamic">
+                <mat-label>{{ p.member.username ?? 'A player' }}</mat-label>
+                <mat-select
+                  canSelectNullableOptions
+                  [value]="p.sceneId"
+                  [disabled]="busy()"
+                  (valueChange)="moveMember.emit({ userId: p.member.user_id, sceneId: $event })"
+                >
+                  <mat-option [value]="null">
+                    With everyone{{ activeName() ? ' (' + activeName() + ')' : ' (no scene up)' }}
+                  </mat-option>
+                  @for (s of elsewhere(); track s.id) {
+                    <mat-option [value]="s.id">{{ s.path }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              @if (p.sceneId && p.sceneId !== currentSceneId()) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-label]="'Open the scene ' + (p.member.username ?? 'the player') + ' is on (only you)'"
+                  matTooltip="Open their scene (only you)"
+                  (click)="openScene.emit(p.sceneId)"
+                >
+                  <mat-icon>visibility</mat-icon>
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="g-text-body-sm">No players in the campaign yet.</li>
+          }
+        </ul>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</section>

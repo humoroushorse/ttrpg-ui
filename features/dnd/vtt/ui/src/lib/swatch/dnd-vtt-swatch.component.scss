@@ -1,0 +1,23 @@
+:host {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border: thin solid var(--g-color-surface);
+  border-radius: 0.125rem;
+  color: var(--g-color-surface);
+  outline: thin solid color-mix(in srgb, var(--g-color-on-surface) 25%, transparent);
+  place-items: center;
+}
+
+:host(.dnd-vtt-polarity-good) {
+  background: var(--g-color-success);
+}
+
+:host(.dnd-vtt-polarity-bad) {
+  background: var(--g-color-error);
+}
+
+:host(.dnd-vtt-polarity-neutral) {
+  background: var(--g-color-outline);
+}

@@ -1,22 +1,44 @@
-<button mat-menu-item type="button" [matMenuTriggerFor]="menu" aria-label="Edit column settings">
-  <mat-icon>view_column</mat-icon> Column Settings
-</button>
-
-<mat-menu #menu="matMenu">
-  <div cdkDropList mat-menu-item (cdkDropListDropped)="drop($event)">
+<!-- the parent menu holds the trigger (a menu only arrows through its own items): [matMenuTriggerFor]="this.menu" -->
+<mat-menu #menu="matMenu" aria-label="Columns">
+  @let shown = shownCount();
+  <!-- stays at the top while the list scrolls; role="none" keeps the items the menu's own, as screen readers need -->
+  <div class="column-settings-all" role="none">
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="shown === columnDefs().length ? 'true' : shown === 0 ? 'false' : 'mixed'"
+      (click)="$event.stopPropagation(); setAll(shown !== columnDefs().length)"
+    >
+      <mat-icon aria-hidden="true">
+        {{
+          shown === columnDefs().length
+            ? 'check_box'
+            : shown === 0
+              ? 'check_box_outline_blank'
+              : 'indeterminate_check_box'
+        }}
+      </mat-icon>
+      <span>{{ shown === columnDefs().length ? 'Hide all' : 'Show all' }}</span>
+    </button>
+    <mat-divider />
+  </div>
+  <div cdkDropList role="none" (cdkDropListDropped)="drop($event)">
     @for (columnDef of columnDefs(); track columnDef.field) {
-      <div
+      <!-- stays open after a pick, so several columns can be shown or hidden -->
+      <button
+        mat-menu-item
+        type="button"
         cdkDrag
-        class="example-box flex flex-row items-center p-4"
-        (click)="$event.stopPropagation()"
-        (keydown)="$event.preventDefault(); $event.stopPropagation()"
-        tabindex="0"
+        role="menuitemcheckbox"
+        [attr.aria-checked]="!columnDef.hide"
+        (click)="$event.stopPropagation(); toggle(columnDef)"
       >
         <div class="example-custom-placeholder" *cdkDragPlaceholder></div>
-        <mat-icon class="cursor-move" cdkDragHandle>drag_indicator</mat-icon>
-        <mat-checkbox [checked]="!columnDef.hide" (change)="onCheckboxClicked(columnDef, $event)"></mat-checkbox>
-        {{ columnDef.headerName }}
-      </div>
+        <mat-icon class="cursor-move" cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
+        <mat-icon aria-hidden="true">{{ columnDef.hide ? 'check_box_outline_blank' : 'check_box' }}</mat-icon>
+        <span>{{ columnDef.headerName }}</span>
+      </button>
     }
   </div>
 </mat-menu>

@@ -1,0 +1,76 @@
+@let fighter = combatant();
+@if (fighter) {
+  <div class="dnd-vtt-frame-combat" role="group" aria-label="Initiative">
+    <div class="dnd-vtt-frame-combat-row">
+      @if (gm()) {
+        <mat-form-field>
+          <mat-label>Initiative</mat-label>
+          <input matInput type="number" [formField]="numbersForm.initiative" (change)="onNumber('initiative')" />
+          <mat-error>Whole, -100 to 100</mat-error>
+        </mat-form-field>
+        @if (isMarker()) {
+          <mat-form-field>
+            <mat-label>Bonus</mat-label>
+            <input matInput type="number" [formField]="numbersForm.bonus" (change)="onNumber('bonus')" />
+            <mat-error>Whole, -50 to 50</mat-error>
+          </mat-form-field>
+        }
+      } @else {
+        <span class="g-text-body">
+          Initiative {{ fighter.initiative ?? (fighter.rolled ? 'rolled' : 'not rolled') }}
+          @if (fighter.roll) {
+            <span class="g-text-body-sm">(d20: {{ fighter.roll }})</span>
+          }
+        </span>
+      }
+      @if (fighter.can_act && (gm() || !fighter.rolled)) {
+        <div class="dnd-vtt-frame-combat-split">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="busy()"
+            (click)="roll.emit({ combatantId: fighter.id, mode: 'normal' })"
+          >
+            {{ fighter.rolled ? 'Roll again' : 'Roll' }}
+          </button>
+          <button
+            mat-icon-button
+            type="button"
+            [disabled]="busy()"
+            matTooltip="Roll with advantage or disadvantage"
+            aria-label="Roll with advantage or disadvantage"
+            [matMenuTriggerFor]="rollModes"
+          >
+            <mat-icon>expand_more</mat-icon>
+          </button>
+        </div>
+        <mat-menu #rollModes="matMenu" aria-label="Roll with">
+          <button mat-menu-item type="button" (click)="roll.emit({ combatantId: fighter.id, mode: 'advantage' })">
+            <mat-icon>keyboard_double_arrow_up</mat-icon>
+            <span>With advantage (higher of two)</span>
+          </button>
+          <button mat-menu-item type="button" (click)="roll.emit({ combatantId: fighter.id, mode: 'disadvantage' })">
+            <mat-icon>keyboard_double_arrow_down</mat-icon>
+            <span>With disadvantage (lower of two)</span>
+          </button>
+        </mat-menu>
+      }
+    </div>
+    <div class="dnd-vtt-frame-combat-row">
+      @if (fighter.can_act) {
+        <button
+          mat-stroked-button
+          type="button"
+          [attr.aria-pressed]="fighter.reaction_used"
+          [disabled]="busy()"
+          (click)="toggleReaction(fighter)"
+        >
+          <mat-icon>{{ fighter.reaction_used ? 'do_not_touch' : 'back_hand' }}</mat-icon> Reaction used
+        </button>
+      }
+      @if (itsTurn() && fighter.can_act) {
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="endTurn.emit()">End turn</button>
+      }
+    </div>
+  </div>
+}

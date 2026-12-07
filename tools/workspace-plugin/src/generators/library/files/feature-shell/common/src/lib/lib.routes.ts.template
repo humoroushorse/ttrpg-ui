@@ -3,8 +3,8 @@ import { Route } from '@angular/router';
 <% } %>import { <%= shellClass %> } from './<%= name %>-shell.component';
 
 /**
- * The <%= name %> routes, lazy-loaded by the app under /<%= scope %>/<%= name %>. Pages go in `children`.
- * An unknown path falls through to the app's not-found route.<% if (requiresLogin) { %> Every page needs a login.<% } %>
+ * Lazy-loaded by the app under /<%= scope %>/<%= name %>; an unknown path falls through to the app's
+ * not-found route.<% if (requiresLogin) { %> Every page needs a login.<% } %>
  */
 export const <%= routesConst %>: Route[] = [
   {

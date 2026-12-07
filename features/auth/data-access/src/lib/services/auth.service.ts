@@ -6,12 +6,28 @@ import {
   UserIdToken,
 } from '@ttrpg-ui/features/auth/models';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { catchError, interval, map, Observable, of, startWith, take, tap, throwError } from 'rxjs';
+import {
+  catchError,
+  firstValueFrom,
+  from,
+  interval,
+  map,
+  Observable,
+  of,
+  startWith,
+  take,
+  tap,
+  throwError,
+} from 'rxjs';
 import { Router } from '@angular/router';
 import { RegisterUserInput } from 'features/auth/models/src/lib/models/models';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 import { UserModels } from '@ttrpg-ui/features/user/models';
+import { SharedTabSyncService } from '@ttrpg-ui/shared/core/data-access';
+
+/** The Web Lock tabs take to refresh the session one at a time */
+const REFRESH_LOCK = 'ttrpg-auth-refresh';
 
 @Injectable({
   providedIn: 'root',
@@ -61,10 +77,51 @@ export class AuthService {
   );
 
   readonly authInfoKey = 'AuthService.userTokenDecoded';
-  private readonly redirectUrlKey = 'redirectUrl';
+  /** when any tab last refreshed the session (ms), so a tab that waited for another's refresh skips its own */
+  private readonly refreshedAtKey = 'AuthService.refreshedAt';
+  /** per tab (sessionStorage): where this tab was when it was sent to sign in */
+  private readonly redirectUrlKey = 'ttrpg.auth.redirectUrl';
 
+  private readonly tabs = inject(SharedTabSyncService);
   constructor() {
     this.userTokenDecoded.set(this.getUserToken());
+    // Other tabs share the session (its cookies and the stored token), so they only say it changed.
+    // Explicit sign-outs only: a tab whose refresh failed may be wrong about the rest (another tab's
+    // refresh may have just succeeded), so it doesn't sign them out.
+    this.tabs.on('auth.signed-out').subscribe(() => this.deleteAuthInfo());
+    this.tabs.on('auth.refreshed').subscribe(() => this.userTokenDecoded.set(this.getUserToken()));
+    this.tabs.on('auth.signed-in').subscribe(() => this.signedInElsewhere());
+  }
+  /**
+   * Someone signed in in another tab. The same user: pick up the session (and leave the login page).
+   * Someone else: this tab's page is the old user's, and its requests now go as the new one, so it
+   * starts over.
+   */
+  private signedInElsewhere(): void {
+    const before = this.userTokenDecoded();
+    const now = this.getUserToken();
+    if (before && now && before.sub !== now.sub) {
+      location.reload();
+      return;
+    }
+    this.userTokenDecoded.set(now);
+    if (now && this.onAuthPage()) this.leaveAuthPage();
+  }
+
+  private onAuthPage(url = this.router.url): boolean {
+    const authBase = this.router.serializeUrl(this.router.createUrlTree(this.authGuardAuthAppBaseRoute()));
+    return url.startsWith(authBase);
+  }
+
+  /** Signed in: back where this tab was sent from, else the default page */
+  private leaveAuthPage(): void {
+    const redirectUrl = this.getRedirectUrl();
+    if (redirectUrl) {
+      this.clearRedirectUrl();
+      this.router.navigateByUrl(redirectUrl);
+    } else {
+      this.router.navigate(this.alreadyLoggedInGuardRedirectRoute());
+    }
   }
 
   public _postSessionLogin(username: string, password: string) {
@@ -87,16 +144,8 @@ export class AuthService {
         const expirationDate = new Date();
         expirationDate.setSeconds(expirationDate.getSeconds() + expiresInSeconds);
         this.sharedLocalStorageService.set<AuthResponse>(this.authInfoKey, next);
-
-        // Check if there's a redirect URL stored BEFORE any navigation
-        const redirectUrl = this.getRedirectUrl();
-
-        if (redirectUrl) {
-          this.clearRedirectUrl();
-          this.router.navigateByUrl(redirectUrl);
-        } else {
-          this.router.navigate(this.alreadyLoggedInGuardRedirectRoute());
-        }
+        this.tabs.post({ type: 'auth.signed-in' });
+        this.leaveAuthPage();
       },
     });
   }
@@ -116,20 +165,45 @@ export class AuthService {
     if (routeToLogin) this.router.navigate(this.authGuardAuthAppLoginRoute());
   }
 
+  /**
+   * The session ran out (its refresh failed). This tab comes back to where it was once the user signs in,
+   * here or in another tab.
+   */
   public forceLogout() {
+    const url = this.router.url;
+    if (!this.onAuthPage(url)) this.setRedirectUrl(url);
     this.deleteAuthInfo();
   }
 
+  // Per tab: in localStorage, a tab signing in would take another tab's redirect (one sent to sign in
+  // from the table would send the tab the user signed in from to that table instead)
   public setRedirectUrl(url: string): void {
-    this.sharedLocalStorageService.setPersistent(this.redirectUrlKey, url);
+    tabStorage()?.setItem(this.redirectUrlKey, url);
   }
 
   public getRedirectUrl(): string | null {
-    return this.sharedLocalStorageService.getPersistent<string>(this.redirectUrlKey);
+    return tabStorage()?.getItem(this.redirectUrlKey) ?? null;
   }
 
   public clearRedirectUrl(): void {
-    this.sharedLocalStorageService.removePersistent(this.redirectUrlKey);
+    tabStorage()?.removeItem(this.redirectUrlKey);
+  }
+
+  /**
+   * Refreshes the session, one tab at a time (Web Locks): tabs that hit a 401 together would otherwise
+   * send the same refresh token at once, and with Keycloak's "Revoke Refresh Token" on, all but one would
+   * fail and sign themselves out. A tab that waited while another refreshed uses that refresh (the session
+   * cookies are shared). True when the session is good again. Browsers without Web Locks (none current;
+   * Safari since 15.4) refresh without waiting, as before.
+   */
+  public refreshSession(): Observable<boolean> {
+    const asked = Date.now();
+    const run = async (): Promise<boolean> => {
+      if ((this.sharedLocalStorageService.get<number>(this.refreshedAtKey) ?? 0) >= asked) return true;
+      return !!(await firstValueFrom(this._postSessionRefresh()));
+    };
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    return from(locks ? locks.request(REFRESH_LOCK, run) : run());
   }
 
   public _postSessionRefresh() {
@@ -151,7 +225,12 @@ export class AuthService {
       }),
       tap((next) => {
         if (next) {
+          // the new session's lifetimes count from now: without saving them, getUserToken would end the
+          // session at the login's refresh expiry, however often it was refreshed since
+          this.sharedLocalStorageService.set<AuthResponse>(this.authInfoKey, next);
+          this.sharedLocalStorageService.set<number>(this.refreshedAtKey, Date.now());
           this.userTokenDecoded.set(this.getUserToken(next.id_token));
+          this.tabs.post({ type: 'auth.refreshed' });
         }
       }),
     );
@@ -167,10 +246,12 @@ export class AuthService {
       .subscribe({
         next: () => {
           this.deleteAuthInfo();
+          this.tabs.post({ type: 'auth.signed-out' });
         },
         error: () => {
           // NOTE: the session won't be removed in this instance...
           this.deleteAuthInfo();
+          this.tabs.post({ type: 'auth.signed-out' });
         },
       });
   }
@@ -302,5 +383,14 @@ export class AuthService {
     );
 
     return JSON.parse(json) as T;
+  }
+}
+
+/** This tab's sessionStorage; null on the server or when the browser blocks it */
+function tabStorage(): Storage | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
   }
 }

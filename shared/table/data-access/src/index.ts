@@ -1,1 +1,1 @@
-export { SharedTableService } from './lib/shared-table.service';
+export { SharedTableService, type CopySeparator } from './lib/shared-table.service';

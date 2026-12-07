@@ -1,5 +1,7 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterModule } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { SharedThemeService } from '@ttrpg-ui/shared/theme/data-access';
 
 import { MatButtonModule } from '@angular/material/button';
@@ -60,8 +62,17 @@ export class AppComponent {
     this.authService.postSessionLogout();
   }
 
+  private readonly router = inject(Router);
+  /** A route with `data: { fullPage: true }` (the table) fills the tab: no toolbar, no sidenav */
+  public readonly fullPage = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => isFullPage(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: false },
+  );
   public sidnavHeight = computed<string>(() => {
-    return `calc(100dvh - ${this.toolbarHeight()}px)`;
+    return this.fullPage() ? '100dvh' : `calc(100dvh - ${this.toolbarHeight()}px)`;
   });
 
   filterRoutes(routes: SharedSidenavRouterItem[]): SharedSidenavRouterItem[] {
@@ -101,6 +112,7 @@ export class AppComponent {
         { viewValue: 'View Characters', path: ['dnd', 'characters'], requiresLogin: true },
         { viewValue: 'Create Campaign', path: ['dnd', 'campaigns', 'create'], icon: 'add', requiresLogin: true },
         { viewValue: 'View Campaigns', path: ['dnd', 'campaigns'], requiresLogin: true },
+        { viewValue: 'View Monsters', path: ['dnd', 'monsters'] },
       ],
     },
     {
@@ -112,4 +124,12 @@ export class AppComponent {
   public routes = computed<SharedSidenavRouterItem[]>(() => {
     return this.userTokenDecoded() === null ? this.filterRoutes(this.defaultRoutes) : this.defaultRoutes;
   });
+}
+
+/** Whether any route on the active branch asks to fill the tab */
+function isFullPage(route: ActivatedRouteSnapshot): boolean {
+  for (let r: ActivatedRouteSnapshot | null = route; r; r = r.firstChild) {
+    if (r.data['fullPage'] === true) return true;
+  }
+  return false;
 }

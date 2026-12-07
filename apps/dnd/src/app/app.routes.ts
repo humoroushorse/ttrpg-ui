@@ -4,6 +4,14 @@ import { SharedPageNotFoundComponent } from '@ttrpg-ui/shared/page-not-found';
 // NOTE: please update ../sitemap.xml as needed...
 export const appRoutes: Route[] = [
   {
+    path: 'dnd/monsters',
+    loadChildren: () => import('@ttrpg-ui/features/dnd/monsters/feature-shell').then((m) => m.dndMonstersRoutes),
+  },
+  {
+    path: 'dnd/vtt',
+    loadChildren: () => import('@ttrpg-ui/features/dnd/vtt/feature-shell').then((m) => m.dndVttRoutes),
+  },
+  {
     path: 'dnd/campaigns',
     loadChildren: () => import('@ttrpg-ui/features/dnd/campaigns/feature-shell').then((m) => m.dndCampaignsRoutes),
   },

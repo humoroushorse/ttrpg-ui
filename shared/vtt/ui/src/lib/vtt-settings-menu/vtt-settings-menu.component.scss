@@ -1,0 +1,7 @@
+// a group's label inside the menu (the menu renders in an overlay; these keep the component's scope).
+// Material colors only its items; plain text in the overlay inherits the page's default black
+.vtt-settings-heading {
+  padding: var(--g-spacing-xs) var(--g-spacing-md) 0;
+  margin: 0;
+  color: var(--g-color-on-surface-variant);
+}

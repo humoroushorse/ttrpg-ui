@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { TextFieldModule } from '@angular/cdk/text-field';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,8 +18,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
+import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService, DndCampaignsStore } from '@ttrpg-ui/features/dnd/campaigns/data-access';
@@ -29,8 +32,16 @@ type Campaign = DndCampaignModels.Campaigns.CampaignSchema;
 type CampaignCharacter = DndCampaignModels.Campaigns.CampaignCharacter;
 type Rules = DndCharacterModels.Rules.Rules;
 
+interface CampaignFields {
+  name: string;
+  description: string;
+  whoCanInvite: DndCampaignModels.Campaigns.InviteSetting;
+  partySheets: DndCampaignModels.Campaigns.PartySheetsSetting;
+}
+
 /** `value()` throws while a resource is in error, so read it through this */
-const valueOf = <T>(res: Resource<T | undefined>): T | undefined => (res.hasValue() ? res.value() : undefined);
+const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
+  resource.hasValue() ? resource.value() : undefined;
 
 /**
  * A campaign's name, description and rules. Save first asks the API what the new rules would flag;
@@ -40,6 +51,8 @@ const valueOf = <T>(res: Resource<T | undefined>): T | undefined => (res.hasValu
 @Component({
   selector: 'lib-page-dnd-campaigns-edit',
   imports: [
+    FormField,
+    FormRoot,
     RouterLink,
     TextFieldModule,
     MatButtonModule,
@@ -48,6 +61,7 @@ const valueOf = <T>(res: Resource<T | undefined>): T | undefined => (res.hasValu
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    MatProgressSpinnerModule,
     MatSelectModule,
     DndCampaignRulesFormComponent,
   ],
@@ -68,19 +82,28 @@ export class PageDndCampaignsEditComponent {
 
   protected readonly viewRoute = DndCampaignModels.Campaigns.campaignRoute;
 
-  protected readonly name = linkedSignal(() => this.loaded()?.name ?? '');
+  /** The loaded campaign's, until changed here */
+  protected readonly fields = linkedSignal<CampaignFields>(() => {
+    const campaign = this.loaded();
+    return {
+      name: campaign?.name ?? '',
+      description: campaign?.description ?? '',
+      whoCanInvite: campaign?.settings.access.invite ?? 'dms',
+      partySheets: campaign?.settings.access.party_sheets ?? 'summary',
+    };
+  });
 
-  protected readonly description = linkedSignal(() => this.loaded()?.description ?? '');
+  protected readonly campaignForm = form(
+    this.fields,
+    (fields) => {
+      required(fields.name);
+      // blank counts as missing
+      pattern(fields.name, /\S/);
+    },
+    { submission: { action: async () => this.checkAndSave(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
+  );
 
   protected readonly rules = linkedSignal<Rules | undefined>(() => this.loaded()?.rules);
-
-  protected readonly invite = linkedSignal<DndCampaignModels.Campaigns.InviteSetting>(
-    () => this.loaded()?.settings.access.invite ?? 'dms',
-  );
-
-  protected readonly partySheets = linkedSignal<DndCampaignModels.Campaigns.PartySheetsSetting>(
-    () => this.loaded()?.settings.access.party_sheets ?? 'summary',
-  );
 
   /** The rules last checked (as JSON) and the characters with unapproved issues under them */
   private readonly checked = signal<{ rules: string; flagged: CampaignCharacter[] } | null>(null);
@@ -112,14 +135,15 @@ export class PageDndCampaignsEditComponent {
     }));
   }
 
-  protected unapproved(c: CampaignCharacter): string[] {
-    return c.issues.filter((i) => !i.approved).map((i) => `${i.name} (${i.category}): ${i.reason}`);
+  protected unapproved(character: CampaignCharacter): string[] {
+    return character.issues.filter((i) => !i.approved).map((i) => `${i.name} (${i.category}): ${i.reason}`);
   }
 
   /** Checks the rules first; saves when nothing new is flagged, or when the check was already shown */
-  onSubmit(campaign: Campaign): void {
+  private checkAndSave(): void {
+    const campaign = this.loaded();
     const rules = this.rules();
-    if (!this.name().trim() || !rules) return;
+    if (!campaign || !rules || this.store.loading() || this.checking()) return;
     if (this.flagged()) {
       this.save(campaign, rules);
       return;
@@ -141,14 +165,15 @@ export class PageDndCampaignsEditComponent {
   }
 
   private save(campaign: Campaign, rules: Rules): void {
+    const fields = this.fields();
     this.submitted.set(true);
     this.store.update({
       id: campaign.id,
       body: {
-        name: this.name().trim(),
-        description: this.description().trim(),
+        name: fields.name.trim(),
+        description: fields.description.trim(),
         rules,
-        settings: { access: { invite: this.invite(), party_sheets: this.partySheets() } },
+        settings: { access: { invite: fields.whoCanInvite, party_sheets: fields.partySheets } },
       },
       onUpdated: (updated) => this.router.navigate(DndCampaignModels.Campaigns.campaignRoute(updated)),
     });

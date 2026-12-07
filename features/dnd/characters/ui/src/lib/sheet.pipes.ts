@@ -14,8 +14,8 @@ export class CodeLabelPipe implements PipeTransform {
 /** A bonus with its sign: {{ 2 | signed }} -> +2 */
 @Pipe({ name: 'signed' })
 export class SignedPipe implements PipeTransform {
-  transform(n: number): string {
-    return signed(n);
+  transform(value: number): string {
+    return signed(value);
   }
 }
 

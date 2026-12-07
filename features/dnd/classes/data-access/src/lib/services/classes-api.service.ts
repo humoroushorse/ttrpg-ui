@@ -6,7 +6,6 @@ import { DndClassModels } from '@ttrpg-ui/features/dnd/classes/models';
 
 type Class = DndClassModels.Classes.ClassSchema;
 
-/** The API's list response */
 interface ClassQueryResponse {
   entities?: Class[];
   total_entities_count?: number;
@@ -29,7 +28,6 @@ const LIST_FIELDS: (keyof Class)[] = [
   'caster_progression',
 ];
 
-/** The classes API: /classes under the configured base path */
 @Injectable({ providedIn: 'root' })
 export class DndClassApiService {
   private readonly config = inject(DndClassModels.Service.DND_CLASS_API_SERVICE_CONFIG_TOKEN);

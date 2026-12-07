@@ -1,0 +1,19 @@
+.dnd-vtt-effect-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-effect-form-row {
+  display: grid;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+  grid-template-columns: 1fr 1fr;
+}
+
+.dnd-vtt-effect-form-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}

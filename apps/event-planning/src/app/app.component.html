@@ -47,7 +47,11 @@
     <mat-icon>settings</mat-icon>
     User Settings
   </a>
-  <lib-shared-theme-picker [isMenuItem]="true"></lib-shared-theme-picker>
+  <lib-shared-theme-picker #themePicker [isMenuItem]="true" />
+  <button mat-menu-item type="button" [matMenuTriggerFor]="themePicker.menu">
+    <mat-icon>format_color_fill</mat-icon>
+    <span>Change Theme</span>
+  </button>
   <button mat-menu-item type="button" class="component-error w-full" (click)="logout()">
     <mat-icon class="component-error">exit_to_app</mat-icon>
     Logout

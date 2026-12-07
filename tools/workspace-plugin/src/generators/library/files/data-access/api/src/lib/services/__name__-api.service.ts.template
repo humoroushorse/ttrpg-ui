@@ -6,7 +6,6 @@ import { <%= modelsNamespace %> } from '<%= modelsImport %>';
 
 type <%= Singular %> = <%= modelsNamespace %>.<%= Plural %>.<%= Singular %>Schema;
 
-/** The API's list response */
 interface <%= Singular %>QueryResponse {
   entities?: <%= Singular %>[];
   total_entities_count?: number;
@@ -25,7 +24,6 @@ const LIST_FIELDS: (keyof <%= Singular %>)[] = [
   'is_homebrew',
 ];
 <% } %>
-/** The <%= name %> API: <%= apiPath %> under the configured base path */
 @Injectable({ providedIn: 'root' })
 export class <%= serviceClass %> {
   private readonly config = inject(<%= modelsNamespace %>.Service.<%= tokenName %>);

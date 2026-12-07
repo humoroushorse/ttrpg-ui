@@ -1,0 +1,158 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-frame {
+  display: flex;
+  overflow: auto;
+  max-height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.dnd-vtt-frame-header {
+  // stays put while the rest scrolls under it; the negative margins reach the container's padding
+  position: sticky;
+  z-index: 1;
+  top: calc(-1 * var(--g-spacing-sm));
+  display: flex;
+  align-items: center;
+  padding: var(--g-spacing-sm) var(--g-spacing-md) var(--g-spacing-xs);
+  margin: calc(-1 * var(--g-spacing-sm)) calc(-1 * var(--g-spacing-md)) 0;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-frame-portrait {
+  display: grid;
+  overflow: hidden;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--g-color-surface-variant, var(--g-color-outline));
+  place-items: center;
+}
+
+.dnd-vtt-frame-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dnd-vtt-frame-title {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dnd-vtt-frame-hp,
+.dnd-vtt-frame-saves,
+.dnd-vtt-frame-concentration,
+.dnd-vtt-frame-statuses,
+.dnd-vtt-frame-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+// the hit point bar, colored like the token's
+.dnd-vtt-frame-bar {
+  position: relative;
+  overflow: hidden;
+  height: 1.25rem;
+  flex: 1 1 auto;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--g-color-on-surface) 12%, transparent);
+}
+
+.dnd-vtt-frame-bar-fill {
+  width: calc(var(--dnd-fill, 0) * 100%);
+  height: 100%;
+}
+
+.dnd-vtt-frame-bar-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  inset: 0;
+}
+
+// the copy over the fill, cut where the fill ends
+.dnd-vtt-frame-bar-label-on {
+  clip-path: inset(0 calc(100% - var(--dnd-fill, 0) * 100%) 0 0);
+}
+
+.dnd-vtt-on-ok {
+  color: var(--g-color-on-success);
+}
+
+.dnd-vtt-on-warn {
+  color: var(--g-color-on-warning, var(--g-color-on-error));
+}
+
+.dnd-vtt-on-bad {
+  color: var(--g-color-on-error);
+}
+
+.dnd-vtt-on-locked {
+  color: var(--g-color-on-surface-variant);
+}
+
+.dnd-vtt-frame-ac {
+  display: inline-flex;
+  align-items: center;
+  color: var(--g-color-primary);
+}
+
+.dnd-vtt-frame-pips {
+  display: inline-flex;
+}
+
+.dnd-vtt-frame-edit {
+  display: grid;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+}
+
+// the amount keeps room for its error, so the buttons line up with its text, not its middle
+.dnd-vtt-frame-hit {
+  align-items: baseline;
+}
+
+.dnd-vtt-frame-pick {
+  flex: 1 1 10rem;
+}
+
+.dnd-vtt-tone-ok {
+  background: var(--g-color-success);
+}
+
+.dnd-vtt-tone-bad {
+  background: var(--g-color-error);
+}
+
+.dnd-vtt-tone-locked {
+  background: var(--g-color-surface-variant);
+}
+
+.dnd-vtt-tone-warn {
+  background: var(--g-color-warning, var(--g-color-error));
+}
+
+.dnd-vtt-tone-ok-text {
+  color: var(--g-color-success);
+}
+
+.dnd-vtt-tone-bad-text {
+  color: var(--g-color-error);
+}
+
+.dnd-vtt-tone-info-text {
+  color: var(--g-color-info, var(--g-color-primary));
+}

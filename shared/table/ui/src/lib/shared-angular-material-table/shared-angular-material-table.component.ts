@@ -1,6 +1,11 @@
 import {
+  afterNextRender,
   AfterViewInit,
   Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  viewChild,
   computed,
   effect,
   inject,
@@ -12,18 +17,20 @@ import {
   ViewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { TableModels } from '@ttrpg-ui/shared/table/models';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { SharedTableDynamicHostDirective } from '@ttrpg-ui/shared/table/util';
 import { MatSort, MatSortable, MatSortModule, SortDirection } from '@angular/material/sort';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { SharedTableService } from '@ttrpg-ui/shared/table/data-access';
+import { CopySeparator, SharedTableService } from '@ttrpg-ui/shared/table/data-access';
 import { groupBy, mergeMap, Subject, takeUntil, timer } from 'rxjs';
 import { CdkDragDrop, CdkDrag, CdkDropList, CdkDragPlaceholder, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { Router, RouterLink } from '@angular/router';
 import { SharedTableToolsColumnSettingsComponent } from '../shared-table-tools-column-settings/shared-table-tools-column-settings.component';
 import { SharedTableToolsDownloadComponent } from '../shared-table-tools-download/shared-table-tools-download.component';
 import { MatButtonModule } from '@angular/material/button';
@@ -41,8 +48,14 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { debounce, debounceTime } from 'rxjs/operators';
 import { SharedTableColumnFilterComponent } from '../shared-table-column-filter/shared-table-column-filter.component';
 import { FilterChange, matchesFilter } from '../shared-table-column-filter/column-filter';
+import { SharedTableGridDirective } from './shared-table-grid.directive';
+import { SharedTableMenuSectionsDirective } from './menu-sections.directive';
+import { COPY_LABELS, COPY_SEPARATOR_LABELS, CopyKind, copyText } from './table-copy';
 
 type ColumnDef<T> = TableModels.ColumnDef<T>;
+
+/** ids unique to each table on a page */
+let nextTableId = 0;
 
 @Component({
   selector: 'lib-shared-angular-material-table',
@@ -72,6 +85,9 @@ type ColumnDef<T> = TableModels.ColumnDef<T>;
     MatSelectModule,
     SharedDatePipe,
     SharedTableColumnFilterComponent,
+    SharedTableGridDirective,
+    SharedTableMenuSectionsDirective,
+    RouterLink,
   ],
   templateUrl: './shared-angular-material-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,13 +101,55 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
 
   private readonly sharedNotificationService = inject(SharedNotificationService);
 
+  private readonly router = inject(Router);
+
+  private readonly clipboard = inject(Clipboard);
+
+  private readonly injector = inject(Injector);
+
   columnDefsChange = output<TableModels.ColumnDef<T>[]>();
 
   resetColumnDefsClicked = output<boolean>();
 
   rowClicked = output<T>();
 
+  /** kept for later uses (an inline editor); opening a row is a single click or its link */
   rowDoubleClicked = output<T>();
+
+  /** Where a row opens: its `rowLinkField` cell becomes a link, and a click on the row follows it */
+  rowLink = input<((row: T) => string[]) | null>(null);
+
+  rowLinkField = input('name');
+
+  /** The right-clicked (or Shift + F10) cell, while its menu is open */
+  protected readonly cellMenu = signal<{
+    x: number;
+    y: number;
+    row: T;
+    column: ColumnDef<T>;
+    cell: HTMLElement;
+  } | null>(null);
+
+  protected readonly copyKinds = Object.keys(COPY_LABELS) as CopyKind[];
+
+  protected readonly copyLabels = COPY_LABELS;
+
+  protected readonly copySeparators = Object.keys(COPY_SEPARATOR_LABELS) as CopySeparator[];
+
+  protected readonly copySeparatorLabels = COPY_SEPARATOR_LABELS;
+
+  protected readonly copySeparator = this.sharedTableService.copySeparator;
+
+  /** for the keys hint above the table */
+  protected readonly keyboardInTable = signal(false);
+
+  protected readonly copySeparatorLabelId = `shared-table-copy-separator-${nextTableId++}`;
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  private readonly document = inject(DOCUMENT);
+
+  private readonly cellMenuTrigger = viewChild('cellMenuTrigger', { read: MatMenuTrigger });
 
   dataQa = input('SharedAngularMaterialTable');
 
@@ -160,6 +218,11 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
       this.dataSource.data = this.data() ?? [];
     });
 
+    // a right-click while the cell menu is open lands on its backdrop: pass it on to the cell under it
+    const reopen = (event: MouseEvent) => this.reopenCellMenu(event);
+    this.document.addEventListener('contextmenu', reopen, true);
+    inject(DestroyRef).onDestroy(() => this.document.removeEventListener('contextmenu', reopen, true));
+
     effect(() => {
       this.tableColumnDefs.set(this.columnDefs().sort(this.sortPinned));
     });
@@ -196,7 +259,14 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
   ngAfterViewInit() {
     this.dataSource.filterPredicate = (row: T, filter: string) => {
       const { global, filters } = JSON.parse(filter) as { global: string; filters: SharedModels.Store.Filters };
-      if (global && !Object.values(row as object).join(' ').toLowerCase().includes(global)) return false;
+      if (
+        global &&
+        !Object.values(row as object)
+          .join(' ')
+          .toLowerCase()
+          .includes(global)
+      )
+        return false;
       return Object.entries(filters).every(([colId, model]) => {
         const columnDef = this.tableColumnDefs().find((c) => TableModels.columnId(c) === colId);
         return !columnDef || matchesFilter(this.getValue(columnDef, row), model);
@@ -333,10 +403,80 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
     return column.valueFormatter ? column.valueFormatter({ value, data: rowData }) : value;
   }
 
-  getValue(column: ColumnDef<T>, rowData: any, useValueGetter = true) {
+  /** A click on a linked row (not on a control in it, nor the end of a text selection) opens it */
+  onRowClick(event: MouseEvent, row: T): void {
+    this.rowClicked.emit(row);
+    const link = this.rowLink();
+    const target = event.target as HTMLElement;
+    if (!link || target.closest('a, button, input, mat-checkbox') || window.getSelection()?.toString()) return;
+    if (event.metaKey || event.ctrlKey) {
+      window.open(this.router.serializeUrl(this.router.createUrlTree(link(row))), '_blank', 'noopener');
+    } else {
+      void this.router.navigate(link(row));
+    }
+  }
+
+  /** The cell's copy menu; Shift + right-click leaves the browser's own menu */
+  onCellMenu(event: MouseEvent, row: T, column: ColumnDef<T>): void {
+    if (event.shiftKey && event.button === 2) return;
+    event.preventDefault();
+    const cell = event.currentTarget as HTMLElement;
+    // from the keyboard (button 0): under the cell
+    const box = cell.getBoundingClientRect();
+    const [x, y] = event.button === 2 ? [event.clientX, event.clientY] : [box.left, box.bottom];
+    this.cellMenu.set({ x, y, row, column, cell });
+    // already open (on another cell): it moves there and stays open, rather than closing and opening again
+    afterNextRender(
+      () => {
+        const trigger = this.cellMenuTrigger();
+        if (trigger?.menuOpen) trigger.updatePosition();
+        else trigger?.openMenu();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  copy(kind: CopyKind): void {
+    const menu = this.cellMenu();
+    if (!menu) return;
+    const columns = this.displayedColumns()
+      .map((field) => this.tableColumnDefs().find((c) => c.field === field))
+      .filter((c): c is ColumnDef<T> => !!c);
+    const rows = this.dataSource.connect().value;
+    const { text, done } = copyText(kind, columns, menu.column, menu.row, rows, this.copySeparator());
+    const copied = this.clipboard.copy(text);
+    this.sharedNotificationService.openSnackBar(copied ? done : "Couldn't copy: the browser refused");
+  }
+
+  setCopySeparator(separator: CopySeparator): void {
+    this.sharedTableService.setCopySeparator(separator);
+  }
+
+  private reopenCellMenu(event: MouseEvent): void {
+    // isTrusted: the event this sends the cell comes back through here too
+    if (!this.cellMenu() || !event.isTrusted || event.button !== 2 || event.shiftKey) return;
+    const cell = this.document
+      .elementsFromPoint(event.clientX, event.clientY)
+      .find(
+        (element) => element instanceof HTMLTableCellElement && element.tagName === 'TD' && this.host.contains(element),
+      );
+    if (!cell) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const { clientX, clientY } = event;
+    cell.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX, clientY }));
+  }
+
+  /** Back to the cell it was opened on, so the keys go on from there */
+  onCellMenuClosed(): void {
+    this.cellMenu()?.cell.focus();
+    this.cellMenu.set(null);
+  }
+
+  getValue(column: ColumnDef<T>, rowData: T, useValueGetter = true) {
     if (useValueGetter && column.valueGetter) {
       return column.valueGetter(rowData);
     }
-    return rowData[column.field];
+    return (rowData as Record<string, unknown>)[column.field];
   }
 }

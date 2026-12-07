@@ -64,9 +64,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       refreshTokenSubject.next(null);
       console.debug('[AuthInterceptor] Starting token refresh');
 
-      return authService._postSessionRefresh().pipe(
-        switchMap((authResponse) => {
-          if (!authResponse) {
+      // one tab at a time: a tab that waited for another tab's refresh uses that one
+      return authService.refreshSession().pipe(
+        switchMap((refreshed) => {
+          if (!refreshed) {
             isRefreshing = false;
             console.warn('[AuthInterceptor] Token refresh returned no response, forcing logout');
             authService.forceLogout();
@@ -74,7 +75,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           }
 
           isRefreshing = false;
-          refreshTokenSubject.next(authResponse.id_token);
+          refreshTokenSubject.next('refreshed');
           console.debug('[AuthInterceptor] Token refreshed, retrying:', req.url);
 
           // Retry the original request

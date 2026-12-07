@@ -4,10 +4,7 @@ import { PageDndSpeciesViewComponent } from './pages/page-dnd-species-view/page-
 import { speciesRouteResources } from '@ttrpg-ui/features/dnd/species/data-access';
 import { PageDndSpeciesViewAllComponent } from './pages/page-dnd-species-view-all/page-dnd-species-view-all.component';
 
-/**
- * The species routes, lazy-loaded by the app under /dnd/species. Pages go in `children`.
- * An unknown path falls through to the app's not-found route.
- */
+/** Lazy-loaded by the app under /dnd/species; an unknown path falls through to the app's not-found route */
 export const dndSpeciesRoutes: Route[] = [
   {
     path: '',

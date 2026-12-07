@@ -54,11 +54,10 @@ export const DndCharacterBuildStore = signalStore(
     error: null,
   }),
   withComputed(({ character, sheet }) => ({
-    /** choice id -> choice */
     choicesById: computed(() => new Map((character()?.choices ?? []).map((c) => [c.id, c]))),
     buildLevel: computed(() => {
-      const c = character();
-      return c ? buildLevelOf(c) : 1;
+      const loaded = character();
+      return loaded ? buildLevelOf(loaded) : 1;
     }),
     /** the top planned level (0 with no class) */
     topLevel: computed(() => Math.max(0, ...(character()?.levels ?? []).map((l) => l.level))),
@@ -66,10 +65,10 @@ export const DndCharacterBuildStore = signalStore(
      * The picks no choice point asks for any more (a species changed), so they can be removed. Picks
      * at a level past the sheet's are left out: they come back when that level is planned.
      */
-    orphans: computed(() => {
-      const s = sheet();
-      const answering = new Set((s?.choice_points ?? []).flatMap((p) => p.choice_ids ?? []));
-      return (character()?.choices ?? []).filter((c) => !answering.has(c.id) && c.level <= (s?.level ?? 20));
+    leftoverPicks: computed(() => {
+      const loaded = sheet();
+      const answering = new Set((loaded?.choice_points ?? []).flatMap((p) => p.choice_ids ?? []));
+      return (character()?.choices ?? []).filter((c) => !answering.has(c.id) && c.level <= (loaded?.level ?? 20));
     }),
     /** Picks made for levels that aren't planned any more (the top level was removed) */
     unplanned: computed(() => {

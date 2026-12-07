@@ -13,7 +13,8 @@ import { DndFeatModels } from '@ttrpg-ui/features/dnd/feats/models';
 type Feat = DndFeatModels.Feats.FeatSchema;
 
 /** `value()` throws while a resource is in error, so read it through this */
-const valueOf = <T>(res: Resource<T | undefined>): T | undefined => (res.hasValue() ? res.value() : undefined);
+const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
+  resource.hasValue() ? resource.value() : undefined;
 
 @Component({
   selector: 'lib-page-dnd-feats-view',

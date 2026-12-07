@@ -10,13 +10,11 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { UserAvatarListComponent } from '@ttrpg-ui/features/user/ui';
 import { Meta, Title } from '@angular/platform-browser';
 import { SharedCoreService } from '@ttrpg-ui/shared/core/data-access';
 import { DndSpellModels } from '@ttrpg-ui/features/dnd/spells/models';
 import { DndSpellApiService, SpellsStore } from '@ttrpg-ui/features/dnd/spells/data-access';
 import { DndSpellTableActionsComponent } from '@ttrpg-ui/features/dnd/spells/ui';
-import { Router } from '@angular/router';
 
 type Spell = DndSpellModels.Spells.SpellSchema;
 type Column = TableModels.ColumnDef<Spell>;
@@ -49,7 +47,6 @@ const label = ({ value }: { value: string | null }): string =>
     CommonModule,
     SharedAngularMaterialTableComponent,
     SharedPaginatorComponent,
-    UserAvatarListComponent, // used dynamically in columnDefs as a table cell component
     MatCardModule,
     MatDialogModule,
     MatButtonModule,
@@ -69,7 +66,8 @@ export class PageDndSpellsViewAllComponent implements OnInit {
 
   private readonly title = inject(Title);
 
-  private readonly router = inject(Router);
+  /** a row opens its page (the name cell is the link) */
+  protected readonly rowLink = DndSpellModels.Spells.spellRoute;
 
   private readonly sharedCoreService = inject(SharedCoreService);
 
@@ -147,11 +145,24 @@ export class PageDndSpellsViewAllComponent implements OnInit {
       filter: true,
       hide: true,
     },
-    { field: 'is_homebrew', headerName: 'Is Homebrew', cellDataType: 'boolean', sortable: true, filter: true, hide: true },
+    {
+      field: 'is_homebrew',
+      headerName: 'Is Homebrew',
+      cellDataType: 'boolean',
+      sortable: true,
+      filter: true,
+      hide: true,
+    },
     { field: 'casting_time', headerName: 'Casting Time', cellDataType: 'text', sortable: true, filter: true },
     { field: 'range', headerName: 'Range', cellDataType: 'text', sortable: true, filter: true },
     { field: 'has_verbal_component', headerName: 'Has Verbal', cellDataType: 'boolean', sortable: true, filter: true },
-    { field: 'has_somatic_component', headerName: 'Has Somatic', cellDataType: 'boolean', sortable: true, filter: true },
+    {
+      field: 'has_somatic_component',
+      headerName: 'Has Somatic',
+      cellDataType: 'boolean',
+      sortable: true,
+      filter: true,
+    },
     {
       field: 'has_material_component',
       headerName: 'Has Material',
@@ -184,9 +195,21 @@ export class PageDndSpellsViewAllComponent implements OnInit {
       filter: true,
     },
     { field: 'duration', headerName: 'Duration', cellDataType: 'text', sortable: true, filter: true },
-    { field: 'is_concentration', headerName: 'Is Concentration', cellDataType: 'boolean', sortable: true, filter: true },
+    {
+      field: 'is_concentration',
+      headerName: 'Is Concentration',
+      cellDataType: 'boolean',
+      sortable: true,
+      filter: true,
+    },
     { field: 'description', headerName: 'Description', cellDataType: 'text', sortable: true, filter: true },
-    { field: 'has_saving_throw', headerName: 'Has Saving Throw', cellDataType: 'boolean', sortable: true, filter: true },
+    {
+      field: 'has_saving_throw',
+      headerName: 'Has Saving Throw',
+      cellDataType: 'boolean',
+      sortable: true,
+      filter: true,
+    },
     {
       field: 'difficulty_class_saving_throw_override',
       headerName: 'DC Override',
@@ -211,7 +234,13 @@ export class PageDndSpellsViewAllComponent implements OnInit {
       filter: true,
       hide: true,
     },
-    { field: 'difficulty_class_saving_throw', headerName: 'DC Save', cellDataType: 'text', sortable: false, hide: true },
+    {
+      field: 'difficulty_class_saving_throw',
+      headerName: 'DC Save',
+      cellDataType: 'text',
+      sortable: false,
+      hide: true,
+    },
     {
       field: 'difficulty_class_type',
       headerName: 'DC Type',
@@ -225,7 +254,6 @@ export class PageDndSpellsViewAllComponent implements OnInit {
       },
       hide: true,
     },
-    // stat blocks
     {
       field: 'actions',
       headerName: 'Actions',
@@ -256,9 +284,5 @@ export class PageDndSpellsViewAllComponent implements OnInit {
   onResetColumnDefsClicked() {
     this.columnDefs = [...this.defaultColumnDefs];
     this.sharedLocalStorageService.remove(PageDndSpellsViewAllComponent.layoutKey);
-  }
-
-  onViewSpellClicked(spell: Spell) {
-    this.router.navigate(DndSpellModels.Spells.spellRoute(spell));
   }
 }

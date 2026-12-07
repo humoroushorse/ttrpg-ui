@@ -38,7 +38,6 @@ export interface <%= Singular %>Schema {
   name: string;
 }
 <% } %><% if (api) { %>
-/** The list store's entity id */
 export const select<%= Singular %>Id: SelectEntityId<<%= Singular %>Schema> = (<%= singularProp %>) => <%= singularProp %>.id;
 
 export const select<%= Singular %>IdKey: EntityId = 'id' as keyof <%= Singular %>Schema;

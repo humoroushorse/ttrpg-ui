@@ -1,0 +1,122 @@
+<form class="dnd-vtt-scene-settings" [attr.aria-label]="'Settings of ' + scene().name" [formRoot]="settingsForm">
+  <header class="dnd-vtt-scene-settings-header">
+    <button mat-icon-button type="button" aria-label="Back to the scenes" (click)="dismiss.emit()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <h4 class="g-text-h4 m-0 grow">{{ scene().name }}</h4>
+  </header>
+  <mat-form-field>
+    <mat-label>Name</mat-label>
+    <input matInput [formField]="settingsForm.name" />
+    <mat-error>Give it a name</mat-error>
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Inside</mat-label>
+    <mat-select canSelectNullableOptions [formField]="settingsForm.parentId">
+      <mat-option [value]="null">Nothing (top level)</mat-option>
+      @for (p of parents(); track p.id) {
+        <mat-option [value]="p.id">{{ p.path }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Map image URLs</mat-label>
+    <textarea matInput rows="3" [formField]="settingsForm.mapUrls"></textarea>
+    <mat-hint>One per line, best first; the host must allow CORS</mat-hint>
+    <mat-error>Up to 5 http(s) URLs, one per line</mat-error>
+  </mat-form-field>
+
+  <p class="g-text-label m-0">Grid</p>
+  <div class="dnd-vtt-scene-settings-row">
+    <mat-form-field>
+      <mat-label>Grid</mat-label>
+      <mat-select [formField]="settingsForm.gridType">
+        <mat-option value="square">Square</mat-option>
+        <mat-option value="none">None</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Pixels per cell</mat-label>
+      <input matInput type="number" [formField]="settingsForm.cellPx" />
+      <mat-error>8 to 1024</mat-error>
+    </mat-form-field>
+  </div>
+  <div class="dnd-vtt-scene-settings-row">
+    <mat-form-field>
+      <mat-label>Width (cells)</mat-label>
+      <input matInput type="number" [formField]="settingsForm.widthCells" />
+      <mat-error>A whole number, 1 to 500</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Height (cells)</mat-label>
+      <input matInput type="number" [formField]="settingsForm.heightCells" />
+      <mat-error>A whole number, 1 to 500</mat-error>
+    </mat-form-field>
+  </div>
+  <div class="dnd-vtt-scene-settings-row">
+    <mat-form-field>
+      <mat-label>Offset x (px)</mat-label>
+      <input matInput type="number" [formField]="settingsForm.offsetX" />
+      <mat-error>-100000 to 100000</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Offset y (px)</mat-label>
+      <input matInput type="number" [formField]="settingsForm.offsetY" />
+      <mat-error>-100000 to 100000</mat-error>
+    </mat-form-field>
+  </div>
+  <div class="dnd-vtt-scene-settings-row">
+    <mat-form-field>
+      <mat-label>A cell is</mat-label>
+      <input matInput type="number" [formField]="settingsForm.gridDistance" />
+      <mat-error>More than 0</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Units</mat-label>
+      <input matInput [formField]="settingsForm.gridUnits" />
+      <mat-error>ft, mi, m: up to 10 characters</mat-error>
+    </mat-form-field>
+  </div>
+  <div class="dnd-vtt-scene-settings-row">
+    <label class="dnd-vtt-scene-settings-color g-text-body-sm">
+      Line color
+      <input type="color" [formField]="settingsForm.gridColor" />
+    </label>
+    <div class="dnd-vtt-scene-settings-slider">
+      <span class="g-text-body-sm">Lines {{ percent(settingsForm.gridOpacity().value()) }}</span>
+      <mat-slider min="0" max="1" step="0.05" [displayWith]="percent" aria-label="Grid line opacity">
+        <input matSliderThumb [formField]="settingsForm.gridOpacity" />
+      </mat-slider>
+    </div>
+  </div>
+
+  <p class="g-text-label m-0">Players</p>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Hostile markers show players</mat-label>
+    <mat-select [formField]="settingsForm.tokenReveal">
+      <mat-option value="numbers">Only their number (#3)</mat-option>
+      <mat-option value="names">Their name (Goblin #3)</mat-option>
+    </mat-select>
+    <mat-hint>For hostile markers placed from now on</mat-hint>
+  </mat-form-field>
+
+  <div class="dnd-vtt-scene-settings-actions">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="busy() || active()"
+      [matTooltip]="active() ? 'Everyone is on it: show another scene first' : deleteHint"
+      (click)="deleteScene.emit()"
+    >
+      <mat-icon>delete</mat-icon> Delete
+    </button>
+    <span class="grow"></span>
+    @if (note(); as text) {
+      <span class="g-text-body-sm" role="status">{{ text }}</span>
+    }
+    <button mat-flat-button type="submit" [showProgress]="busy()">
+      <mat-icon>save</mat-icon> Save
+      <mat-spinner progressIndicator diameter="18" aria-label="Saving" />
+    </button>
+  </div>
+</form>

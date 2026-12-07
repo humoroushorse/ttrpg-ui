@@ -13,7 +13,8 @@ import { DndSubclassModels } from '@ttrpg-ui/features/dnd/subclasses/models';
 type Subclass = DndSubclassModels.Subclasses.SubclassSchema;
 
 /** `value()` throws while a resource is in error, so read it through this */
-const valueOf = <T>(res: Resource<T | undefined>): T | undefined => (res.hasValue() ? res.value() : undefined);
+const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
+  resource.hasValue() ? resource.value() : undefined;
 
 @Component({
   selector: 'lib-page-dnd-subclasses-view',

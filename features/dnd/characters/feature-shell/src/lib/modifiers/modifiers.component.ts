@@ -1,13 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { applyWhen, form, FormField, FormRoot, pattern, required, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Observable } from 'rxjs';
+import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { SharedFormsSingleSelectComponent } from '@ttrpg-ui/shared/forms/ui';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
@@ -35,43 +48,55 @@ const EFFECTS: { op: Op; label: string; kind: EffectKind }[] = [
 ];
 
 const { MODIFIER_TARGETS } = DndCharacterModels.Sheet;
-const TARGET_LABELS = new Map(MODIFIER_TARGETS.map((t) => [t.target, t.label]));
+const TARGET_LABELS = new Map(MODIFIER_TARGETS.map((target) => [target.target, target.label]));
 
 /** Rolls that take advantage: saves, skills, initiative, attacks */
-const ROLL_TARGETS = MODIFIER_TARGETS.filter((t) => /^(save|skill|attack)\.|^initiative$/.test(t.target));
+const ROLL_TARGETS = MODIFIER_TARGETS.filter((target) => /^(save|skill|attack)\.|^initiative$/.test(target.target));
 
 /** Resistances aren't on a number; the API still wants a target */
 const DEFENSE_TARGET = 'defense';
 
 /** A modifier in words: "+1 Armor Class", "Advantage on Stealth", "Resistance to Fire" */
-const describe = (m: Modifier): string => {
-  const target = TARGET_LABELS.get(m.target) ?? m.target;
-  const n = typeof m.value === 'number' ? m.value : null;
-  switch (m.op) {
+const describe = (modifier: Modifier): string => {
+  const target = TARGET_LABELS.get(modifier.target) ?? modifier.target;
+  const amount = typeof modifier.value === 'number' ? modifier.value : null;
+  switch (modifier.op) {
     case 'add':
-      return n === null ? `${target}: ${JSON.stringify(m.value)}` : `${signed(n)} ${target}`;
+      return amount === null ? `${target}: ${JSON.stringify(modifier.value)}` : `${signed(amount)} ${target}`;
     case 'set':
-      return `${target} set to ${n ?? JSON.stringify(m.value)}`;
+      return `${target} set to ${amount ?? JSON.stringify(modifier.value)}`;
     case 'min':
-      return `${target} at least ${n ?? JSON.stringify(m.value)}`;
+      return `${target} at least ${amount ?? JSON.stringify(modifier.value)}`;
     case 'base': {
-      const base = (m.value ?? {}) as { value?: number; add_dex?: boolean };
-      return n !== null ? `Base AC ${n}` : `Base AC ${base.value ?? '?'}${base.add_dex ? ' + Dex' : ''}`;
+      const base = (modifier.value ?? {}) as { value?: number; add_dex?: boolean };
+      return amount !== null ? `Base AC ${amount}` : `Base AC ${base.value ?? '?'}${base.add_dex ? ' + Dex' : ''}`;
     }
     case 'adv':
       return `Advantage on ${target}`;
     case 'disadv':
       return `Disadvantage on ${target}`;
     case 'resist':
-      return `Resistance to ${codeLabel(String(m.value))}`;
+      return `Resistance to ${codeLabel(String(modifier.value))}`;
     case 'immune':
-      return `Immunity to ${codeLabel(String(m.value))}`;
+      return `Immunity to ${codeLabel(String(modifier.value))}`;
     case 'vuln':
-      return `Vulnerability to ${codeLabel(String(m.value))}`;
+      return `Vulnerability to ${codeLabel(String(modifier.value))}`;
     default:
-      return `${m.op} ${target} ${JSON.stringify(m.value)}`;
+      return `${modifier.op} ${target} ${JSON.stringify(modifier.value)}`;
   }
 };
+
+interface NewModifier {
+  label: string;
+  op: Op;
+  target: string | null;
+  amount: number | null;
+  damage: string | null;
+  addDex: boolean;
+  fromLevel: number | null;
+}
+
+const effectKindOf = (op: Op): EffectKind => EFFECTS.find((effect) => effect.op === op)?.kind ?? 'number';
 
 /**
  * Boons and banes: the DM's +1 AC, a curse, Mage Armor. Each can be switched off and on, or
@@ -82,12 +107,15 @@ const describe = (m: Modifier): string => {
   selector: 'lib-dnd-modifiers',
   imports: [
     CodeLabelPipe,
+    FormField,
     FormsModule,
+    FormRoot,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatProgressSpinnerModule,
     MatSelectModule,
     MatSlideToggleModule,
     SharedFormsSingleSelectComponent,
@@ -117,104 +145,142 @@ export class DndModifiersComponent {
   protected readonly canEdit = computed(() => this.character().viewer?.can_edit ?? true);
 
   /** A campaign DM's boon or bane is that campaign's DMs' to change; the rest are the player's */
-  protected mayChange(m: Modifier): boolean {
-    const c = this.character();
-    return m.campaign_id ? !!c.viewer?.can_give && m.campaign_id === c.campaign_id : this.canEdit();
+  protected mayChange(modifier: Modifier): boolean {
+    const character = this.character();
+    return modifier.campaign_id
+      ? !!character.viewer?.can_give && modifier.campaign_id === character.campaign_id
+      : this.canEdit();
   }
 
   /** A campaign DM's boon or bane counts only while the character is in that campaign */
-  protected outOfCampaign(m: Modifier): boolean {
-    return !!m.campaign_id && m.campaign_id !== this.character().campaign_id;
+  protected outOfCampaign(modifier: Modifier): boolean {
+    return !!modifier.campaign_id && modifier.campaign_id !== this.character().campaign_id;
   }
 
   // --- the add form ---
 
-  protected readonly label = signal('');
+  protected readonly newModifier = signal<NewModifier>({
+    label: '',
+    op: 'add',
+    target: null,
+    amount: 1,
+    damage: null,
+    addDex: true,
+    fromLevel: null,
+  });
+  protected readonly modifierForm = form(
+    this.newModifier,
+    (modifier) => {
+      required(modifier.label);
+      // blank counts as missing
+      pattern(modifier.label, /\S/);
+      applyWhen(
+        modifier,
+        ({ valueOf }) => {
+          const kind = effectKindOf(valueOf(modifier.op));
+          return kind === 'number' || kind === 'roll';
+        },
+        (fields) => required(fields.target),
+      );
+      applyWhen(
+        modifier,
+        ({ valueOf }) => effectKindOf(valueOf(modifier.op)) === 'damage',
+        (fields) => {
+          required(fields.damage);
+        },
+      );
+      applyWhen(
+        modifier,
+        ({ valueOf }) => {
+          const kind = effectKindOf(valueOf(modifier.op));
+          return kind === 'number' || kind === 'ac_base';
+        },
+        (fields) => {
+          required(fields.amount);
+          validate(fields.amount, ({ value }) => {
+            const amount = value();
+            return amount === null || Number.isInteger(amount) ? undefined : { kind: 'wholeNumber' };
+          });
+        },
+      );
+      SharedFormRules.wholeNumber(modifier.fromLevel, { min: 1, max: 20 });
+    },
+    { submission: { action: async () => this.addModifier(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
+  );
 
-  protected readonly op = signal<Op>('add');
-
-  protected readonly target = signal<string | null>(null);
-
-  protected readonly amount = signal(1);
-
-  protected readonly damage = signal<string | null>(null);
-
-  protected readonly addDex = signal(true);
-
-  protected readonly fromLevel = signal<number | null>(null);
-
-  protected readonly kind = computed(() => EFFECTS.find((e) => e.op === this.op())?.kind ?? 'number');
+  protected readonly kind = computed(() => effectKindOf(this.newModifier().op));
 
   protected readonly targets = computed(() => (this.kind() === 'roll' ? ROLL_TARGETS : MODIFIER_TARGETS));
 
-  protected readonly canAdd = computed(() => {
-    if (!this.label().trim() || this.saving()) return false;
-    switch (this.kind()) {
-      case 'number':
-        return !!this.target() && Number.isInteger(this.amount());
-      case 'roll':
-        return !!this.target();
-      case 'damage':
-        return !!this.damage();
-      case 'ac_base':
-        return Number.isInteger(this.amount());
-    }
-  });
-
-  onOp(op: Op): void {
-    this.op.set(op);
-    // a target that isn't a roll can't take advantage
-    if (this.kind() === 'roll' && !ROLL_TARGETS.some((t) => t.target === this.target())) this.target.set(null);
-    if (this.kind() === 'ac_base' && this.amount() < 10) this.amount.set(13);
+  constructor() {
+    // a target that isn't a roll can't take advantage; base AC starts at 13 rather than the +1's default
+    effect(() => {
+      const kind = this.kind();
+      untracked(() => {
+        const values = this.newModifier();
+        if (kind === 'roll' && !ROLL_TARGETS.some((target) => target.target === values.target)) {
+          this.newModifier.update((current) => ({ ...current, target: null }));
+        }
+        if (kind === 'ac_base' && (values.amount ?? 0) < 10) {
+          this.newModifier.update((current) => ({ ...current, amount: 13 }));
+        }
+      });
+    });
   }
 
-  onFromLevel(value: number): void {
-    this.fromLevel.set(Number.isInteger(value) && value >= 1 && value <= 20 ? value : null);
-  }
-
-  onAdd(): void {
-    if (!this.canAdd()) return;
+  private addModifier(): void {
+    if (this.saving()) return;
+    const values = this.newModifier();
     const body: DndCharacterModels.Characters.CharacterModifierCreate = {
-      label: this.label().trim(),
-      op: this.op(),
-      from_level: this.fromLevel(),
+      label: values.label.trim(),
+      op: values.op,
+      from_level: values.fromLevel,
       ...this.effect(),
     };
     this.run(
-      (c) => this.api.addModifier(c.id, body, c.version),
+      (character) => this.api.addModifier(character.id, body, character.version),
       () => this.resetForm(),
     );
   }
 
-  onActive(m: Modifier, active: boolean): void {
-    this.run((c) => this.api.updateModifier(c.id, m.id, { active }, c.version));
+  protected onTarget(target: string | null): void {
+    this.newModifier.update((current) => ({ ...current, target }));
   }
 
-  onRemove(m: Modifier): void {
-    this.run((c) => this.api.deleteModifier(c.id, m.id, c.version));
+  protected onActive(modifier: Modifier, active: boolean): void {
+    this.run((character) => this.api.updateModifier(character.id, modifier.id, { active }, character.version));
+  }
+
+  protected onRemove(modifier: Modifier): void {
+    this.run((character) => this.api.deleteModifier(character.id, modifier.id, character.version));
   }
 
   private effect(): { target: string; value: unknown } {
+    const values = this.newModifier();
     switch (this.kind()) {
       case 'roll':
-        return { target: this.target() ?? '', value: true };
+        return { target: values.target ?? '', value: true };
       case 'damage':
-        return { target: DEFENSE_TARGET, value: this.damage() };
+        return { target: DEFENSE_TARGET, value: values.damage };
       case 'ac_base':
-        return { target: 'ac', value: { value: this.amount(), add_dex: this.addDex() } };
+        return { target: 'ac', value: { value: values.amount, add_dex: values.addDex } };
       default:
-        return { target: this.target() ?? '', value: this.amount() };
+        return { target: values.target ?? '', value: values.amount };
     }
   }
 
   private resetForm(): void {
-    this.label.set('');
-    this.amount.set(1);
-    this.damage.set(null);
-    this.fromLevel.set(null);
+    this.newModifier.update((current) => ({
+      ...current,
+      label: '',
+      amount: 1,
+      damage: null,
+      fromLevel: null,
+    }));
+    this.modifierForm().reset();
   }
 
-  private run(write: (c: Character) => Observable<Character>, done?: () => void): void {
+  private run(write: (character: Character) => Observable<Character>, done?: () => void): void {
     this.saving.set(true);
     this.error.set(null);
     write(this.character()).subscribe({

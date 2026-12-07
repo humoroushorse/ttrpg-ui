@@ -1,0 +1,15 @@
+// A small field inside a row (a cell, an initiative): Material's form field otherwise keeps a 180px
+// minimum and a full-height box whatever width it's given. Size it with width on the mat-form-field; give
+// the input an aria-label instead of a floating label, and subscriptSizing="dynamic".
+.g-form-field-inline {
+  --mat-form-field-container-height: 2.25rem;
+  --mat-form-field-container-vertical-padding: 0.375rem;
+  --mat-form-field-filled-with-label-container-padding-top: 0.375rem;
+  --mat-form-field-filled-with-label-container-padding-bottom: 0.375rem;
+
+  .mat-mdc-form-field-infix {
+    width: auto;
+    min-width: 0;
+    min-height: var(--mat-form-field-container-height);
+  }
+}

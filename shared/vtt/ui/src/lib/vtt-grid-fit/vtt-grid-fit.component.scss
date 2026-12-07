@@ -1,0 +1,53 @@
+@use 'shared/scss/tokens/elevation';
+
+.vtt-grid-fit {
+  display: flex;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+  @include elevation.raised;
+}
+
+.vtt-grid-fit-help {
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--g-spacing-md);
+  margin: 0;
+  gap: var(--g-spacing-xs);
+}
+
+.vtt-grid-fit-row {
+  display: grid;
+  gap: var(--g-spacing-sm);
+  grid-template-columns: 1fr 1fr;
+}
+
+.vtt-grid-fit-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+// the buttons line up with the field's text, not its middle with the subscript under it
+.vtt-grid-fit-size-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}
+
+.vtt-grid-fit-size {
+  flex: 1 1 auto;
+}
+
+.vtt-grid-fit-slider {
+  width: 100%;
+  margin: 0;
+}
+
+.vtt-grid-fit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--g-spacing-sm);
+}

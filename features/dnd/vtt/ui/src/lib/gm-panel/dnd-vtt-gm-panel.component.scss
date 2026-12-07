@@ -1,0 +1,64 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-gm-panel {
+  display: flex;
+  overflow: auto;
+  max-height: 100%;
+  flex-direction: column;
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  @include elevation.raised;
+}
+
+.dnd-vtt-gm-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--g-spacing-sm) var(--g-spacing-md) 0;
+}
+
+.dnd-vtt-gm-panel-body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--g-spacing-md);
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-gm-panel-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+// indented by its depth in the tree
+.dnd-vtt-gm-panel-scene {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+  padding-inline-start: calc(var(--dnd-depth, 0) * 1rem);
+}
+
+.dnd-vtt-gm-panel-row {
+  display: grid;
+  gap: var(--g-spacing-sm);
+  grid-template-columns: 1fr 1fr;
+}
+
+// a character that can be dragged onto the map
+.dnd-vtt-gm-panel-draggable {
+  cursor: grab;
+}
+
+.dnd-vtt-gm-panel-grip {
+  flex: none;
+}
+
+// a form inside a tab: laid out like the tab's body
+.dnd-vtt-gm-panel-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}

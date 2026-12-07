@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-/** The backgrounds pages' outlet */
 @Component({
   selector: 'lib-dnd-backgrounds-shell',
   imports: [RouterOutlet],

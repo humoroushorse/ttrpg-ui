@@ -69,16 +69,16 @@ export class DndPreparedSpellsComponent {
   /** What the list depends on: the level, the class, the rules and the spellbook's picks (not every save) */
   private readonly optionsParams = computed(
     () => {
-      const c = this.character();
+      const character = this.character();
       if (this.sheet().spellcasting?.change !== 'long_rest') return undefined;
       return {
-        id: c.id,
-        level: c.current_level,
-        classId: c.levels[0]?.class.id,
-        rules: c.rules,
-        book: c.choices
-          .filter((ch) => ch.slot.includes(':spellbook:'))
-          .map((ch) => ch.id)
+        id: character.id,
+        level: character.current_level,
+        classId: character.levels[0]?.class.id,
+        rules: character.rules,
+        book: character.choices
+          .filter((choice) => choice.slot.includes(':spellbook:'))
+          .map((choice) => choice.id)
           .sort(),
       };
     },
@@ -100,13 +100,13 @@ export class DndPreparedSpellsComponent {
     const prepared = new Set(this.character().prepared_spells.map((p) => p.spell_id));
     const rule = !!this.sheet().spellcasting?.spellbook_rule;
     const byId = new Map(this.loaded().map((o) => [o.id, o]));
-    const fromOption = (o: Option): Row => ({
-      id: o.id,
-      name: o.name,
-      level: o.level ?? 0,
-      prepared: prepared.has(o.id),
-      learned: rule ? !!o.learned : undefined,
-      source: `${o.source_slug.replaceAll('_', ' ')}`,
+    const fromOption = (option: Option): Row => ({
+      id: option.id,
+      name: option.name,
+      level: option.level ?? 0,
+      prepared: prepared.has(option.id),
+      learned: rule ? !!option.learned : undefined,
+      source: `${option.source_slug.replaceAll('_', ' ')}`,
     });
     const preparedRows: Row[] = this.character().prepared_spells.map((p) => ({
       id: p.spell_id,

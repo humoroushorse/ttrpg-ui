@@ -45,4 +45,8 @@
     <loc>https://iankirkpatrick.dev/dnd/items</loc>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://iankirkpatrick.dev/dnd/monsters</loc>
+    <priority>0.8</priority>
+  </url>
 </urlset>

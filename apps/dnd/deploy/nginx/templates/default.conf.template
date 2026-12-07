@@ -2,8 +2,10 @@ server {
     listen 8080;
     server_name dnd.server;  # Replace with domain or IP
 
-    access_log  /var/log/nginx/dnd.server.access.log    main;
-    error_log   /var/log/nginx/dnd.server.error.log     warn;
+    # to the container's output, where Kubernetes collects logs; the image runs as UID 101, which can't
+    # create files in /var/log/nginx, and files there would grow forever
+    access_log  /dev/stdout    main;
+    error_log   /dev/stderr    warn;
     root        /usr/share/nginx/html;
     index index.html;
 

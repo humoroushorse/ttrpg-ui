@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-/** The classes pages' outlet */
 @Component({
   selector: 'lib-dnd-classes-shell',
   imports: [RouterOutlet],

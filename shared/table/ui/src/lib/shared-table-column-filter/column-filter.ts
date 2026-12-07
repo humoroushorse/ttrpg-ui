@@ -156,7 +156,12 @@ export const matchesFilter = (value: unknown, model: Filter): boolean => {
       if (!model.dateFrom) return true;
       // a number is a year column (dnd_version_year): compare years
       if (typeof value === 'number') {
-        return compare(value, model.type, Number(model.dateFrom.slice(0, 4)), model.dateTo && Number(model.dateTo.slice(0, 4)));
+        return compare(
+          value,
+          model.type,
+          Number(model.dateFrom.slice(0, 4)),
+          model.dateTo && Number(model.dateTo.slice(0, 4)),
+        );
       }
       const cell = toDay(value);
       return cell !== null && compare(cell, model.type, model.dateFrom.slice(0, 10), model.dateTo?.slice(0, 10));

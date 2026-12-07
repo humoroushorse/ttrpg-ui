@@ -26,11 +26,13 @@ const limitText = (limit: DndCharacterModels.Sheet.SpellLimit | null | undefined
   limit ? `${limit.limit}` : '';
 
 /** The slots by spell level: "1st 4, 2nd 2"; pact slots as "2 at 3rd" */
-const slotsText = (sc: DndCharacterModels.Sheet.Spellcasting | null | undefined): string => {
-  if (!sc) return '';
-  const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
-  const slots = sc.slots.flatMap((n, i) => (n ? [`${ordinal(i + 1)} ${n}`] : []));
-  if (sc.pact_slots) slots.push(`${sc.pact_slots} pact at ${ordinal(sc.pact_slot_level ?? 1)}`);
+const slotsText = (spellcasting: DndCharacterModels.Sheet.Spellcasting | null | undefined): string => {
+  if (!spellcasting) return '';
+  const ordinal = (level: number) => `${level}${level === 1 ? 'st' : level === 2 ? 'nd' : level === 3 ? 'rd' : 'th'}`;
+  const slots = spellcasting.slots.flatMap((n, i) => (n ? [`${ordinal(i + 1)} ${n}`] : []));
+  if (spellcasting.pact_slots) {
+    slots.push(`${spellcasting.pact_slots} pact at ${ordinal(spellcasting.pact_slot_level ?? 1)}`);
+  }
   return slots.join(', ');
 };
 
@@ -40,17 +42,24 @@ const slotsText = (sc: DndCharacterModels.Sheet.Spellcasting | null | undefined)
  */
 export const sheetChanges = (before: Sheet, after: Sheet): SheetChange[] => {
   const changes: SheetChange[] = [];
-  const number = (label: string, a: Stat | undefined, b: Stat | undefined, isBonus = false) => {
-    const from = statText(a, isBonus);
-    const to = statText(b, isBonus);
+  const number = (label: string, was: Stat | undefined, now: Stat | undefined, isBonus = false) => {
+    const from = statText(was, isBonus);
+    const to = statText(now, isBonus);
     if (from !== to) changes.push({ label, from: from ?? '—', to: to ?? '—' });
   };
-  const map = (label: (key: string) => string, a: Record<string, Stat>, b: Record<string, Stat>, isBonus = false) => {
-    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) number(label(key), a[key], b[key], isBonus);
+  const map = (
+    label: (key: string) => string,
+    was: Record<string, Stat>,
+    now: Record<string, Stat>,
+    isBonus = false,
+  ) => {
+    for (const key of new Set([...Object.keys(was), ...Object.keys(now)])) {
+      number(label(key), was[key], now[key], isBonus);
+    }
   };
 
-  const text = (label: string, a: string, b: string) => {
-    if (a !== b) changes.push({ label, from: a || '—', to: b || '—' });
+  const text = (label: string, was: string, now: string) => {
+    if (was !== now) changes.push({ label, from: was || '—', to: now || '—' });
   };
 
   text('Level', `${before.level}`, `${after.level}`);
@@ -78,23 +87,23 @@ export const sheetChanges = (before: Sheet, after: Sheet): SheetChange[] => {
     text(key, `${before.class_table?.[key] ?? ''}`, `${after.class_table?.[key] ?? ''}`);
   }
 
-  const list = (label: string, a: string[], b: string[]) => {
-    const added = b.filter((x) => !a.includes(x));
-    const removed = a.filter((x) => !b.includes(x));
+  const list = (label: string, was: string[], now: string[]) => {
+    const added = now.filter((x) => !was.includes(x));
+    const removed = was.filter((x) => !now.includes(x));
     if (added.length) changes.push({ label, note: `+ ${added.join(', ')}` });
     if (removed.length) changes.push({ label, note: `− ${removed.join(', ')}` });
   };
-  const featureNames = (s: Sheet) => s.features.map((f) => `${f.name} (${f.source})`);
+  const featureNames = (sheet: Sheet) => sheet.features.map((f) => `${f.name} (${f.source})`);
   list('Features', featureNames(before), featureNames(after));
   for (const kind of DndCharacterModels.Sheet.PROFICIENCY_KINDS) {
     list(`${titleWords(kind)} proficiencies`, before.proficiencies[kind] ?? [], after.proficiencies[kind] ?? []);
   }
-  const spellNames = (s: Sheet) => s.spells.map(spellName);
+  const spellNames = (sheet: Sheet) => sheet.spells.map(spellName);
   list('Spells from feats and traits', spellNames(before), spellNames(after));
-  const pointNames = (s: Sheet) =>
-    s.choice_points.map((p) => `${p.source}: ${p.kinds.join(' or ')}${p.count > 1 ? ` ×${p.count}` : ''}`);
+  const pointNames = (sheet: Sheet) =>
+    sheet.choice_points.map((p) => `${p.source}: ${p.kinds.join(' or ')}${p.count > 1 ? ` ×${p.count}` : ''}`);
   list('Picks asked for', pointNames(before), pointNames(after));
-  const issueNames = (s: Sheet) => s.issues.map((i) => i.message);
+  const issueNames = (sheet: Sheet) => sheet.issues.map((issue) => issue.message);
   list('Issues', issueNames(before), issueNames(after));
   return changes;
 };

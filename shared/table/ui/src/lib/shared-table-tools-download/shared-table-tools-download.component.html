@@ -1,8 +1,6 @@
-<button mat-menu-item [matMenuTriggerFor]="menu" aria-label="Save table data">
-  <mat-icon>save</mat-icon> Save Data
-</button>
+<!-- the parent menu holds the trigger (a menu only arrows through its own items): [matMenuTriggerFor]="this.menu" -->
 
-<mat-menu #menu="matMenu">
+<mat-menu #menu="matMenu" aria-label="Save data">
   <button mat-menu-item type="button" (click)="downloadJson()">
     <mat-icon>file_download</mat-icon>
     <span>Download as JSON</span>

@@ -4,10 +4,7 @@ import { PageDndSubclassesViewComponent } from './pages/page-dnd-subclasses-view
 import { subclassRouteResources } from '@ttrpg-ui/features/dnd/subclasses/data-access';
 import { PageDndSubclassesViewAllComponent } from './pages/page-dnd-subclasses-view-all/page-dnd-subclasses-view-all.component';
 
-/**
- * The subclasses routes, lazy-loaded by the app under /dnd/subclasses. Pages go in `children`.
- * An unknown path falls through to the app's not-found route.
- */
+/** Lazy-loaded by the app under /dnd/subclasses; an unknown path falls through to the app's not-found route */
 export const dndSubclassesRoutes: Route[] = [
   {
     path: '',

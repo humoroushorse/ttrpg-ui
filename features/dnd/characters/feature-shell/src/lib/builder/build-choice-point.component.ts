@@ -77,7 +77,9 @@ export class DndBuildChoicePointComponent {
 
   /** The choices that answer it */
   protected readonly picks = computed(() =>
-    (this.point().choice_ids ?? []).map((id) => this.build.choicesById().get(id)).filter((c): c is Choice => !!c),
+    (this.point().choice_ids ?? [])
+      .map((id) => this.build.choicesById().get(id))
+      .filter((choice): choice is Choice => !!choice),
   );
 
   protected readonly full = computed(() => this.point().chosen >= this.point().count);
@@ -136,14 +138,15 @@ export class DndBuildChoicePointComponent {
   });
 
   /** Taken entries show but can't be picked again (except to change a one-pick point) */
-  protected readonly catalogDisabled = (o: Option): boolean => !o.allowed || (o.chosen && !this.replacing());
+  protected readonly catalogDisabled = (option: Option): boolean =>
+    !option.allowed || (option.chosen && !this.replacing());
 
   /** The catalog entry picked but not saved */
   protected readonly catalogValue = signal<Option | null>(null);
 
   /** A value in words; a package says what it gives ("A: Leather Armor, ... 19 GP") */
   protected readonly valueLabel = (value: string): string => {
-    const option = this.point().options?.find((o) => o.label === value);
+    const option = this.point().options?.find((candidate) => candidate.label === value);
     return option ? `${option.label}: ${option.text}` : codeLabel(value);
   };
 
@@ -160,16 +163,16 @@ export class DndBuildChoicePointComponent {
 
   /** The values a value pick can take; null means free text (any tool, any language) */
   protected readonly valueOptions = computed((): string[] | null => {
-    const p = this.point();
+    const point = this.point();
     const kind = this.kind();
-    const taken = new Set(this.picks().map((c) => this.valueOf(c)));
-    const fresh = (values: string[]) => values.filter((v) => !taken.has(v) || this.replacing());
-    if (p.from?.length && !p.any) return fresh(p.from);
+    const taken = new Set(this.picks().map((choice) => this.valueOf(choice)));
+    const fresh = (values: string[]) => values.filter((value) => !taken.has(value) || this.replacing());
+    if (point.from?.length && !point.any) return fresh(point.from);
     if (kind === 'skill') return fresh(SKILL_CODES);
     if (kind === 'expertise') {
       // Expertise needs proficiency: the skills the sheet says are proficient, without expertise yet
       const skills = this.build.sheet()?.skills;
-      return fresh(SKILL_CODES.filter((s) => skills?.[s].proficient && !skills[s].expertise));
+      return fresh(SKILL_CODES.filter((skill) => skills?.[skill].proficient && !skills[skill].expertise));
     }
     if (kind === 'saving_throw' || kind === 'spellcasting_ability') return fresh(ALL_ABILITIES);
     if (kind === 'resistance') return fresh(DAMAGE_TYPES);
@@ -189,7 +192,7 @@ export class DndBuildChoicePointComponent {
       case 'saving_throw':
         return !!sheet.saving_throws[value as DndCharacterModels.Characters.AbilityCode]?.proficient;
       case 'tool':
-        return (sheet.proficiencies.tools ?? []).some((t) => t.toLowerCase() === value.toLowerCase());
+        return (sheet.proficiencies.tools ?? []).some((tool) => tool.toLowerCase() === value.toLowerCase());
       default:
         return false;
     }
@@ -199,8 +202,8 @@ export class DndBuildChoicePointComponent {
 
   /** Backgrounds give +2/+1 or +1/+1/+1 (3 points); the rest give amount x ability_count */
   private readonly asiTotal = computed(() => {
-    const p = this.point();
-    return /^background:.*:asi$/.test(p.slot) ? 3 : (p.amount ?? 1) * (p.ability_count ?? 1);
+    const point = this.point();
+    return /^background:.*:asi$/.test(point.slot) ? 3 : (point.amount ?? 1) * (point.ability_count ?? 1);
   });
 
   protected readonly asiSplits = computed(() => splits(this.asiTotal(), this.point().amount ?? 1));
@@ -227,12 +230,12 @@ export class DndBuildChoicePointComponent {
 
   /** The abilities part `index` can take: not one another part already has */
   protected asiChoices(index: number): string[] {
-    const others = this.asiPicks().filter((a, i) => i !== index && a);
-    return this.asiAbilities().filter((a) => !others.includes(a));
+    const others = this.asiPicks().filter((ability, i) => i !== index && ability);
+    return this.asiAbilities().filter((ability) => !others.includes(ability));
   }
 
   protected splitLabel(split: number[]): string {
-    return split.map((n) => `+${n}`).join(' / ');
+    return split.map((part) => `+${part}`).join(' / ');
   }
 
   onKind(kind: DndCharacterModels.Characters.ChoiceKind): void {
@@ -272,14 +275,14 @@ export class DndBuildChoicePointComponent {
   }
 
   onAsiAbility(index: number, ability: string): void {
-    const picks = this.asiPicks().map((a, i) => (i === index ? ability : a === ability ? null : a));
+    const picks = this.asiPicks().map((pick, i) => (i === index ? ability : pick === ability ? null : pick));
     this.asiPicks.set(picks);
-    if (picks.every((a) => a)) {
-      const increases = Object.fromEntries(picks.map((a, i) => [a, this.asiSplit()[i]]));
+    if (picks.every((pick) => pick)) {
+      const increases = Object.fromEntries(picks.map((pick, i) => [pick, this.asiSplit()[i]]));
       this.propose(
         { value: { increases } },
         Object.entries(increases)
-          .map(([a, n]) => `+${n} ${codeLabel(a)}`)
+          .map(([abilityCode, amount]) => `+${amount} ${codeLabel(abilityCode)}`)
           .join(', '),
       );
     }

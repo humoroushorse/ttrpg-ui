@@ -1,0 +1,132 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-initiative {
+  display: flex;
+  max-height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.dnd-vtt-initiative-header {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+
+  p {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.dnd-vtt-initiative-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// the padding holds a focused row's outline, which the scroll box would clip
+.dnd-vtt-initiative-order {
+  display: flex;
+  overflow: hidden auto;
+  min-height: 0;
+  flex-direction: column;
+  padding: 0.25rem;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-vtt-initiative-item {
+  display: flex;
+  align-items: center;
+}
+
+.dnd-vtt-initiative-combatant {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  padding: var(--g-spacing-xs);
+  border: thin solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  gap: var(--g-spacing-xs);
+  text-align: start;
+
+  &:focus-visible {
+    outline: medium solid var(--g-color-primary);
+  }
+}
+
+// whose turn it is: a border, not only a color, so it shows in high contrast too
+.dnd-vtt-initiative-current {
+  border: medium solid var(--g-color-primary);
+  background: color-mix(in srgb, var(--g-color-primary) 12%, transparent);
+}
+
+.dnd-vtt-initiative-hidden {
+  opacity: 0.6;
+}
+
+.dnd-vtt-initiative-name {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dnd-vtt-initiative-marks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.dnd-vtt-initiative-set {
+  min-width: 3rem;
+  flex: none;
+}
+
+.dnd-vtt-initiative-edit {
+  flex: none;
+
+  mat-form-field {
+    width: 4.5rem;
+  }
+}
+
+.dnd-vtt-initiative-portrait {
+  display: flex;
+  overflow: hidden;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--g-color-surface-variant, var(--g-color-outline));
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.dnd-vtt-initiative-more {
+  flex: none;
+}

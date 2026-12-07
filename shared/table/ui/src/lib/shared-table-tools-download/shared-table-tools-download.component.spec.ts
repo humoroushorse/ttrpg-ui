@@ -3,8 +3,8 @@ import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/loca
 import { SharedTableToolsDownloadComponent } from './shared-table-tools-download.component';
 
 describe('SharedTableToolsDownloadComponent', () => {
-  let component: SharedTableToolsDownloadComponent;
-  let fixture: ComponentFixture<SharedTableToolsDownloadComponent>;
+  let component: SharedTableToolsDownloadComponent<unknown>;
+  let fixture: ComponentFixture<SharedTableToolsDownloadComponent<unknown>>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({

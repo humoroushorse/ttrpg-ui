@@ -15,20 +15,20 @@
         <p class="g-text-body g-color-error m-0">{{ errorMessage() }}</p>
       </mat-card-content>
     </mat-card>
-  } @else if (view(); as v) {
+  } @else if (view(); as page) {
     <mat-card>
       <mat-card-content class="flex flex-col gap-4">
         <header class="flex flex-row flex-wrap items-start justify-between gap-4">
-          <h1 class="g-text-h1 m-0">{{ v.spell.name }}</h1>
-          @if (printings().length > 1) {
+          <h1 class="g-text-h1 m-0">{{ page.spell.name }}</h1>
+          @if (printingOptions().length > 1) {
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>Printing</mat-label>
               <mat-select
-                [value]="v.spell"
+                [value]="page.spell"
                 [compareWith]="sameSpell"
                 (selectionChange)="onPrintingSelected($event.value)"
               >
-                @for (printing of printings(); track printing.spell.id) {
+                @for (printing of printingOptions(); track printing.spell.id) {
                   <mat-option [value]="printing.spell">{{ printing.label }}</mat-option>
                 }
               </mat-select>
@@ -37,12 +37,12 @@
         </header>
 
         <div class="flex flex-col gap-2">
-          <p class="g-text-body m-0">Source: {{ v.sourceLine }}</p>
+          <p class="g-text-body m-0">Source: {{ page.sourceLine }}</p>
           <p class="g-text-body m-0">
-            <em>{{ v.levelSchool }}</em>
+            <em>{{ page.levelSchool }}</em>
           </p>
           <dl class="m-0">
-            @for (stat of v.castingStats; track stat.label) {
+            @for (stat of page.castingStats; track stat.label) {
               <div class="g-text-body">
                 <dt class="g-text-body-strong inline">{{ stat.label }}:</dt>
                 <dd class="m-0 inline">{{ stat.value }}</dd>
@@ -53,7 +53,7 @@
 
         <mat-divider />
 
-        <div class="g-prose" [innerHTML]="v.bodyHtml"></div>
+        <div class="g-prose" [innerHTML]="page.bodyHtml"></div>
       </mat-card-content>
     </mat-card>
 
@@ -63,7 +63,7 @@
         <mat-panel-description>What the VTT reads from this spell</mat-panel-description>
       </mat-expansion-panel-header>
       <dl class="m-0">
-        @for (stat of v.vttStats; track stat.label) {
+        @for (stat of page.vttStats; track stat.label) {
           <div class="g-text-body">
             <dt class="g-text-body-strong inline">{{ stat.label }}:</dt>
             <dd class="m-0 inline">{{ stat.value }}</dd>

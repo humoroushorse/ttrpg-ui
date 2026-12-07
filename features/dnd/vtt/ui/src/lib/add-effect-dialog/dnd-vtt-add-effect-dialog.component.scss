@@ -1,0 +1,4 @@
+:host {
+  // the shared header carries the top and side padding; the actions carry the bottom
+  --mat-dialog-content-padding: 0 var(--g-spacing-md);
+}

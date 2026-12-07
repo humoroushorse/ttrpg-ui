@@ -1,6 +1,6 @@
-@let c = character();
+@let current = character();
 <div class="flex flex-col gap-3">
-  @if (c.modifiers.length) {
+  @if (current.modifiers.length) {
     <table class="g-table">
       <thead>
         <tr>
@@ -12,38 +12,38 @@
         </tr>
       </thead>
       <tbody>
-        @for (m of c.modifiers; track m.id) {
-          <tr [class.modifiers-off]="!m.active">
+        @for (modifier of current.modifiers; track modifier.id) {
+          <tr [class.modifiers-off]="!modifier.active">
             <td class="g-text-body">
-              {{ m.label }}
-              @if (m.added_as === 'dm') {
+              {{ modifier.label }}
+              @if (modifier.added_as === 'dm') {
                 <span class="g-text-caption">from the DM</span>
               }
-              @if (outOfCampaign(m)) {
+              @if (outOfCampaign(modifier)) {
                 <div class="g-text-caption g-color-warning">Counts only in the campaign that gave it</div>
               }
-              @if (m.note) {
-                <div class="g-text-caption">{{ m.note }}</div>
+              @if (modifier.note) {
+                <div class="g-text-caption">{{ modifier.note }}</div>
               }
             </td>
-            <td class="g-text-body">{{ describe(m) }}</td>
-            <td class="g-text-body">{{ m.from_level ?? 'any' }}</td>
+            <td class="g-text-body">{{ describe(modifier) }}</td>
+            <td class="g-text-body">{{ modifier.from_level ?? 'any' }}</td>
             <td>
               <mat-slide-toggle
-                [checked]="m.active"
-                [disabled]="saving() || !mayChange(m)"
-                [attr.aria-label]="(m.active ? 'Switch off ' : 'Switch on ') + m.label"
-                (change)="onActive(m, $event.checked)"
+                [checked]="modifier.active"
+                [disabled]="saving() || !mayChange(modifier)"
+                [attr.aria-label]="(modifier.active ? 'Switch off ' : 'Switch on ') + modifier.label"
+                (change)="onActive(modifier, $event.checked)"
               />
             </td>
             <td>
-              @if (mayChange(m)) {
+              @if (mayChange(modifier)) {
                 <button
                   mat-icon-button
                   type="button"
                   [disabled]="saving()"
-                  [attr.aria-label]="'Remove ' + m.label"
-                  (click)="onRemove(m)"
+                  [attr.aria-label]="'Remove ' + modifier.label"
+                  (click)="onRemove(modifier)"
                 >
                   <mat-icon>delete</mat-icon>
                 </button>
@@ -60,85 +60,89 @@
   }
 
   @if (canEdit()) {
-    <div class="flex flex-row flex-wrap items-center gap-2">
-      <mat-form-field subscriptSizing="dynamic" class="grow">
+    <form
+      class="flex flex-row flex-wrap items-baseline gap-2"
+      aria-label="Add a boon or bane"
+      [formRoot]="modifierForm"
+    >
+      <mat-form-field class="grow">
         <mat-label>Name</mat-label>
-        <input
-          matInput
-          #labelInput
-          [value]="label()"
-          placeholder="DM's blessing"
-          (input)="label.set(labelInput.value)"
-        />
+        <input matInput placeholder="DM's blessing" [formField]="modifierForm.label" />
+        <mat-error>Give it a name</mat-error>
       </mat-form-field>
       <mat-form-field subscriptSizing="dynamic" class="modifiers-effect">
         <mat-label>Effect</mat-label>
-        <mat-select [value]="op()" (selectionChange)="onOp($event.value)">
-          @for (e of effects; track e.op) {
-            <mat-option [value]="e.op">{{ e.label }}</mat-option>
+        <mat-select [formField]="modifierForm.op">
+          @for (effect of effects; track effect.op) {
+            <mat-option [value]="effect.op">{{ effect.label }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
 
       @switch (kind()) {
         @case ('damage') {
-          <mat-form-field subscriptSizing="dynamic" class="modifiers-effect">
+          <mat-form-field class="modifiers-effect">
             <mat-label>Damage type</mat-label>
-            <mat-select [value]="damage()" (selectionChange)="damage.set($event.value)">
-              @for (d of damageTypes; track d) {
-                <mat-option [value]="d">{{ d | codeLabel }}</mat-option>
+            <mat-select [formField]="modifierForm.damage">
+              @for (damageType of damageTypes; track damageType) {
+                <mat-option [value]="damageType">{{ damageType | codeLabel }}</mat-option>
               }
             </mat-select>
+            <mat-error>Pick a damage type</mat-error>
           </mat-form-field>
         }
         @case ('ac_base') {
-          <mat-form-field subscriptSizing="dynamic" class="modifiers-number">
+          <mat-form-field class="modifiers-number">
             <mat-label>Base</mat-label>
-            <input matInput type="number" #base [value]="amount()" (input)="amount.set(base.valueAsNumber)" />
+            <input matInput type="number" [formField]="modifierForm.amount" />
+            <mat-error>A whole number</mat-error>
           </mat-form-field>
-          <mat-checkbox [checked]="addDex()" (change)="addDex.set($event.checked)">+ Dex modifier</mat-checkbox>
+          <mat-checkbox [formField]="modifierForm.addDex">+ Dex modifier</mat-checkbox>
         }
         @default {
-          <mat-form-field subscriptSizing="dynamic" class="grow">
-            <mat-label>{{ kind() === 'roll' ? 'On which roll' : 'What it changes' }}</mat-label>
-            <lib-shared-forms-single-select
-              [ngModel]="target()"
-              (selectionChange)="target.set($event.value)"
-              [options]="targets()"
-              valueAccessorFn="target"
-              viewValueAccessorFn="label"
-              multiInstanceTerm="targets"
-              dataTestId="modifier-target"
-            />
-          </mat-form-field>
+          <div class="flex grow flex-col">
+            <mat-form-field>
+              <mat-label>{{ kind() === 'roll' ? 'On which roll' : 'What it changes' }}</mat-label>
+              <lib-shared-forms-single-select
+                [ngModel]="newModifier().target"
+                [ngModelOptions]="{ standalone: true }"
+                (selectionChange)="onTarget($event.value)"
+                [options]="targets()"
+                valueAccessorFn="target"
+                viewValueAccessorFn="label"
+                multiInstanceTerm="targets"
+                dataTestId="modifier-target"
+              />
+            </mat-form-field>
+            @if (modifierForm.target().touched() && modifierForm.target().invalid()) {
+              <mat-error>Pick what it changes</mat-error>
+            }
+          </div>
           @if (kind() === 'number') {
-            <mat-form-field subscriptSizing="dynamic" class="modifiers-number">
+            <mat-form-field class="modifiers-number">
               <mat-label>Amount</mat-label>
-              <input matInput type="number" #value [value]="amount()" (input)="amount.set(value.valueAsNumber)" />
+              <input matInput type="number" [formField]="modifierForm.amount" />
+              <mat-error>A whole number</mat-error>
             </mat-form-field>
           }
         }
       }
 
-      <mat-form-field subscriptSizing="dynamic" class="modifiers-number">
+      <mat-form-field class="modifiers-number">
         <mat-label>From level</mat-label>
-        <input
-          matInput
-          type="number"
-          min="1"
-          max="20"
-          #level
-          [value]="fromLevel() ?? ''"
-          (input)="onFromLevel(level.valueAsNumber)"
-        />
+        <input matInput type="number" [formField]="modifierForm.fromLevel" />
+        <mat-error>A whole number, 1 to 20</mat-error>
       </mat-form-field>
-      <button mat-flat-button type="button" [disabled]="!canAdd()" (click)="onAdd()">Add</button>
-    </div>
-  } @else if (character().viewer?.can_give) {
+      <button mat-flat-button type="submit" [disabled]="saving()" [showProgress]="saving()">
+        Add
+        <mat-spinner progressIndicator diameter="18" aria-label="Adding" />
+      </button>
+    </form>
+  } @else if (current.viewer?.can_give) {
     <p class="g-text-caption m-0">Give boons and banes from the campaign's page.</p>
   }
 
-  @if (error(); as e) {
-    <p class="g-text-body-sm g-color-error m-0">{{ e }}</p>
+  @if (error(); as errorMessage) {
+    <p class="g-text-body-sm g-color-error m-0">{{ errorMessage }}</p>
   }
 </div>

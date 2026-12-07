@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -98,12 +97,12 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
   host: { class: 'flex min-h-120 flex-1 flex-col gap-2' },
 })
 export class PageDndFeatsViewAllComponent {
-  private readonly router = inject(Router);
-
   private readonly localStorage = inject(SharedLocalStorageService);
 
   protected readonly store = inject(DndFeatsStore);
 
+  /** a row opens its page (the name cell is the link) */
+  protected readonly rowLink = DndFeatModels.Feats.featRoute;
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
 
   constructor() {
@@ -117,9 +116,5 @@ export class PageDndFeatsViewAllComponent {
   onResetColumnDefsClicked(): void {
     this.columnDefs = [...DEFAULT_COLUMN_DEFS];
     this.localStorage.remove(LAYOUT_KEY);
-  }
-
-  onRowDoubleClicked(feat: Feat): void {
-    this.router.navigate(DndFeatModels.Feats.featRoute(feat));
   }
 }

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-/** The feats pages' outlet */
 @Component({
   selector: 'lib-dnd-feats-shell',
   imports: [RouterOutlet],

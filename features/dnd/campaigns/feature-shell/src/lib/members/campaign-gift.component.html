@@ -1,53 +1,43 @@
-<div class="flex flex-col gap-2">
+<form class="flex flex-col gap-2" [formRoot]="giftForm">
   <p class="g-text-body-strong m-0">Give {{ character().name }}</p>
   <div class="flex flex-row flex-wrap items-center gap-2">
-    <mat-form-field subscriptSizing="dynamic" class="grow">
+    <mat-form-field class="grow">
       <mat-label>Item (custom)</mat-label>
-      <input matInput #name [value]="itemName()" placeholder="Sending Stone" (input)="itemName.set(name.value)" />
+      <input matInput placeholder="Sending Stone" [formField]="giftForm.itemName" />
     </mat-form-field>
-    <mat-form-field subscriptSizing="dynamic" class="gift-number">
+    <mat-form-field class="gift-number">
       <mat-label>Quantity</mat-label>
-      <input
-        matInput
-        type="number"
-        min="1"
-        #qty
-        [value]="itemQuantity()"
-        (input)="itemQuantity.set(qty.valueAsNumber)"
-      />
+      <input matInput type="number" [formField]="giftForm.itemQuantity" />
+      <mat-error>Whole, 1 or more</mat-error>
     </mat-form-field>
   </div>
-  @if (itemName().trim()) {
+  @if (gift().itemName.trim()) {
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Description</mat-label>
-      <input matInput #desc [value]="itemDescription()" (input)="itemDescription.set(desc.value)" />
+      <input matInput [formField]="giftForm.itemDescription" />
     </mat-form-field>
   }
   <div class="flex flex-row flex-wrap items-center gap-2">
     @for (coin of coins; track coin) {
-      <mat-form-field subscriptSizing="dynamic" class="gift-number">
+      <mat-form-field class="gift-number">
         <mat-label>+ {{ coin | uppercase }}</mat-label>
-        <input
-          matInput
-          type="number"
-          min="0"
-          #amount
-          [value]="money()[coin] ?? ''"
-          (input)="onCoin(coin, amount.valueAsNumber)"
-        />
+        <input matInput type="number" [formField]="giftForm.coins[coin]" />
+        <mat-error>Whole, 0 or more</mat-error>
       </mat-form-field>
     }
   </div>
   <div class="flex flex-row flex-wrap items-center gap-2">
-    <mat-form-field subscriptSizing="dynamic" class="grow">
+    <mat-form-field class="grow">
       <mat-label>Boon or bane</mat-label>
-      <input matInput #label [value]="boonLabel()" placeholder="DM's blessing" (input)="boonLabel.set(label.value)" />
+      <input matInput placeholder="DM's blessing" [formField]="giftForm.boonName" />
+      <mat-error>Name the boon or bane</mat-error>
     </mat-form-field>
-    <mat-form-field subscriptSizing="dynamic" class="grow">
+    <mat-form-field class="grow">
       <mat-label>Adds to</mat-label>
       <lib-shared-forms-single-select
-        [ngModel]="boonTarget()"
-        (selectionChange)="boonTarget.set($event.value)"
+        [ngModel]="gift().boonTarget"
+        [ngModelOptions]="{ standalone: true }"
+        (selectionChange)="onBoonTarget($event.value)"
         [options]="targets"
         valueAccessorFn="target"
         viewValueAccessorFn="label"
@@ -55,20 +45,30 @@
         dataTestId="gift-target"
       />
     </mat-form-field>
-    <mat-form-field subscriptSizing="dynamic" class="gift-number">
+    <mat-form-field class="gift-number">
       <mat-label>Amount</mat-label>
-      <input matInput type="number" #boon [value]="boonAmount()" (input)="boonAmount.set(boon.valueAsNumber)" />
+      <input matInput type="number" [formField]="giftForm.boonAmount" />
+      <mat-error>Whole, not 0</mat-error>
     </mat-form-field>
   </div>
+  @if (giftForm.boonTarget().touched() && giftForm.boonTarget().invalid()) {
+    <p class="g-text-body-sm g-color-error m-0">Pick what the boon or bane adds to</p>
+  }
   <p class="g-text-caption m-0">
     The player owns what you give, but a custom item's name and description, and a boon or bane, stay yours to change. A
     boon or bane counts only while the character is in this campaign.
   </p>
-  @if (error(); as e) {
-    <p class="g-text-body-sm g-color-error m-0">{{ e }}</p>
+  @if (giftForm().touched() && giftForm().getError('empty')) {
+    <p class="g-text-body-sm g-color-error m-0">Add an item, coins, or a boon or bane to give.</p>
+  }
+  @if (error()) {
+    <p class="g-text-body-sm g-color-error m-0">{{ error() }}</p>
   }
   <div class="flex flex-row justify-end gap-2">
     <button mat-button type="button" (click)="closed.emit()">Cancel</button>
-    <button mat-flat-button type="button" [disabled]="saving() || !body()" (click)="onGive()">Give</button>
+    <button mat-flat-button type="submit" [showProgress]="saving()">
+      Give
+      <mat-spinner progressIndicator diameter="18" aria-label="Giving" />
+    </button>
   </div>
-</div>
+</form>

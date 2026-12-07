@@ -1,0 +1,29 @@
+# The build context of the UI images (`docker build -f apps/dnd/deploy/Dockerfile .` from ttrpg-ui/, and the
+# apps' docker-compose files). The Dockerfiles run `npm install` in the image and then `COPY . .`, so
+# anything installed or built on this machine must stay out: a macOS node_modules would replace the
+# Linux one (esbuild, rollup and nx ship native binaries per platform), and Nx's or Angular's caches
+# could hand the build stale output.
+node_modules
+**/node_modules
+dist
+.angular
+.nx
+coverage
+tmp
+out-tsc
+
+# secrets and local settings
+**/.env
+**/.env.*
+!**/.env.example
+
+# not part of a build
+.git
+.github
+.husky
+.kiro
+.agents
+.vscode
+.idea
+**/.DS_Store
+**/*.log

@@ -6,7 +6,6 @@ import { DndBackgroundModels } from '@ttrpg-ui/features/dnd/backgrounds/models';
 
 type Background = DndBackgroundModels.Backgrounds.BackgroundSchema;
 
-/** The API's list response */
 interface BackgroundQueryResponse {
   entities?: Background[];
   total_entities_count?: number;
@@ -29,7 +28,6 @@ const LIST_FIELDS: (keyof Background)[] = [
   'tool_proficiencies',
 ];
 
-/** The backgrounds API: /backgrounds under the configured base path */
 @Injectable({ providedIn: 'root' })
 export class DndBackgroundApiService {
   private readonly config = inject(DndBackgroundModels.Service.DND_BACKGROUND_API_SERVICE_CONFIG_TOKEN);

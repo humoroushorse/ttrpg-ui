@@ -4,10 +4,7 @@ import { PageDndItemsViewComponent } from './pages/page-dnd-items-view/page-dnd-
 import { itemRouteResources } from '@ttrpg-ui/features/dnd/items/data-access';
 import { PageDndItemsViewAllComponent } from './pages/page-dnd-items-view-all/page-dnd-items-view-all.component';
 
-/**
- * The items routes, lazy-loaded by the app under /dnd/items. Pages go in `children`.
- * An unknown path falls through to the app's not-found route.
- */
+/** Lazy-loaded by the app under /dnd/items; an unknown path falls through to the app's not-found route */
 export const dndItemsRoutes: Route[] = [
   {
     path: '',

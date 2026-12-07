@@ -1,4 +1,4 @@
-@let c = character();
+@let current = character();
 <div class="flex flex-col gap-3">
   @if (owner()) {
     <div class="flex flex-col gap-2">
@@ -17,27 +17,27 @@
             </tr>
           </thead>
           <tbody>
-            @for (e of editorList(); track e.user_id) {
-              @let member = memberOf(e.user_id);
+            @for (editor of editorList(); track editor.user_id) {
+              @let member = memberOf(editor.user_id);
               <tr>
                 <td>
                   <div class="flex flex-row flex-wrap items-center gap-2">
-                    {{ e.username ?? 'Unknown user' }}
+                    {{ editor.username ?? 'Unknown user' }}
                     @if (member) {
-                      <mat-chip-set [attr.aria-label]="(e.username ?? 'Editor') + ' campaign role'">
+                      <mat-chip-set [attr.aria-label]="(editor.username ?? 'Editor') + ' campaign role'">
                         <mat-chip [highlighted]="member.role === 'dm'">{{ roleLabel(member) }}</mat-chip>
                       </mat-chip-set>
                     }
                   </div>
                 </td>
-                <td>{{ e.added_at | date: 'mediumDate' }}</td>
+                <td>{{ editor.added_at | date: 'mediumDate' }}</td>
                 <td>
                   <button
                     mat-icon-button
                     type="button"
                     [disabled]="saving()"
-                    [attr.aria-label]="'Stop ' + (e.username ?? 'this editor') + ' editing'"
-                    (click)="onRemoveEditor(e)"
+                    [attr.aria-label]="'Stop ' + (editor.username ?? 'this editor') + ' editing'"
+                    (click)="onRemoveEditor(editor)"
                   >
                     <mat-icon>person_remove</mat-icon>
                   </button>
@@ -49,42 +49,40 @@
       } @else if (editors.hasValue()) {
         <p class="g-text-body-sm m-0">Only you can edit it.</p>
       }
-      <div class="flex flex-row flex-wrap items-center gap-2">
-        <mat-form-field subscriptSizing="dynamic" class="grow">
+      <form class="flex flex-row flex-wrap items-baseline gap-2" aria-label="Add an editor" [formRoot]="addEditorForm">
+        <mat-form-field class="grow">
           <mat-label>Add an editor by username</mat-label>
-          <input
-            matInput
-            #editorInput
-            [value]="editorName()"
-            [matAutocomplete]="editorAuto"
-            [disabled]="saving()"
-            (input)="editorName.set(editorInput.value)"
-          />
-          <mat-autocomplete #editorAuto="matAutocomplete" (optionSelected)="editorName.set($event.option.value)">
-            @for (m of editorSuggestions(); track m.user_id) {
-              <mat-option [value]="m.username">
+          <input matInput [formField]="addEditorForm.username" [matAutocomplete]="editorAuto" />
+          <mat-error>Give the username</mat-error>
+          <mat-autocomplete
+            #editorAuto="matAutocomplete"
+            (optionSelected)="addEditorModel.set({ username: $event.option.value })"
+          >
+            @for (member of editorSuggestions(); track member.user_id) {
+              <mat-option [value]="member.username">
                 <div class="flex flex-row items-center gap-2">
-                  {{ m.username }}
-                  <mat-chip-set [attr.aria-label]="m.username + ' campaign role'">
-                    <mat-chip [highlighted]="m.role === 'dm'">{{ roleLabel(m) }}</mat-chip>
+                  {{ member.username }}
+                  <mat-chip-set [attr.aria-label]="member.username + ' campaign role'">
+                    <mat-chip [highlighted]="member.role === 'dm'">{{ roleLabel(member) }}</mat-chip>
                   </mat-chip-set>
                 </div>
               </mat-option>
             }
           </mat-autocomplete>
         </mat-form-field>
-        <button mat-flat-button type="button" [disabled]="saving() || !editorName().trim()" (click)="onAddEditor()">
+        <button mat-flat-button type="submit" [disabled]="saving()" [showProgress]="saving()">
           Add
+          <mat-spinner progressIndicator diameter="18" aria-label="Adding" />
         </button>
-      </div>
+      </form>
     </div>
 
     <div class="flex flex-col gap-2">
       <h4 class="g-text-h4 m-0">Hand Over</h4>
-      @if (pending(); as t) {
+      @if (pending(); as offer) {
         <div class="flex flex-row flex-wrap items-center gap-2">
           <p class="g-text-body m-0 grow">
-            Offered to {{ t.to_username ?? 'someone' }} until {{ t.expires_at | date: 'medium' }}.
+            Offered to {{ offer.to_username ?? 'someone' }} until {{ offer.expires_at | date: 'medium' }}.
           </p>
           <button mat-stroked-button type="button" [disabled]="saving()" (click)="onCancelOffer()">
             Cancel the offer
@@ -93,49 +91,47 @@
       } @else if (transfer.hasValue()) {
         <p class="g-text-caption m-0">
           They become its owner when they accept, and its editors are cleared.
-          @if (c.campaign_id) {
+          @if (current.campaign_id) {
             It stays in its campaign with its DM gifts, so only a member of the campaign can take it.
           }
         </p>
-        <div class="flex flex-row flex-wrap items-center gap-2">
-          <mat-form-field subscriptSizing="dynamic" class="grow">
+        <form class="flex flex-row flex-wrap items-baseline gap-2" aria-label="Hand over" [formRoot]="offerForm">
+          <mat-form-field class="grow">
             <mat-label>Offer to (username)</mat-label>
-            <input
-              matInput
-              #transferInput
-              [value]="transferName()"
-              [matAutocomplete]="transferAuto"
-              [disabled]="saving()"
-              (input)="transferName.set(transferInput.value)"
-            />
-            <mat-autocomplete #transferAuto="matAutocomplete" (optionSelected)="transferName.set($event.option.value)">
-              @for (m of transferSuggestions(); track m.user_id) {
-                <mat-option [value]="m.username">
+            <input matInput [formField]="offerForm.username" [matAutocomplete]="transferAuto" />
+            <mat-error>Give the username</mat-error>
+            <mat-autocomplete
+              #transferAuto="matAutocomplete"
+              (optionSelected)="offerModel.set({ username: $event.option.value })"
+            >
+              @for (member of transferSuggestions(); track member.user_id) {
+                <mat-option [value]="member.username">
                   <div class="flex flex-row items-center gap-2">
-                    {{ m.username }}
-                    <mat-chip-set [attr.aria-label]="m.username + ' campaign role'">
-                      <mat-chip [highlighted]="m.role === 'dm'">{{ roleLabel(m) }}</mat-chip>
+                    {{ member.username }}
+                    <mat-chip-set [attr.aria-label]="member.username + ' campaign role'">
+                      <mat-chip [highlighted]="member.role === 'dm'">{{ roleLabel(member) }}</mat-chip>
                     </mat-chip-set>
                   </div>
                 </mat-option>
               }
             </mat-autocomplete>
           </mat-form-field>
-          <mat-form-field subscriptSizing="dynamic" class="w-36">
+          <mat-form-field class="w-36">
             <mat-label>Open for</mat-label>
             <mat-select [value]="expiresIn()" (selectionChange)="expiresIn.set($event.value)">
-              @for (l of lifetimes; track l.value) {
-                <mat-option [value]="l.value">{{ l.label }}</mat-option>
+              @for (lifetime of lifetimes; track lifetime.value) {
+                <mat-option [value]="lifetime.value">{{ lifetime.label }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
-          <button mat-flat-button type="button" [disabled]="saving() || !transferName().trim()" (click)="onOffer()">
+          <button mat-flat-button type="submit" [disabled]="saving()" [showProgress]="saving()">
             Offer
+            <mat-spinner progressIndicator diameter="18" aria-label="Offering" />
           </button>
-        </div>
+        </form>
       }
     </div>
-  } @else if (c.viewer?.editor) {
+  } @else if (current.viewer?.editor) {
     <div class="flex flex-row flex-wrap items-center gap-2">
       <p class="g-text-body m-0 grow">Its owner lets you edit this character.</p>
       <button mat-stroked-button type="button" [disabled]="saving() || !editors.hasValue()" (click)="onStopEditing()">
@@ -143,7 +139,7 @@
       </button>
     </div>
   }
-  @if (error(); as e) {
-    <p class="g-text-body-sm g-color-error m-0">{{ e }}</p>
+  @if (error(); as errorMessage) {
+    <p class="g-text-body-sm g-color-error m-0">{{ errorMessage }}</p>
   }
 </div>

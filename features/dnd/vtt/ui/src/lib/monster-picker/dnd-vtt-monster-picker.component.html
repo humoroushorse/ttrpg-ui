@@ -1,0 +1,106 @@
+<div class="dnd-vtt-monsters">
+  <p class="g-text-body-sm m-0">
+    {{ srdOnly() ? 'System Reference Document monsters' : 'Every monster, SRD or not'
+    }}{{ edition() ? ' (' + edition() + ')' : '' }}. Drag one onto the map, or Place it.
+  </p>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Search by name</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput type="search" [formField]="searchForm.name" />
+  </mat-form-field>
+  <div class="dnd-vtt-monsters-row">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Challenge rating</mat-label>
+      <mat-select canSelectNullableOptions [formField]="searchForm.challengeRating">
+        <mat-option [value]="null">Any</mat-option>
+        @for (cr of challengeRatings; track cr) {
+          <mat-option [value]="cr">{{ cr }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Type</mat-label>
+      <mat-select canSelectNullableOptions [formField]="searchForm.creatureType">
+        <mat-option [value]="null">Any</mat-option>
+        @for (type of creatureTypes; track type) {
+          <mat-option [value]="type">{{ type }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <div class="dnd-vtt-monsters-row">
+    <mat-form-field>
+      <mat-label>How many</mat-label>
+      <input matInput type="number" [formField]="searchForm.count" />
+      <mat-error>A whole number, 1 to 20</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Hit points</mat-label>
+      <mat-select [formField]="searchForm.hitPoints">
+        <mat-option value="average">Average</mat-option>
+        <mat-option value="rolled">Rolled for each</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <mat-checkbox [formField]="searchForm.hidden">Hidden from players (DM layer)</mat-checkbox>
+  @if (placeAt(); as at) {
+    <p class="g-text-body-sm m-0">
+      Placed at the spot picked on the map ({{ at.x }}, {{ at.y }}).
+      <button mat-button type="button" (click)="clearPlaceAt.emit()">Anywhere</button>
+    </p>
+  }
+  <p class="g-text-label-sm m-0" role="status">
+    @if (loading()) {
+      Searching…
+    } @else if (total() > monsters().length) {
+      The first {{ monsters().length }} of {{ total() }}. Narrow the search for the rest.
+    } @else {
+      {{ total() === 1 ? '1 monster' : total() + ' monsters' }}
+    }
+  </p>
+  <ul class="dnd-vtt-monsters-list">
+    @for (monster of monsters(); track monster.id) {
+      <li class="dnd-vtt-monsters-item" draggable="true" (dragstart)="onDragStart($event, monster)">
+        <mat-icon class="dnd-vtt-monsters-grip" aria-hidden="true">drag_indicator</mat-icon>
+        <span class="grow">
+          <span class="g-text-body">{{ monster.name }}</span>
+          <span class="g-text-body-sm dnd-vtt-monsters-meta">
+            CR {{ monster.challenge_rating ?? '—' }} · {{ monster.size.join(' or ') }}
+            {{ monster.creature_type }}
+            @if (monster.hit_points !== null) {
+              · HP {{ monster.hit_points }}
+            }
+            @if (monster.armor_class !== null) {
+              · AC {{ monster.armor_class }}
+            }
+            @if (!monster.is_srd) {
+              <span class="g-color-warning">· Not in the SRD</span>
+            }
+          </span>
+        </span>
+        <button
+          mat-icon-button
+          type="button"
+          [matTooltip]="monster.name + '\'s stat block'"
+          [attr.aria-label]="monster.name + '\'s stat block'"
+          (click)="statBlockOpen.emit(monster.id)"
+        >
+          <mat-icon>menu_book</mat-icon>
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="busy()"
+          [attr.aria-label]="'Place ' + monster.name"
+          (click)="onPlace(monster)"
+        >
+          Place
+        </button>
+      </li>
+    } @empty {
+      @if (!loading()) {
+        <li class="g-text-body-sm">No monsters match.</li>
+      }
+    }
+  </ul>
+</div>

@@ -1,31 +1,28 @@
 <div class="flex flex-col gap-3">
-  <div class="flex flex-row flex-wrap items-center gap-3">
-    <mat-button-toggle-group
-      [value]="lifetime()"
-      (change)="lifetime.set($event.value)"
-      [hideSingleSelectionIndicator]="true"
-      aria-label="Open for"
-    >
-      @for (l of lifetimes; track l.value) {
-        <mat-button-toggle [value]="l.value">{{ l.label }}</mat-button-toggle>
+  <form class="flex flex-row flex-wrap items-baseline gap-3" [formRoot]="linkForm">
+    <mat-button-toggle-group [hideSingleSelectionIndicator]="true" aria-label="Open for" [formField]="linkForm.openFor">
+      @for (option of openForOptions; track option.value) {
+        <mat-button-toggle [value]="option.value">{{ option.label }}</mat-button-toggle>
       }
     </mat-button-toggle-group>
-    <mat-form-field subscriptSizing="dynamic" class="invites-uses">
+    <mat-form-field class="invites-uses">
       <mat-label>Uses (optional)</mat-label>
-      <input matInput type="number" min="1" #uses [value]="maxUses() ?? ''" (input)="onMaxUses(uses.valueAsNumber)" />
+      <input matInput type="number" [formField]="linkForm.maxUses" />
+      <mat-error>Whole, 1 or more</mat-error>
     </mat-form-field>
-    <button mat-flat-button type="button" [disabled]="saving()" (click)="onCreateLink()">
+    <button mat-flat-button type="submit" [showProgress]="saving() === 'link'">
       <mat-icon>link</mat-icon> Make an invite link
+      <mat-spinner progressIndicator diameter="18" aria-label="Making the link" />
     </button>
-  </div>
+  </form>
 
-  @if (link(); as l) {
+  @if (inviteLink(); as link) {
     <div class="flex flex-row flex-wrap items-center gap-2">
       <mat-form-field subscriptSizing="dynamic" class="grow">
         <mat-label>Invite link</mat-label>
-        <input matInput readonly [value]="l" />
+        <input matInput readonly [value]="link" />
       </mat-form-field>
-      <button mat-stroked-button type="button" (click)="onCopy(l)">
+      <button mat-stroked-button type="button" (click)="onCopy(link)">
         <mat-icon>content_copy</mat-icon> {{ copied() ? 'Copied' : 'Copy' }}
       </button>
     </div>
@@ -34,22 +31,24 @@
     </p>
   }
 
-  <div class="flex flex-row flex-wrap items-center gap-2">
-    <mat-form-field subscriptSizing="dynamic" class="grow">
+  <form class="flex flex-row flex-wrap items-baseline gap-2" [formRoot]="userInviteForm">
+    <mat-form-field class="grow">
       <mat-label>Or invite by username</mat-label>
-      <input matInput #name [value]="username()" (input)="username.set(name.value)" (keydown.enter)="onInviteUser()" />
+      <input matInput [formField]="userInviteForm.username" />
+      <mat-error>Enter their username</mat-error>
     </mat-form-field>
-    <button mat-stroked-button type="button" [disabled]="saving() || !username().trim()" (click)="onInviteUser()">
+    <button mat-stroked-button type="submit" [showProgress]="saving() === 'user'">
       Invite
+      <mat-spinner progressIndicator diameter="18" aria-label="Inviting" />
     </button>
-  </div>
+  </form>
   <p class="g-text-caption m-0">They need to have signed in once. The invite waits for them to accept or decline.</p>
 
-  @if (notice(); as n) {
-    <p class="g-text-body-sm m-0">{{ n }}</p>
+  @if (notice()) {
+    <p class="g-text-body-sm m-0">{{ notice() }}</p>
   }
-  @if (error(); as e) {
-    <p class="g-text-body-sm g-color-error m-0">{{ e }}</p>
+  @if (error()) {
+    <p class="g-text-body-sm g-color-error m-0">{{ error() }}</p>
   }
 
   @if (isDM() && invites.hasValue() && invites.value().entities.length) {
@@ -64,20 +63,20 @@
         </tr>
       </thead>
       <tbody>
-        @for (i of invites.value().entities; track i.id) {
+        @for (invite of invites.value().entities; track invite.id) {
           <tr>
-            <td>{{ i.kind === 'link' ? 'Link' : i.username }}</td>
-            <td>{{ i.expires_at | date: 'short' }}</td>
-            <td>{{ i.uses }}{{ i.max_uses ? ' of ' + i.max_uses : '' }}</td>
-            <td>{{ i.invited_by ?? '' }}</td>
+            <td>{{ invite.kind === 'link' ? 'Link' : invite.username }}</td>
+            <td>{{ invite.expires_at | date: 'short' }}</td>
+            <td>{{ invite.uses }}{{ invite.max_uses ? ' of ' + invite.max_uses : '' }}</td>
+            <td>{{ invite.invited_by ?? '' }}</td>
             <td>
               <button
                 mat-icon-button
                 type="button"
                 matTooltip="Revoke"
                 aria-label="Revoke"
-                [disabled]="saving()"
-                (click)="onRevoke(i.id)"
+                [disabled]="saving() !== null"
+                (click)="onRevoke(invite.id)"
               >
                 <mat-icon>block</mat-icon>
               </button>

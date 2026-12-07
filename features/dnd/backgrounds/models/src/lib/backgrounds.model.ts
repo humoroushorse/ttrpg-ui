@@ -43,7 +43,6 @@ export interface BackgroundSchema {
   updated_by: string | null;
 }
 
-/** The list store's entity id */
 export const selectBackgroundId: SelectEntityId<BackgroundSchema> = (background) => background.id;
 
 export const selectBackgroundIdKey: EntityId = 'id' as keyof BackgroundSchema;

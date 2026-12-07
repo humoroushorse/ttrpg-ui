@@ -1,0 +1,231 @@
+@let selected = token();
+@let playState = health();
+@let details = card();
+@let bar = hpBar();
+<section class="dnd-vtt-frame" aria-label="Selected token">
+  <header class="dnd-vtt-frame-header" libVttPanelHandle>
+    <div class="dnd-vtt-frame-portrait" aria-hidden="true">
+      @if (selected.imageUrl) {
+        <img [src]="selected.imageUrl" alt="" referrerpolicy="no-referrer" />
+      } @else {
+        <span class="g-text-title">{{ (selected.name || '?').charAt(0) }}</span>
+      }
+    </div>
+    <div class="dnd-vtt-frame-title">
+      <p class="g-text-title m-0">{{ selected.name || 'Unnamed' }}</p>
+      <p class="g-text-body-sm m-0">
+        {{ isCharacter() ? 'Character' : 'Marker' }} · {{ selected.data.disposition | titlecase }}
+        @if (visibilityWords(); as words) {
+          · {{ words }}
+        }
+      </p>
+    </div>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      [class.g-color-primary]="keptOpen()"
+      [attr.aria-pressed]="keptOpen()"
+      [matTooltip]="keptOpen() ? 'Unlock: clicking the map closes this' : 'Lock: keep this open while you use the map'"
+      aria-label="Keep open while using the map"
+      (click)="keptOpenChange.emit(!keptOpen())"
+    >
+      <mat-icon>{{ keptOpen() ? 'lock' : 'lock_open' }}</mat-icon>
+    </button>
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close the token's details"
+      aria-label="Close the token's details"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  @if (shownAs(); as shown) {
+    <p class="g-text-body-sm m-0">
+      Players see
+      @if (shown.name !== null) {
+        “{{ shown.name }}”
+      }
+      @if (shown.disposition !== null) {
+        as {{ shown.disposition | titlecase }}
+      }
+    </p>
+  }
+
+  @if (bar) {
+    <div class="dnd-vtt-frame-hp">
+      <ng-template #barLabel>
+        @if (bar.tone === 'locked') {
+          <mat-icon inline>lock</mat-icon>
+        }
+        {{ bar.label | titlecase }}
+        @if (playState?.hp_temp) {
+          (+{{ playState?.hp_temp }} temp)
+        }
+      </ng-template>
+      <!-- the label twice: over the empty track, and in the fill's own text color clipped to the fill -->
+      <div
+        class="dnd-vtt-frame-bar"
+        role="img"
+        [attr.aria-label]="'Hit points: ' + bar.label"
+        [style.--dnd-fill]="bar.share"
+      >
+        <div class="dnd-vtt-frame-bar-fill" [class]="'dnd-vtt-tone-' + bar.tone"></div>
+        <span class="dnd-vtt-frame-bar-label g-text-label" aria-hidden="true">
+          <ng-container [ngTemplateOutlet]="barLabel" />
+        </span>
+        <span
+          class="dnd-vtt-frame-bar-label dnd-vtt-frame-bar-label-on g-text-label"
+          [class]="'dnd-vtt-on-' + bar.tone"
+          aria-hidden="true"
+        >
+          <ng-container [ngTemplateOutlet]="barLabel" />
+        </span>
+      </div>
+      @if (playState?.armor_class !== undefined) {
+        <span class="dnd-vtt-frame-ac g-text-label" matTooltip="Armor class">
+          <mat-icon>shield</mat-icon>{{ playState?.armor_class }}
+        </span>
+      }
+    </div>
+  } @else if (canEdit() && !isCharacter()) {
+    <p class="g-text-body-sm m-0">No hit points yet: give it a maximum below.</p>
+  }
+
+  @if (details?.stats; as stats) {
+    <p class="g-text-body-sm m-0">
+      Speed {{ stats.speed }} ft ·
+      <span class="g-hover-hint" matTooltip="Passive Perception">PP {{ stats.passive_perception }}</span> · Initiative
+      {{ signed(stats.initiative) }}
+    </p>
+  }
+
+  @if (playState?.death_saves; as saves) {
+    <div class="dnd-vtt-frame-saves">
+      <span class="g-text-label">Death saves</span>
+      @for (kind of saveKinds; track kind) {
+        <span class="dnd-vtt-frame-pips" [attr.aria-label]="kind | titlecase">
+          @for (pip of pips; track pip) {
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="busy() || !canEdit()"
+              [class]="kind === 'successes' ? 'dnd-vtt-tone-ok-text' : 'dnd-vtt-tone-bad-text'"
+              [attr.aria-label]="kind + ' ' + pip"
+              (click)="onDeathSave(kind, pip)"
+            >
+              <mat-icon>{{ saves[kind] >= pip ? 'circle' : 'radio_button_unchecked' }}</mat-icon>
+            </button>
+          }
+        </span>
+      }
+    </div>
+  }
+
+  @if (canEdit()) {
+    @if (bar) {
+      <form class="dnd-vtt-frame-edit dnd-vtt-frame-hit" aria-label="Damage or heal" [formRoot]="hitForm">
+        <mat-form-field>
+          <mat-label>Amount</mat-label>
+          <input matInput type="number" [formField]="hitForm.amount" />
+          <mat-error>A whole number, 1 or more</mat-error>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="busy()">Damage</button>
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="onHeal()">Heal</button>
+        <button
+          mat-icon-button
+          type="button"
+          aria-label="Undo the last change"
+          matTooltip="Undo the last change (15 minutes)"
+          [disabled]="busy()"
+          (click)="undo.emit(target())"
+        >
+          <mat-icon>undo</mat-icon>
+        </button>
+      </form>
+    }
+    <div class="dnd-vtt-frame-edit">
+      <mat-form-field>
+        <mat-label>Temp HP</mat-label>
+        <input matInput type="number" [formField]="numbersForm.hpTemp" (change)="onNumber('hpTemp')" />
+        <mat-error>Whole, 0 or more</mat-error>
+      </mat-form-field>
+      @if (isCharacter()) {
+        <mat-form-field>
+          <mat-label>Exhaustion</mat-label>
+          <mat-select [value]="playState?.exhaustion ?? 0" [disabled]="busy()" (valueChange)="onExhaustion($event)">
+            @for (level of exhaustionLevels; track level) {
+              <mat-option [value]="level">{{ level }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        <mat-form-field>
+          <mat-label>Max HP</mat-label>
+          <input matInput type="number" [formField]="numbersForm.hpMax" (change)="onNumber('hpMax')" />
+          <mat-error>Whole, 1–100000</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>AC</mat-label>
+          <input matInput type="number" [formField]="numbersForm.armorClass" (change)="onNumber('armorClass')" />
+          <mat-error>Whole, 0–100</mat-error>
+        </mat-form-field>
+      }
+    </div>
+  }
+
+  @if (playState?.concentrating_on; as spell) {
+    <div class="dnd-vtt-frame-concentration">
+      <mat-icon class="dnd-vtt-tone-info-text">self_improvement</mat-icon>
+      <span class="g-text-body-sm grow">Concentrating on {{ spell }}</span>
+      @if (canEdit() && selected.data.characterId) {
+        <button mat-button type="button" [disabled]="busy()" (click)="onDropConcentration()">Drop</button>
+      }
+    </div>
+  }
+
+  <div class="dnd-vtt-frame-statuses">
+    @for (effect of effects(); track effect.id) {
+      <lib-dnd-vtt-swatch [effect]="effect" [matTooltip]="effect.name" />
+    }
+    @if (canEdit() || canCast()) {
+      <button mat-stroked-button type="button" (click)="statusAdd.emit()"><mat-icon>add</mat-icon> Add status</button>
+    }
+    @if (effects().length) {
+      <button mat-button type="button" (click)="statusesOpen.emit()">Statuses</button>
+    }
+  </div>
+
+  @if (locked(); as why) {
+    <p class="g-text-body-sm m-0">{{ why }}</p>
+  }
+  <ng-content />
+  <div class="dnd-vtt-frame-actions">
+    <mat-form-field class="dnd-vtt-frame-pick" subscriptSizing="dynamic">
+      <mat-label>On the map</mat-label>
+      <mat-select [value]="badgePick() ?? 'default'" (valueChange)="onBadgePick($event)">
+        <mat-option value="default">As the settings say</mat-option>
+        <mat-option value="show">Always show its stats</mat-option>
+        <mat-option value="hide">Never show its stats</mat-option>
+      </mat-select>
+    </mat-form-field>
+    @if (sheet(); as link) {
+      <a mat-stroked-button [routerLink]="link" target="_blank" rel="noopener">
+        <mat-icon>open_in_new</mat-icon> Sheet
+      </a>
+    }
+    @if (gm() && selected.data.monsterId; as monsterId) {
+      <button mat-stroked-button type="button" (click)="statBlockOpen.emit(monsterId)">
+        <mat-icon>menu_book</mat-icon> Stat block
+      </button>
+    }
+    @if (gm()) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="tokenRemove.emit(selected.id)">
+        <mat-icon>delete</mat-icon> Remove
+      </button>
+    }
+  </div>
+</section>

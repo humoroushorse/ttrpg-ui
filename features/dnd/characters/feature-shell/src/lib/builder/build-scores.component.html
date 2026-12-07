@@ -1,21 +1,21 @@
-@if (build.character(); as c) {
-  <div class="flex flex-col gap-3">
+@if (build.character(); as character) {
+  <form class="flex flex-col gap-3" [formRoot]="scoreForm">
     <mat-button-toggle-group
       [value]="method()"
       (change)="onMethod($event.value)"
       aria-label="Ability score method"
       [hideSingleSelectionIndicator]="true"
     >
-      @for (m of methods(); track m) {
-        <mat-button-toggle [value]="m">{{ m | titleWords }}</mat-button-toggle>
+      @for (methodOption of methods(); track methodOption) {
+        <mat-button-toggle [value]="methodOption">{{ methodOption | titleWords }}</mat-button-toggle>
       }
     </mat-button-toggle-group>
 
     @if (method() === 'rolled') {
       <div class="flex flex-row flex-wrap items-center gap-3">
         <p class="g-text-body-sm m-0 grow">
-          Rolled {{ c.ability_roll_count }} {{ c.ability_roll_count === 1 ? 'time' : 'times' }}; the last
-          {{ keptSets() }} sets are kept. Each set is six totals of 4d6, dropping the lowest die. Use one set.
+          Rolled {{ character.ability_roll_count }} {{ character.ability_roll_count === 1 ? 'time' : 'times' }}; the
+          last {{ keptSets() }} sets are kept. Each set is six totals of 4d6, dropping the lowest die. Use one set.
         </p>
         <button mat-stroked-button type="button" [disabled]="build.saving()" (click)="onRoll()">Roll a new set</button>
       </div>
@@ -26,10 +26,10 @@
           (change)="onRolledSet($event.value)"
           aria-label="The set to use"
         >
-          @for (roll of rolls(); track roll.at; let i = $index) {
-            <mat-radio-button [value]="i">
+          @for (roll of rolls(); track roll.at; let index = $index) {
+            <mat-radio-button [value]="index">
               <span class="flex flex-row flex-wrap items-baseline gap-3">
-                <span class="g-text-body-strong">Set {{ i + 1 }}</span>
+                <span class="g-text-body-strong">Set {{ index + 1 }}</span>
                 @for (total of roll.totals; track $index) {
                   <span class="g-text-body g-hover-hint" [matTooltip]="diceText(roll, $index)">{{ total }}</span>
                 }
@@ -64,7 +64,7 @@
               (cdkDropListDropped)="onDropOnRow($event)"
               aria-label="Values to place"
             >
-              @for (v of values; track $index) {
+              @for (value of values; track $index) {
                 @let owner = owners().get($index);
                 <!-- filled until placed; a placed one says where it went -->
                 <mat-chip
@@ -74,9 +74,9 @@
                   [highlighted]="!owner"
                   [cdkDragData]="$index"
                   [matTooltip]="diceText(activeRoll(), $index)"
-                  [aria-label]="v + (owner ? ', on ' + (owner | uppercase) : ', not placed')"
+                  [aria-label]="value + (owner ? ', on ' + (owner | uppercase) : ', not placed')"
                 >
-                  {{ v }}
+                  {{ value }}
                   @if (owner) {
                     <span class="g-text-caption">{{ owner | uppercase }}</span>
                   }
@@ -91,24 +91,24 @@
       }
 
       <div class="scores-grid">
-        @for (a of abilities; track a.code) {
+        @for (ability of abilities; track ability.code) {
           <div class="flex flex-col gap-1">
             @if (pool(); as values) {
               <div
                 class="g-drop-slot"
                 cdkDropList
-                [cdkDropListData]="a.code"
+                [cdkDropListData]="ability.code"
                 (cdkDropListDropped)="onDropOnAbility($event)"
               >
                 <mat-form-field subscriptSizing="dynamic" class="w-full">
-                  <mat-label>{{ a.name }}</mat-label>
-                  <mat-select [value]="placement()[a.code]" (selectionChange)="place(a.code, $event.value)">
+                  <mat-label>{{ ability.name }}</mat-label>
+                  <mat-select [value]="placement()[ability.code]" (selectionChange)="place(ability.code, $event.value)">
                     <mat-option [value]="null">None</mat-option>
-                    @for (v of values; track $index) {
+                    @for (value of values; track $index) {
                       @let owner = owners().get($index);
                       <mat-option [value]="$index">
-                        {{ v }}
-                        @if (owner && owner !== a.code) {
+                        {{ value }}
+                        @if (owner && owner !== ability.code) {
                           <span class="g-text-caption"> on {{ owner | uppercase }}, swaps</span>
                         }
                       </mat-option>
@@ -117,22 +117,15 @@
                 </mat-form-field>
               </div>
             } @else {
-              <mat-form-field subscriptSizing="dynamic">
-                <mat-label>{{ a.name }}</mat-label>
-                <input
-                  matInput
-                  type="number"
-                  #score
-                  [min]="range()[0]"
-                  [max]="range()[1]"
-                  [value]="typedScores()[a.code]"
-                  (input)="onTyped(a.code, score.valueAsNumber)"
-                />
+              <mat-form-field>
+                <mat-label>{{ ability.name }}</mat-label>
+                <input matInput type="number" [formField]="scoreForm[ability.code]" />
+                <mat-error>Whole, {{ range()[0] }} to {{ range()[1] }}</mat-error>
               </mat-form-field>
             }
-            @if (build.sheet(); as s) {
+            @if (build.sheet(); as sheet) {
               <span class="g-text-caption">
-                Final <lib-dnd-sheet-stat [stat]="s.abilities[a.code].score" [label]="a.name" />
+                Final <lib-dnd-sheet-stat [stat]="sheet.abilities[ability.code].score" [label]="ability.name" />
               </span>
             }
           </div>
@@ -144,12 +137,23 @@
 
     <div class="flex flex-row justify-end gap-2">
       <button mat-button type="button" [disabled]="!changed()" (click)="onReset()">Reset</button>
-      <button mat-stroked-button type="button" [disabled]="!changed() || !!problem()" (click)="onPreview()">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="!changed() || poolBlocked() || build.saving()"
+        (click)="onPreview()"
+      >
         Preview
       </button>
-      <button mat-flat-button type="button" [disabled]="!changed() || !!problem() || build.saving()" (click)="onSave()">
+      <button
+        mat-flat-button
+        type="submit"
+        [disabled]="!changed() || poolBlocked() || build.saving()"
+        [showProgress]="build.saving()"
+      >
         Save scores
+        <mat-spinner progressIndicator diameter="18" aria-label="Saving" />
       </button>
     </div>
-  </div>
+  </form>
 }

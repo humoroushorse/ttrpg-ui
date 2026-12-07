@@ -1,0 +1,14 @@
+<lib-shared-dialog-header title="Add a status" />
+<mat-dialog-content>
+  <lib-dnd-vtt-effect-form
+    [casters]="data.casters"
+    [gm]="data.gm"
+    [own]="data.own"
+    [combatants]="data.combatants"
+    [existing]="data.existing"
+    (add)="onAdd($event)"
+  />
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-flat-button type="submit" form="dnd-vtt-add-effect-form"><mat-icon>add</mat-icon> Add</button>
+</mat-dialog-actions>

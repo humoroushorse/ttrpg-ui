@@ -12,26 +12,30 @@
         <p class="g-text-body g-color-error m-0">{{ errorMessage() }}</p>
       </mat-card-content>
     </mat-card>
-  } @else if (shown(); as c) {
+  } @else if (shown(); as campaign) {
     <mat-card>
       <mat-card-content>
         <div class="flex flex-col gap-2">
           <header class="flex flex-row flex-wrap items-center gap-2">
-            <h1 class="g-text-h1 m-0 grow">{{ c.name }}</h1>
+            <h1 class="g-text-h1 m-0 grow">{{ campaign.name }}</h1>
             <mat-chip-set aria-label="Your role">
               <mat-chip [highlighted]="isDM()">You're {{ isDM() ? 'a DM' : 'a player' }}</mat-chip>
             </mat-chip-set>
+            <!-- a tab of its own: the table fills it -->
+            <a mat-flat-button class="g-gradient-primary" [routerLink]="tableLink()" target="_blank" rel="noopener">
+              <mat-icon>map</mat-icon> Launch table
+            </a>
             @if (isDM()) {
               <a mat-stroked-button routerLink="edit"><mat-icon>edit</mat-icon> Edit</a>
             }
             @if (isOwner()) {
-              <button mat-stroked-button type="button" [disabled]="store.loading()" (click)="onDeleteClicked(c)">
+              <button mat-stroked-button type="button" [disabled]="store.loading()" (click)="onDeleteClicked(campaign)">
                 <mat-icon>delete</mat-icon> Delete
               </button>
             }
           </header>
-          @if (c.description) {
-            <p class="g-text-body m-0 whitespace-pre-line">{{ c.description }}</p>
+          @if (campaign.description) {
+            <p class="g-text-body m-0 whitespace-pre-line">{{ campaign.description }}</p>
           }
         </div>
       </mat-card-content>
@@ -42,10 +46,10 @@
         <div class="flex flex-col gap-2">
           <h2 class="g-text-h2 m-0">Rules</h2>
           <dl class="m-0 flex flex-col gap-2">
-            @for (r of rules(); track r.label) {
+            @for (rule of rules(); track rule.label) {
               <div>
-                <dt class="g-text-label">{{ r.label }}</dt>
-                <dd class="g-text-body m-0">{{ r.text }}</dd>
+                <dt class="g-text-label">{{ rule.label }}</dt>
+                <dd class="g-text-body m-0">{{ rule.text }}</dd>
               </div>
             }
           </dl>
@@ -57,17 +61,17 @@
       <mat-card-content>
         <div class="flex flex-col gap-3">
           <h2 class="g-text-h2 m-0">Members</h2>
-          @if (people.hasValue()) {
+          @if (members.hasValue()) {
             <lib-dnd-campaign-members
-              [campaign]="c"
-              [members]="people.value().entities"
+              [campaign]="campaign"
+              [members]="members.value().entities"
               (changed)="refresh()"
               (left)="onLeft()"
             />
           }
           @if (canInvite()) {
             <h3 class="g-text-h3 m-0">Invite Players</h3>
-            <lib-dnd-campaign-invites [campaign]="c" />
+            <lib-dnd-campaign-invites [campaign]="campaign" />
           }
         </div>
       </mat-card-content>
@@ -77,10 +81,10 @@
       <mat-card-content>
         <div class="flex flex-col gap-3">
           <h2 class="g-text-h2 m-0">Characters</h2>
-          @if (party.isLoading()) {
+          @if (characters.isLoading()) {
             <mat-progress-bar mode="indeterminate" aria-label="Loading the characters" />
           }
-          @let list = party.hasValue() ? party.value().entities : [];
+          @let list = characters.hasValue() ? characters.value().entities : [];
           @if (list.length) {
             <table class="g-table g-table-top g-text-body">
               <thead>
@@ -92,21 +96,21 @@
                 </tr>
               </thead>
               <tbody>
-                @for (m of list; track m.id) {
-                  @let mine = m.owner_id === myId();
+                @for (character of list; track character.id) {
+                  @let mine = character.owner_id === myId();
                   <tr>
                     <td>
-                      @if (isDM() || mine || c.settings.access.party_sheets === 'full') {
-                        <a [routerLink]="characterRoute(m)">{{ m.name }}</a>
+                      @if (isDM() || mine || campaign.settings.access.party_sheets === 'full') {
+                        <a [routerLink]="characterRoute(character)">{{ character.name }}</a>
                       } @else {
-                        {{ m.name }}
+                        {{ character.name }}
                       }
-                      <div class="g-text-caption">{{ mine ? 'yours' : (m.owner_username ?? '') }}</div>
+                      <div class="g-text-caption">{{ mine ? 'yours' : (character.owner_username ?? '') }}</div>
                     </td>
                     <td>
-                      {{ m.class_name || 'No class' }} {{ m.current_level }}
-                      @if (m.species_name) {
-                        <div class="g-text-caption">{{ m.species_name }}</div>
+                      {{ character.class_name || 'No class' }} {{ character.current_level }}
+                      @if (character.species_name) {
+                        <div class="g-text-caption">{{ character.species_name }}</div>
                       }
                     </td>
                     <td>
@@ -114,7 +118,7 @@
                         <span class="g-text-caption">Only DMs see this</span>
                       } @else {
                         <ul class="m-0 flex list-none flex-col gap-1 p-0">
-                          @for (issue of m.issues; track issue.id) {
+                          @for (issue of character.issues; track issue.id) {
                             <li class="flex flex-row flex-wrap items-center gap-2">
                               <span class="grow" [class.g-color-warning]="!issue.approved">
                                 {{ issue.name }} <span class="g-text-caption">({{ issue.category }})</span>:
@@ -128,8 +132,8 @@
                                   <button
                                     mat-button
                                     type="button"
-                                    [disabled]="saving()"
-                                    (click)="onRevoke(c, m, issue)"
+                                    [disabled]="saving() !== null"
+                                    (click)="onTakeBack(campaign, character, issue)"
                                   >
                                     Take back
                                   </button>
@@ -137,8 +141,8 @@
                                   <button
                                     mat-stroked-button
                                     type="button"
-                                    [disabled]="saving()"
-                                    (click)="onApprove(c, m, issue)"
+                                    [disabled]="saving() !== null"
+                                    (click)="onApprove(campaign, character, issue)"
                                   >
                                     Approve
                                   </button>
@@ -157,7 +161,7 @@
                           <button
                             mat-stroked-button
                             type="button"
-                            (click)="giving.set(giving() === m.id ? null : m.id)"
+                            (click)="givingTo.set(givingTo() === character.id ? null : character.id)"
                           >
                             <mat-icon>redeem</mat-icon> Give
                           </button>
@@ -166,9 +170,9 @@
                           <button
                             mat-icon-button
                             type="button"
-                            [disabled]="saving()"
-                            [attr.aria-label]="'Take ' + m.name + ' out of the campaign'"
-                            (click)="onRemove(c, m)"
+                            [disabled]="saving() !== null"
+                            [attr.aria-label]="'Take ' + character.name + ' out of the campaign'"
+                            (click)="onTakeOut(campaign, character)"
                           >
                             <mat-icon>person_remove</mat-icon>
                           </button>
@@ -176,14 +180,14 @@
                       </div>
                     </td>
                   </tr>
-                  @if (giving() === m.id) {
+                  @if (givingTo() === character.id) {
                     <tr>
                       <td colspan="4">
                         <lib-dnd-campaign-gift
-                          [campaignId]="c.id"
-                          [character]="m"
-                          (given)="onGiven(m)"
-                          (closed)="giving.set(null)"
+                          [campaignId]="campaign.id"
+                          [character]="character"
+                          (given)="onGiven(character)"
+                          (closed)="givingTo.set(null)"
                         />
                       </td>
                     </tr>
@@ -191,36 +195,46 @@
                 }
               </tbody>
             </table>
-          } @else if (party.hasValue()) {
+          } @else if (characters.hasValue()) {
             <p class="g-text-body-sm m-0">No characters yet.</p>
           }
 
-          <div class="flex flex-row flex-wrap items-center gap-2">
+          <form class="flex flex-row flex-wrap items-baseline gap-2" [formRoot]="addCharacterForm">
+            <!-- no message shows under the shared select (it can't bind the field): it goes below the row -->
             <mat-form-field subscriptSizing="dynamic" class="grow">
               <mat-label>Add one of your characters</mat-label>
               <lib-shared-forms-single-select
-                [ngModel]="picked()"
-                (selectionChange)="picked.set($event.value)"
-                [options]="freeCharacters()"
+                [ngModel]="characterPick().characterId"
+                [ngModelOptions]="{ standalone: true }"
+                (selectionChange)="onPickCharacter($event.value)"
+                [options]="charactersToAdd()"
                 valueAccessorFn="id"
                 viewValueAccessorFn="name"
                 multiInstanceTerm="characters"
                 dataTestId="campaign-add-character"
               />
             </mat-form-field>
-            <button mat-flat-button type="button" [disabled]="saving() || !picked()" (click)="onAdd(c)">Add</button>
-            <a mat-stroked-button routerLink="/dnd/characters/create" [queryParams]="{ campaign: c.id }">
+            <button mat-flat-button type="submit" [showProgress]="saving() === 'add'">
+              Add
+              <mat-spinner progressIndicator diameter="18" aria-label="Adding" />
+            </button>
+            <a mat-stroked-button routerLink="/dnd/characters/create" [queryParams]="{ campaign: campaign.id }">
               <mat-icon>add</mat-icon> New character for this campaign
             </a>
-          </div>
+          </form>
+          @if (addCharacterForm.characterId().touched() && addCharacterForm.characterId().invalid()) {
+            <p class="g-text-body-sm g-color-error m-0">
+              {{ charactersToAdd().length ? 'Pick one of your characters' : 'None of your characters is free to add' }}
+            </p>
+          }
           <p class="g-text-caption m-0">
             Only characters in no campaign are listed. One that breaks these rules can't join until it's fixed.
           </p>
-          @if (notice(); as n) {
-            <p class="g-text-body-sm m-0">{{ n }}</p>
+          @if (notice()) {
+            <p class="g-text-body-sm m-0">{{ notice() }}</p>
           }
-          @if (error(); as e) {
-            <p class="g-text-body-sm g-color-error m-0">{{ e }}</p>
+          @if (error()) {
+            <p class="g-text-body-sm g-color-error m-0">{{ error() }}</p>
           }
           @if (refused().length) {
             <ul class="m-0">

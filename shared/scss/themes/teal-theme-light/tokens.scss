@@ -28,6 +28,11 @@
   --g-color-error-container: #ffdad6;
   --g-color-on-error: #fff;
   --g-color-on-error-container: #410002;
+  // Success: things going well (healthy, a helpful effect), from Material's green palette
+  --g-color-success: #{map.get(mat.$green-palette, 40)};
+  --g-color-success-container: #{map.get(mat.$green-palette, 90)};
+  --g-color-on-success: #{map.get(mat.$green-palette, 100)};
+  --g-color-on-success-container: #{map.get(mat.$green-palette, 10)};
 
   // Surface color tokens (neutral grays)
   --g-color-surface: #f9f9f9;

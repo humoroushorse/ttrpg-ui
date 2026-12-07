@@ -1,0 +1,46 @@
+<section class="vtt-token-list" aria-label="Tokens">
+  <header class="vtt-token-list-header" libVttPanelHandle>
+    <h3 class="g-text-h3 m-0 grow">Tokens</h3>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close the token list"
+      aria-label="Close the token list"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  <p class="g-text-body-sm m-0" id="vtt-token-list-keys">
+    Up and Down pick, Enter selects, Shift and an arrow moves it, Shift+F10 for its menu.
+  </p>
+  @if (rows().length) {
+    <ul
+      class="vtt-token-list-items"
+      role="listbox"
+      aria-label="Tokens on the scene"
+      aria-describedby="vtt-token-list-keys"
+    >
+      @for (row of rows(); track row.token.id) {
+        @let selected = row.token.id === selectedId();
+        <li
+          class="vtt-token-list-item g-text-body"
+          role="option"
+          [attr.data-token-id]="row.token.id"
+          [attr.aria-selected]="selected"
+          [attr.tabindex]="row.token.id === tabStopId() ? 0 : -1"
+          [class.vtt-token-list-selected]="selected"
+          (focus)="onFocus(row.token.id)"
+          (click)="tokenSelect.emit(row.token.id)"
+          (keydown)="onKey($event, row.token)"
+          (contextmenu)="onContextMenu($event, row.token)"
+        >
+          {{ row.label }}
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="g-text-body-sm m-0">No tokens on the scene.</p>
+  }
+</section>

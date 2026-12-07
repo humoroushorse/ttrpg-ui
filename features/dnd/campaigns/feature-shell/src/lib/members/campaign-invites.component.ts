@@ -1,25 +1,36 @@
 import { ChangeDetectionStrategy, Component, computed, DOCUMENT, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { of } from 'rxjs';
+import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
 
 type Campaign = DndCampaignModels.Campaigns.CampaignSchema;
 type Lifetime = DndCampaignModels.Campaigns.InviteLifetime;
+type Saving = 'link' | 'user' | 'revoke';
 
-const LIFETIMES: { value: Lifetime; label: string }[] = [
+const OPEN_FOR_OPTIONS: { value: Lifetime; label: string }[] = [
   { value: '1h', label: '1 hour' },
   { value: '1d', label: '1 day' },
   { value: '7d', label: '7 days' },
 ];
+
+interface NewLink {
+  /** a user invite stays open as long */
+  openFor: Lifetime;
+  /** empty: no limit */
+  maxUses: number | null;
+}
 
 /**
  * Inviting players: a link (open for an hour, a day or a week, with an optional use limit, shown once),
@@ -31,11 +42,14 @@ const LIFETIMES: { value: Lifetime; label: string }[] = [
   selector: 'lib-dnd-campaign-invites',
   imports: [
     DatePipe,
+    FormField,
+    FormRoot,
     MatButtonModule,
     MatButtonToggleModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatProgressSpinnerModule,
     MatTooltipModule,
   ],
   templateUrl: './campaign-invites.component.html',
@@ -49,20 +63,33 @@ export class DndCampaignInvitesComponent {
 
   readonly campaign = input.required<Campaign>();
 
-  protected readonly lifetimes = LIFETIMES;
+  protected readonly openForOptions = OPEN_FOR_OPTIONS;
 
-  protected readonly lifetime = signal<Lifetime>('1d');
+  protected readonly newLink = signal<NewLink>({ openFor: '1d', maxUses: null });
 
-  protected readonly maxUses = signal<number | null>(null);
+  protected readonly linkForm = form(this.newLink, (link) => SharedFormRules.wholeNumber(link.maxUses, { min: 1 }), {
+    submission: { action: async () => this.makeLink(), onInvalid: SharedFormSubmit.focusFirstInvalid },
+  });
 
-  protected readonly username = signal('');
+  protected readonly userInvite = signal({ username: '' });
 
-  /** The link just made: its token is shown only now */
-  protected readonly link = signal<string | null>(null);
+  protected readonly userInviteForm = form(
+    this.userInvite,
+    (invite) => {
+      required(invite.username);
+      // blank counts as missing
+      pattern(invite.username, /\S/);
+    },
+    { submission: { action: async () => this.inviteUser(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
+  );
+
+  /** the link just made: its token is shown only now */
+  protected readonly inviteLink = signal<string | null>(null);
 
   protected readonly copied = signal(false);
 
-  protected readonly saving = signal(false);
+  /** the request in flight, if any */
+  protected readonly saving = signal<Saving | null>(null);
 
   protected readonly error = signal<string | null>(null);
 
@@ -78,29 +105,30 @@ export class DndCampaignInvitesComponent {
     stream: ({ params }) => (params.dm ? this.api.getInvites(params.id) : of({ entities: [] })),
   });
 
-  onMaxUses(value: number): void {
-    this.maxUses.set(Number.isInteger(value) && value >= 1 ? value : null);
-  }
-
-  onCreateLink(): void {
-    this.start();
-    this.api.createInvite(this.campaign().id, { expires_in: this.lifetime(), max_uses: this.maxUses() }).subscribe({
-      next: (made) => {
+  private makeLink(): void {
+    if (this.saving()) return;
+    const { openFor, maxUses } = this.newLink();
+    this.start('link');
+    this.api.createInvite(this.campaign().id, { expires_in: openFor, max_uses: maxUses }).subscribe({
+      next: (created) => {
         const base = this.document.baseURI.replace(/\/$/, '');
-        this.link.set(made.token ? `${base}/dnd/campaigns/join/${made.token}` : null);
+        this.inviteLink.set(created.token ? `${base}/dnd/campaigns/join/${created.token}` : null);
+        // the next link starts from the same choices
+        this.linkForm().reset();
         this.done();
       },
       error: (error: unknown) => this.fail(error),
     });
   }
 
-  onInviteUser(): void {
-    const username = this.username().trim();
-    if (!username) return;
-    this.start();
-    this.api.createInvite(this.campaign().id, { expires_in: this.lifetime(), username }).subscribe({
+  private inviteUser(): void {
+    if (this.saving()) return;
+    const username = this.userInvite().username.trim();
+    this.start('user');
+    this.api.createInvite(this.campaign().id, { expires_in: this.newLink().openFor, username }).subscribe({
       next: () => {
-        this.username.set('');
+        this.userInvite.set({ username: '' });
+        this.userInviteForm().reset();
         this.notice.set(`Invited ${username}. It shows on their Campaigns page until they accept or decline.`);
         this.done();
       },
@@ -109,7 +137,8 @@ export class DndCampaignInvitesComponent {
   }
 
   onRevoke(inviteId: string): void {
-    this.start();
+    if (this.saving()) return;
+    this.start('revoke');
     this.api.revokeInvite(this.campaign().id, inviteId).subscribe({
       next: () => this.done(),
       error: (error: unknown) => this.fail(error),
@@ -121,20 +150,20 @@ export class DndCampaignInvitesComponent {
     this.copied.set(true);
   }
 
-  private start(): void {
-    this.saving.set(true);
+  private start(saving: Saving): void {
+    this.saving.set(saving);
     this.error.set(null);
     this.notice.set(null);
     this.copied.set(false);
   }
 
   private done(): void {
-    this.saving.set(false);
+    this.saving.set(null);
     this.version.update((v) => v + 1);
   }
 
   private fail(error: unknown): void {
-    this.saving.set(false);
+    this.saving.set(null);
     this.error.set(getErrorMessage(error));
   }
 }

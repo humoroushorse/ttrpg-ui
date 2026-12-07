@@ -1,0 +1,45 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-player-tray {
+  display: flex;
+  overflow: auto;
+  max-height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+  @include elevation.raised;
+}
+
+.dnd-vtt-player-tray-header,
+.dnd-vtt-player-tray-item {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-player-tray-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-vtt-player-tray-item {
+  cursor: grab;
+}
+
+.dnd-vtt-player-tray-row {
+  display: grid;
+  gap: var(--g-spacing-sm);
+  grid-template-columns: 1fr 1fr;
+}
+
+.dnd-vtt-player-tray-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}

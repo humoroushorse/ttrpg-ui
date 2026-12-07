@@ -1,0 +1,71 @@
+<section class="dnd-vtt-status" aria-label="Statuses" tabindex="-1">
+  <header class="dnd-vtt-status-header" libVttPanelHandle>
+    <h3 class="g-text-h3 m-0 grow">Statuses</h3>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close the statuses"
+      aria-label="Close the statuses"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  <p class="g-text-body-sm m-0">On {{ token().name || 'this token' }}</p>
+  <div class="dnd-vtt-status-actions">
+    @if (canAdd()) {
+      <button mat-stroked-button type="button" (click)="add.emit()"><mat-icon>add</mat-icon> Add status</button>
+    }
+    @if (removable().length > 1) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="onClearAll()">
+        <mat-icon>clear_all</mat-icon> Clear all
+      </button>
+    }
+  </div>
+  @for (section of sections(); track section.label) {
+    <h4 class="g-text-h4 m-0">{{ section.label }}</h4>
+    <ul class="dnd-vtt-status-list">
+      @for (effect of section.effects; track effect.id) {
+        <li class="dnd-vtt-status-item">
+          <lib-dnd-vtt-swatch decorative [effect]="effect" />
+          <span class="grow">
+            <span class="g-text-body">{{ effect.name }}</span>
+            <span class="g-text-body-sm dnd-vtt-status-meta">
+              @if (effect.concentration) {
+                <mat-icon inline matTooltip="Concentration">self_improvement</mat-icon>
+              }
+              @if (sourceName(effect.source_character_id); as from) {
+                from {{ from }}
+              }
+              @if (effect.deadline && deadlineText(effect.deadline); as left) {
+                · {{ left }}
+              } @else if (effect.duration; as duration) {
+                · {{ duration.amount }} {{ duration.unit }}
+              }
+              @if (effect.visibility === 'dms') {
+                · <mat-icon inline matTooltip="Only the DMs see it">visibility_off</mat-icon>
+              } @else if (effect.visibility === 'owner') {
+                · <mat-icon inline matTooltip="Only its player and the DM see it">person</mat-icon>
+              }
+            </span>
+          </span>
+          @if (canRemove(effect)) {
+            <button
+              mat-icon-button
+              type="button"
+              [matTooltip]="'Remove ' + effect.name"
+              [attr.aria-label]="'Remove ' + effect.name"
+              [disabled]="busy()"
+              (click)="onRemove(effect)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  } @empty {
+    <p class="g-text-body-sm m-0">None that you can see.</p>
+  }
+</section>
