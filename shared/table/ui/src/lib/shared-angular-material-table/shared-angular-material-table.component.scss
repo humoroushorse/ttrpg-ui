@@ -51,3 +51,48 @@
 .mat-mdc-table-sticky-border-elem-left {
   border-right: thin solid var(--g-color-outline-variant);
 }
+
+// the grid's focused cell; inset, so the scrolling container doesn't clip it
+.mat-mdc-cell:focus-visible,
+.mat-mdc-header-cell:focus-visible {
+  outline: medium solid var(--g-color-primary);
+  outline-offset: -0.2rem;
+}
+
+.shared-table-row-link {
+  cursor: pointer;
+}
+
+.shared-table-link {
+  color: var(--g-color-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// where the cell menu opens: the pointer, or under the cell from the keyboard
+.shared-table-menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+}
+
+// a section heading inside the table settings menu; the menu's overlay is outside the app, so it sets its own color
+.shared-table-menu-label {
+  padding: var(--g-spacing-xs) var(--g-spacing-md) 0;
+  color: var(--g-color-on-surface-variant);
+}
+
+// the grid's keys, above the scrolling table while one of its cells has keyboard focus
+.shared-table-hint {
+  display: none;
+  padding: var(--g-spacing-xs) var(--g-spacing-md);
+  background: var(--g-color-primary-container);
+  color: var(--g-color-on-primary-container);
+}
+
+.shared-table-hint-shown {
+  display: block;
+}

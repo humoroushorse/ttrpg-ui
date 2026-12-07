@@ -1,0 +1,29 @@
+.filter-options {
+  display: flex;
+  overflow: auto;
+  max-height: 16rem;
+  flex-direction: column;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border-radius: 0.25rem;
+  cursor: pointer;
+  gap: var(--g-spacing-sm);
+
+  &:hover {
+    background: color-mix(in srgb, var(--g-color-on-surface) 8%, transparent);
+  }
+
+  // inset, so the scrolling list doesn't clip it
+  &:focus-visible {
+    outline: medium solid var(--g-color-primary);
+    outline-offset: -0.15rem;
+  }
+
+  &[aria-selected='true'] mat-icon {
+    color: var(--g-color-primary);
+  }
+}

@@ -38,7 +38,7 @@
 
 <section class="flex min-h-0 flex-1 flex-col gap-4">
   @if (currentView() === 'table') {
-    <mat-card class="min-h-0 flex-1">
+    <mat-card class="min-h-0 flex-1 overflow-hidden">
       <lib-shared-angular-material-table
         class="min-h-0 flex-1"
         [fillHeight]="true"
@@ -53,7 +53,7 @@
         (sortModelChange)="spellStore.setSort($event)"
         (columnDefsChange)="onColumnDefsChange($event)"
         (resetColumnDefsClicked)="onResetColumnDefsClicked()"
-        (rowDoubleClicked)="onViewSpellClicked($event)"
+        [rowLink]="rowLink"
       ></lib-shared-angular-material-table>
       <lib-shared-paginator [store]="spellStore" />
     </mat-card>

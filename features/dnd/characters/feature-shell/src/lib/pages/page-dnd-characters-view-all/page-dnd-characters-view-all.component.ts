@@ -79,6 +79,8 @@ export class PageDndCharactersViewAllComponent {
 
   protected readonly store = inject(DndCharactersStore);
 
+  /** a row opens its page (the name cell is the link) */
+  protected readonly rowLink = DndCharacterModels.Characters.characterRoute;
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
 
   /** Characters their owners offered to the caller */
@@ -126,9 +128,5 @@ export class PageDndCharactersViewAllComponent {
   onResetColumnDefsClicked(): void {
     this.columnDefs = [...DEFAULT_COLUMN_DEFS];
     this.localStorage.remove(LAYOUT_KEY);
-  }
-
-  onRowDoubleClicked(character: Character): void {
-    this.router.navigate(DndCharacterModels.Characters.characterRoute(character));
   }
 }

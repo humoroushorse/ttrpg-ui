@@ -1,0 +1,123 @@
+@let grid = draft();
+<section class="vtt-grid-fit" aria-label="Fit the grid to the map">
+  <h4 class="g-text-h4 m-0">Fit the grid to the map</h4>
+  <mat-button-toggle-group
+    aria-label="Step"
+    [value]="mode()"
+    (change)="modeChange.emit($event.value)"
+    hideSingleSelectionIndicator
+  >
+    <mat-button-toggle value="box">Box some cells</mat-button-toggle>
+    <mat-button-toggle value="area">Draw the whole grid</mat-button-toggle>
+    <mat-button-toggle value="move">Move it</mat-button-toggle>
+  </mat-button-toggle-group>
+  @if (mode() === 'box') {
+    <p class="g-text-body-sm m-0">
+      Drag a box around a block of cells on the map, edge to edge. A bigger block is more accurate: zoom in and take as
+      many cells as you can see.
+    </p>
+    <div class="vtt-grid-fit-row">
+      <mat-form-field>
+        <mat-label>Cells across</mat-label>
+        <input matInput type="number" [formField]="boxCellsForm.across" (input)="onBoxCells('across')" />
+        <mat-error>Whole, 1 or more</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Cells down</mat-label>
+        <input matInput type="number" [formField]="boxCellsForm.down" (input)="onBoxCells('down')" />
+        <mat-error>Whole, 1 or more</mat-error>
+      </mat-form-field>
+    </div>
+  } @else if (mode() === 'area') {
+    <p class="g-text-body-sm m-0">
+      Drag a box over the map's whole grid, corner to corner, then say how many squares go across. The rows follow from
+      its height; correct them if they're off.
+    </p>
+    @if (grid.cells) {
+      <div class="vtt-grid-fit-row">
+        <mat-form-field>
+          <mat-label>Squares across</mat-label>
+          <input matInput type="number" [formField]="squaresForm.across" (change)="onSquares('across')" />
+          <mat-error>Whole, 1 to {{ limits.cellsMax }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Squares down</mat-label>
+          <input matInput type="number" [formField]="squaresForm.down" (change)="onSquares('down')" />
+          <mat-error>Whole, 1 to {{ limits.cellsMax }}</mat-error>
+        </mat-form-field>
+      </div>
+    }
+  } @else {
+    <ul class="g-text-body-sm vtt-grid-fit-help">
+      <li>
+        Drag to slide the grid onto the map's. The corner you let go at is pinned (the dot); click a corner to pin it.
+      </li>
+      <li>
+        Shift + drag: grab a line far from the pin and pull it onto the map's line. The grid stretches around the pin.
+      </li>
+      <li>Shift + scroll, the buttons, or − and =: cells a little smaller or bigger, around the pin.</li>
+      <li>Arrow keys move the grid a pixel (with Shift, 10).</li>
+    </ul>
+  }
+  <div class="vtt-grid-fit-size-row">
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Smaller cells"
+      matTooltip="Smaller (−); hold to keep going"
+      (libVttHold)="resize(-0.1 * $event)"
+    >
+      <mat-icon>remove</mat-icon>
+    </button>
+    <mat-form-field class="vtt-grid-fit-size">
+      <mat-label>Cell size (px)</mat-label>
+      <input matInput type="number" step="0.01" [formField]="cellSizeForm.cellPx" (change)="onCellSize()" />
+      <mat-error>{{ limits.cellPxMin }} to {{ limits.cellPxMax }} px</mat-error>
+    </mat-form-field>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Bigger cells"
+      matTooltip="Bigger (=); hold to keep going"
+      (libVttHold)="resize(0.1 * $event)"
+    >
+      <mat-icon>add</mat-icon>
+    </button>
+  </div>
+  <mat-slider
+    class="vtt-grid-fit-slider"
+    [min]="range().min"
+    [max]="range().max"
+    step="0.01"
+    aria-label="Fine-tune the cell size"
+  >
+    <input matSliderThumb #thumb [value]="grid.cellPx" (input)="setCellPx(thumb.valueAsNumber)" />
+  </mat-slider>
+  <div class="vtt-grid-fit-controls">
+    <span class="g-text-label">Move</span>
+    <button mat-icon-button type="button" aria-label="Grid left" (libVttHold)="nudge(-$event, 0)">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Grid up" (libVttHold)="nudge(0, -$event)">
+      <mat-icon>arrow_upward</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Grid down" (libVttHold)="nudge(0, $event)">
+      <mat-icon>arrow_downward</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Grid right" (libVttHold)="nudge($event, 0)">
+      <mat-icon>arrow_forward</mat-icon>
+    </button>
+  </div>
+  <p class="g-text-body-sm m-0">
+    Saves {{ saved().widthCells }} × {{ saved().heightCells }} squares, starting
+    {{ saved().gridOffset.x | number: '1.0-1' }}, {{ saved().gridOffset.y | number: '1.0-1' }} px in. What's off the map
+    @if (grid.cells) {
+      or past the drawn area
+    }
+    is left out.
+  </p>
+  <div class="vtt-grid-fit-actions">
+    <button mat-stroked-button type="button" (click)="dismiss.emit()">Cancel</button>
+    <button mat-flat-button type="button" [disabled]="busy()" (click)="save.emit()">Save the grid</button>
+  </div>
+</section>

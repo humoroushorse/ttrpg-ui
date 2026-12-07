@@ -6,7 +6,6 @@ import { DndFeatModels } from '@ttrpg-ui/features/dnd/feats/models';
 
 type Feat = DndFeatModels.Feats.FeatSchema;
 
-/** The API's list response */
 interface FeatQueryResponse {
   entities?: Feat[];
   total_entities_count?: number;
@@ -27,7 +26,6 @@ const LIST_FIELDS: (keyof Feat)[] = [
   'prerequisites',
 ];
 
-/** The feats API: /feats under the configured base path */
 @Injectable({ providedIn: 'root' })
 export class DndFeatApiService {
   private readonly config = inject(DndFeatModels.Service.DND_FEAT_API_SERVICE_CONFIG_TOKEN);

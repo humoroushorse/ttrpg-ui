@@ -22,8 +22,10 @@ type Option = DndCharacterModels.Build.CharacterOption;
 type Shown = Pick<Option, 'id' | 'name'> & Partial<Option>;
 
 /** "Elf (PHB 2024)": the source and year tell printings apart */
-const optionLabel = (o: Shown): string =>
-  o.source_slug ? `${o.name} (${o.source_slug.replaceAll('_', ' ')}, ${o.dnd_version_year})` : o.name;
+const optionLabel = (option: Shown): string =>
+  option.source_slug
+    ? `${option.name} (${option.source_slug.replaceAll('_', ' ')}, ${option.dnd_version_year})`
+    : option.name;
 
 /**
  * Picks the class, species or background from the catalog entries the character's rules allow.
@@ -57,7 +59,7 @@ export class DndBuildEntryPickerComponent {
 
   protected readonly optionLabel = optionLabel;
 
-  protected readonly blocked = (o: Option): boolean => !o.allowed;
+  protected readonly blocked = (option: Option): boolean => !option.allowed;
 
   /** A new search after each save: "chosen" and the rules' answers can change */
   protected readonly search = computed(() => {
@@ -67,7 +69,7 @@ export class DndBuildEntryPickerComponent {
 
   /** What the character has now */
   private readonly existing = computed(() =>
-    this.kind() === 'class' ? undefined : this.build.character()?.choices.find((c) => c.kind === this.kind()),
+    this.kind() === 'class' ? undefined : this.build.character()?.choices.find((choice) => choice.kind === this.kind()),
   );
 
   protected readonly current = computed((): Shown | null => {

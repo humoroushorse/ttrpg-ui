@@ -63,7 +63,6 @@ export interface FeatSchema {
   updated_by: string | null;
 }
 
-/** The list store's entity id */
 export const selectFeatId: SelectEntityId<FeatSchema> = (feat) => feat.id;
 
 export const selectFeatIdKey: EntityId = 'id' as keyof FeatSchema;

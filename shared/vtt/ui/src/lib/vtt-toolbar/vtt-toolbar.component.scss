@@ -1,0 +1,22 @@
+@use 'shared/scss/tokens/elevation';
+
+.vtt-toolbar {
+  display: flex;
+  flex-direction: column;
+  padding: var(--g-spacing-xs);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.vtt-toolbar-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.vtt-toolbar-divider {
+  border-top: thin solid var(--g-color-outline-variant);
+  margin: var(--g-spacing-xs) 0;
+}

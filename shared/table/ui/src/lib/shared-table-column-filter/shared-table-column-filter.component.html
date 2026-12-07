@@ -85,13 +85,20 @@
           <button mat-button type="button" (click)="onSelectAllShown()">Select all</button>
         </div>
       }
-      <div class="flex max-h-64 flex-col overflow-auto">
-        @for (option of shownOptions(); track option.value) {
-          <ng-container *ngTemplateOutlet="choice; context: { option }" />
-        } @empty {
-          <p class="g-text-body-sm m-0 p-2">No values</p>
-        }
-      </div>
+      @if (shownOptions().length) {
+        <div
+          class="filter-options"
+          libSharedTableFilterListbox
+          [attr.aria-multiselectable]="multi()"
+          [attr.aria-label]="columnDef().headerName + ' values'"
+        >
+          @for (option of shownOptions(); track option.value) {
+            <ng-container *ngTemplateOutlet="choice; context: { option }" />
+          }
+        </div>
+      } @else {
+        <p class="g-text-body-sm m-0 p-2">No values</p>
+      }
     }
 
     @case ('appApiSetColumnFilter') {
@@ -100,16 +107,22 @@
       } @else {
         <ng-container *ngTemplateOutlet="searchBox" />
         @let api = apiOptions();
-        <div class="flex max-h-64 flex-col overflow-auto" (scroll)="onListScroll($event)">
-          @for (option of api.checked; track option.value) {
-            <ng-container *ngTemplateOutlet="choice; context: { option }" />
-          }
-          @for (option of api.rest; track option.value) {
-            <ng-container *ngTemplateOutlet="choice; context: { option }" />
-          } @empty {
-            @if (!apiPages.isLoading() && !api.checked.length) {
-              <p class="g-text-body-sm m-0 p-2">No matches</p>
-            }
+        <div class="filter-options" (scroll)="onListScroll($event)">
+          @if (api.checked.length || api.rest.length) {
+            <div
+              libSharedTableFilterListbox
+              [attr.aria-multiselectable]="multi()"
+              [attr.aria-label]="columnDef().headerName + ' values'"
+            >
+              @for (option of api.checked; track option.value) {
+                <ng-container *ngTemplateOutlet="choice; context: { option }" />
+              }
+              @for (option of api.rest; track option.value) {
+                <ng-container *ngTemplateOutlet="choice; context: { option }" />
+              }
+            </div>
+          } @else if (!apiPages.isLoading()) {
+            <p class="g-text-body-sm m-0 p-2">No matches</p>
           }
           @if (api.more) {
             <button mat-button type="button" [disabled]="apiPages.isLoading()" (click)="onLoadMore()">Load more</button>
@@ -214,17 +227,28 @@
 </ng-template>
 
 <ng-template #choice let-option="option">
-  @if (multi()) {
-    <mat-checkbox [checked]="isSelected(option.value)" (change)="onToggle(option.value, $event.checked)">
-      {{ option.label }}
-    </mat-checkbox>
-  } @else {
-    <mat-radio-button
-      [checked]="isSelected(option.value)"
-      (change)="onToggle(option.value, true)"
-      [name]="'filter-' + columnDef().field"
-    >
-      {{ option.label }}
-    </mat-radio-button>
-  }
+  @let picked = isSelected(option.value);
+  <!-- an option of the listbox: one Tab stop for the list, arrows inside (filter-listbox.directive.ts) -->
+  <div
+    class="filter-option g-text-body"
+    role="option"
+    tabindex="-1"
+    [attr.aria-selected]="picked"
+    (click)="onToggle(option.value, multi() ? !picked : true)"
+    (keydown.enter)="$event.preventDefault(); onToggle(option.value, multi() ? !picked : true)"
+    (keydown.space)="$event.preventDefault(); onToggle(option.value, multi() ? !picked : true)"
+  >
+    <mat-icon aria-hidden="true">
+      {{
+        multi()
+          ? picked
+            ? 'check_box'
+            : 'check_box_outline_blank'
+          : picked
+            ? 'radio_button_checked'
+            : 'radio_button_unchecked'
+      }}
+    </mat-icon>
+    <span>{{ option.label }}</span>
+  </div>
 </ng-template>

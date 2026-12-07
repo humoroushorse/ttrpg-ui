@@ -1,19 +1,17 @@
-import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy, ViewChild } from '@angular/core';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatRadioModule } from '@angular/material/radio';
+import { MatMenu, MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedThemeService } from '@ttrpg-ui/shared/theme/data-access';
 import { AppTheme } from '@ttrpg-ui/shared/theme/models';
 
 @Component({
   selector: 'lib-shared-theme-picker',
-  imports: [MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatTooltipModule],
+  imports: [MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   templateUrl: './shared-theme-picker.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './shared-theme-picker.component.scss',
 })
 export class SharedThemePickerComponent {
   private readonly sharedThemeService = inject(SharedThemeService);
@@ -22,7 +20,10 @@ export class SharedThemePickerComponent {
 
   themes$ = this.sharedThemeService.getThemes();
 
-  public isMenuItem = input();
+  /** Inside another menu: no button of its own; that menu opens `menu` */
+  public isMenuItem = input(false);
+
+  @ViewChild(MatMenu, { static: true }) menu!: MatMenu;
 
   setTheme(theme: AppTheme) {
     this.sharedThemeService.setTheme(theme);

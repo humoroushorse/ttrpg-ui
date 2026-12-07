@@ -1,0 +1,71 @@
+<section class="dnd-vtt-player-tray" aria-label="Your tokens">
+  <header class="dnd-vtt-player-tray-header" libVttPanelHandle>
+    <h3 class="g-text-h3 m-0 grow">Your tokens</h3>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close your tokens"
+      aria-label="Close your tokens"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  @if (placeable().length) {
+    <p class="g-text-body-sm m-0">
+      Drag onto the map{{ hasZone() ? ', in the marked arrival zone' : '' }}, or Place for the nearest free spot.
+    </p>
+    <ul class="dnd-vtt-player-tray-list">
+      @for (c of placeable(); track c.id) {
+        <li class="dnd-vtt-player-tray-item" draggable="true" (dragstart)="onDragStart($event, c.id)">
+          <mat-icon aria-hidden="true">drag_indicator</mat-icon>
+          <span class="g-text-body grow">{{ c.name }}</span>
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="placeCharacter.emit(c.id)">
+            Place
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  @if (canSummon() && mine().length) {
+    <form class="dnd-vtt-player-tray-form" aria-label="Summon or familiar" [formRoot]="summonForm">
+      <h4 class="g-text-h4 m-0">Summon or familiar</h4>
+      <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput [formField]="summonForm.name" />
+        <mat-error>Give it a name</mat-error>
+      </mat-form-field>
+      <div class="dnd-vtt-player-tray-row">
+        <mat-form-field>
+          <mat-label>Controlled by</mat-label>
+          <mat-select [formField]="summonForm.controllerCharacterId">
+            @for (c of mine(); track c.id) {
+              <mat-option [value]="c.id">{{ c.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Pick whose it is</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Size</mat-label>
+          <mat-select [formField]="summonForm.sizeCells">
+            @for (s of sizes; track s.cells) {
+              <mat-option [value]="s.cells">{{ s.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      @if (summonAt(); as at) {
+        <p class="g-text-body-sm m-0">
+          Goes at the spot picked on the map ({{ at.x }}, {{ at.y }}).
+          <button mat-button type="button" (click)="clearSummonAt.emit()">Next to them</button>
+        </p>
+      }
+      <button mat-flat-button type="submit" [showProgress]="busy()">
+        <mat-icon>add</mat-icon> Place it
+        <mat-spinner progressIndicator diameter="18" aria-label="Placing it" />
+      </button>
+      <p class="g-text-body-sm m-0">You move it; right-click it to dismiss it.</p>
+    </form>
+  }
+</section>

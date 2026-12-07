@@ -46,3 +46,12 @@ $motion: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 .g-drop-slot .cdk-drag-placeholder {
   display: none;
 }
+// A panel moved by its header (shared/vtt/ui VttPanelDirective)
+.g-panel-handle {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.g-panel-moving {
+  outline: medium solid var(--g-color-primary);
+}

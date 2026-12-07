@@ -48,11 +48,16 @@ const boundaries = (rules, extraTags = []) => [
   },
 ];
 
-// sprint-management predates the UI standards (headings, inline templates and styles); it opts out
-// in its own eslint.config.mjs files until it's brought up to date
+// sprint-management predates the UI standards (headings, inline templates and styles, browser
+// dialogs); it opts out in its own eslint.config.mjs files until it's brought up to date
 export const legacySprintManagement = {
   files: ['**/*.ts', '**/*.html'],
-  rules: { 'ttrpg-custom/heading-class-level': 'off', 'ttrpg-custom/component-inline-limits': 'off' },
+  rules: {
+    'ttrpg-custom/heading-class-level': 'off',
+    'ttrpg-custom/component-inline-limits': 'off',
+    'no-alert': 'off',
+    'max-lines': 'off',
+  },
 };
 export const legacyBoundaries = {
   files: ['**/*.ts'],
@@ -96,6 +101,11 @@ export default [
       'ttrpg-custom/no-requirement-comments': 'warn',
       'ttrpg-custom/no-tailwind-in-templates': 'warn',
       'ttrpg-custom/component-inline-limits': ['error', { maxTemplateLines: 15 }],
+      // a file past this does more than one thing: split it by concern (comments and blank lines don't count)
+      'max-lines': ['error', { max: 500, skipComments: true, skipBlankLines: true }],
+      // the browser's alert(), confirm() and prompt() block the page and ignore the theme: ask with
+      // SharedConfirmService (@ttrpg-ui/shared/notification/ui), tell with SharedNotificationService
+      'no-alert': 'error',
     },
   },
   {
@@ -107,9 +117,12 @@ export default [
     rules: { 'ttrpg-custom/heading-class-level': 'error' },
   },
   {
-    // specs may also use testing libraries (fixtures, mocks)
+    // specs may also use testing libraries (fixtures, mocks), and run longer: one describe per behavior
     files: ['**/*.spec.ts', '**/test-setup.ts'],
-    rules: { '@nx/enforce-module-boundaries': boundaries({ ...scopeRules, ...typeRules }, ['type:testing']) },
+    rules: {
+      '@nx/enforce-module-boundaries': boundaries({ ...scopeRules, ...typeRules }, ['type:testing']),
+      'max-lines': ['error', { max: 800, skipComments: true, skipBlankLines: true }],
+    },
   },
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.cts', '**/*.mts', '**/*.js', '**/*.jsx', '**/*.cjs', '**/*.mjs'],

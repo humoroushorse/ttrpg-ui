@@ -1,0 +1,21 @@
+@let shown = monster();
+<section class="dnd-vtt-stat-block" aria-label="Stat block">
+  <header class="dnd-vtt-stat-block-header" libVttPanelHandle>
+    <h3 #heading class="g-text-h3 m-0 grow" tabindex="-1">{{ shown?.name ?? 'Stat block' }}</h3>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close the stat block"
+      aria-label="Close the stat block"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  @if (shown) {
+    <lib-dnd-monster-stat-block [monster]="shown" [sectionLevel]="4" />
+  } @else {
+    <p class="g-text-body-sm m-0" role="status">Loading the stat block…</p>
+  }
+</section>

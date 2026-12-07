@@ -1,4 +1,5 @@
 import { EntityId, SelectEntityId } from '@ngrx/signals/entities';
+import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
 
 /** The source an entry is printed in, as entries carry it */
 export interface SourceRef {
@@ -10,23 +11,8 @@ export interface SourceRef {
   name_short: string;
 }
 
-/** The creature types, as the API writes them (the species filter's values) */
-export const CREATURE_TYPES = [
-  'Aberration',
-  'Beast',
-  'Celestial',
-  'Construct',
-  'Dragon',
-  'Elemental',
-  'Fey',
-  'Fiend',
-  'Giant',
-  'Humanoid',
-  'Monstrosity',
-  'Ooze',
-  'Plant',
-  'Undead',
-] as const;
+/** The creature types, shared with monsters (the species filter's values) */
+export const CREATURE_TYPES = DndMonsterModels.Monsters.CREATURE_TYPES;
 
 /** A species as the API returns it (go_dnd `api/openapi/dnd.yaml`, `Species`) */
 export interface SpeciesSchema {
@@ -59,7 +45,6 @@ export interface SpeciesSchema {
   updated_by: string | null;
 }
 
-/** The list store's entity id */
 export const selectSpeciesId: SelectEntityId<SpeciesSchema> = (species) => species.id;
 
 export const selectSpeciesIdKey: EntityId = 'id' as keyof SpeciesSchema;

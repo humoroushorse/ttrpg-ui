@@ -1,0 +1,72 @@
+<button
+  mat-icon-button
+  type="button"
+  aria-label="Table settings"
+  matTooltip="Table settings"
+  [matMenuTriggerFor]="menu"
+>
+  <mat-icon>settings</mat-icon>
+</button>
+<mat-menu #menu="matMenu">
+  <p class="g-text-label-sm vtt-settings-heading" role="presentation">Quality</p>
+  @for (p of profiles; track p.id) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="p.id === profile()"
+      (click)="profileChange.emit(p.id)"
+    >
+      <mat-icon>{{ p.id === profile() ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+      <span>{{ p.label }}</span>
+    </button>
+  }
+  <mat-divider />
+  <p class="g-text-label-sm vtt-settings-heading" role="presentation">Grid lines</p>
+  @for (l of lines; track l.px) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="l.px === gridLinePx()"
+      (click)="gridLinePxChange.emit(l.px)"
+    >
+      <mat-icon>{{ l.px === gridLinePx() ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+      <span>{{ l.label }}</span>
+    </button>
+  }
+  @if (badgeGroups().length) {
+    <mat-divider />
+    <p class="g-text-label-sm vtt-settings-heading" role="presentation">Token stats</p>
+    @for (m of badgeModes; track m.id) {
+      <button
+        mat-menu-item
+        type="button"
+        role="menuitemradio"
+        [attr.aria-checked]="m.id === badges().mode"
+        (click)="badgeModeChange.emit(m.id)"
+      >
+        <mat-icon>{{ m.id === badges().mode ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+        <span>{{ m.label }}</span>
+      </button>
+    }
+    @for (g of badgeGroups(); track g.id) {
+      @let shown = !badges().hiddenGroups.includes(g.id);
+      <button
+        mat-menu-item
+        type="button"
+        role="menuitemcheckbox"
+        [attr.aria-checked]="shown"
+        (click)="$event.stopPropagation(); badgeGroupChange.emit({ group: g.id, shown: !shown })"
+      >
+        <mat-icon>{{ shown ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+        <span>{{ g.label }}</span>
+      </button>
+    }
+  }
+  <mat-divider />
+  <button mat-menu-item type="button" (click)="resetPanels.emit()">
+    <mat-icon>dashboard_customize</mat-icon>
+    <span>Reset panel positions</span>
+  </button>
+</mat-menu>

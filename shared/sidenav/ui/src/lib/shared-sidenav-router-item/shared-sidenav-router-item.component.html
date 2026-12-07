@@ -3,8 +3,8 @@
     <a
       mat-list-item
       [routerLink]="routerItem.path"
-      [routerLinkActiveOptions]="{ exact: true }"
-      routerLinkActive="component-link-active"
+      [class.component-link-active]="isActive()"
+      [attr.aria-current]="isActive() ? 'page' : null"
       matTooltip="{{ routerItem.requiresLogin && !isLoggedIn() ? 'You must log in first to view this route!' : '' }}"
       matTooltipPosition="right"
       (click)="toggleSidenavIfModeOver()"
@@ -23,7 +23,7 @@
     <mat-expansion-panel
       [expanded]="showChildren"
       class="mat-elevation-z0"
-      [ngClass]="{ 'component-link-active-color': isChildActive(routerItem.children || []) }"
+      [class.component-link-active-color]="isChildActive()"
     >
       <mat-expansion-panel-header>
         <div>
@@ -36,7 +36,10 @@
       @if (routerItem.children) {
         <mat-nav-list attr.aria-label="Navigation for {{ routerItem.viewValue }}">
           @for (childRouterItem of routerItem.children; track childRouterItem.viewValue) {
-            <lib-shared-sidenav-router-item [routerItem]="childRouterItem" />
+            <lib-shared-sidenav-router-item
+              [routerItem]="childRouterItem"
+              [active]="childRouterItem.path ? childRouterItem === activeChild() : undefined"
+            />
           }
         </mat-nav-list>
       }

@@ -52,9 +52,9 @@ export class DndSpellApiService {
     let params = new HttpParams().set('limit', query.limit).set('offset', query.offset);
     if (query.search) params = params.set('name', query.search);
     return this.http.get<SourceQueryResponse>(`${this.baseUrl()}/sources/query`, { params }).pipe(
-      map((r) => ({
-        options: (r.entities ?? []).map((s) => ({ value: s.slug, label: `${s.name} (${s.dnd_version_year})` })),
-        total: r.total_entities_count ?? r.total ?? 0,
+      map((res) => ({
+        options: (res.entities ?? []).map((s) => ({ value: s.slug, label: `${s.name} (${s.dnd_version_year})` })),
+        total: res.total_entities_count ?? res.total ?? 0,
       })),
     );
   }
@@ -95,9 +95,9 @@ export class DndSpellApiService {
 
   private query(params: HttpParams): Observable<SharedModels.Store.ListResponse<Spell>> {
     return this.http.get<SpellQueryResponse>(`${this.spellsUrl()}/query`, { params }).pipe(
-      map((r) => ({
-        entities: r.entities ?? [],
-        total: r.total_entities_count ?? r.total ?? r.entities?.length ?? 0,
+      map((res) => ({
+        entities: res.entities ?? [],
+        total: res.total_entities_count ?? res.total ?? res.entities?.length ?? 0,
       })),
     );
   }

@@ -27,6 +27,9 @@ describe('SharedFormsSingleSelectAutocompleteComponent', () => {
 
     fixture = TestBed.createComponent(SharedFormsSingleSelectAutocompleteComponent);
     component = fixture.componentInstance;
+    // searchFn is required: the component reads it on the first change detection. Tests that search set
+    // their own before that
+    fixture.componentRef.setInput('searchFn', mockSearchFn);
   });
 
   it('should create', () => {

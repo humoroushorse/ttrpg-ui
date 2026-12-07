@@ -1,13 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { applyEach, form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Observable, of } from 'rxjs';
+import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
@@ -15,13 +27,15 @@ import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-a
 type Character = DndCharacterModels.Characters.CharacterDetail;
 type Item = DndCharacterModels.Characters.CharacterItem;
 type CatalogItem = DndCharacterModels.Characters.CatalogItemRef;
-
+type Coin = DndCharacterModels.Characters.Coin;
 type Currency = DndCharacterModels.Characters.Currency;
 
-const COINS: DndCharacterModels.Characters.Coin[] = ['pp', 'gp', 'ep', 'sp', 'cp'];
+const COINS: Coin[] = ['pp', 'gp', 'ep', 'sp', 'cp'];
 
-const fullCurrency = (c: Partial<Currency> | undefined): Currency =>
-  Object.fromEntries(COINS.map((coin) => [coin, c?.[coin] ?? 0])) as Currency;
+interface QuantityRow {
+  id: string;
+  quantity: number | null;
+}
 
 /**
  * The character's items and coins: add from the catalog or by name, change the quantity, equip,
@@ -33,13 +47,16 @@ const fullCurrency = (c: Partial<Currency> | undefined): Currency =>
 @Component({
   selector: 'lib-dnd-inventory',
   imports: [
-    UpperCasePipe,
+    FormField,
+    FormRoot,
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatProgressSpinnerModule,
+    UpperCasePipe,
   ],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss',
@@ -65,27 +82,44 @@ export class DndInventoryComponent {
   private readonly campaignDM = computed(() => !!this.character().viewer?.can_give);
 
   protected readonly coins = computed(() =>
-    COINS.map((coin) => ({ coin, amount: this.character().currency[coin] ?? 0 })).filter((c) => c.amount),
+    COINS.map((coin) => ({ coin, amount: this.character().currency[coin] ?? 0 })).filter((entry) => entry.amount),
   );
 
   protected readonly allCoins = COINS;
 
   protected readonly editingCoins = signal(false);
 
-  /** The coins being edited, every kind (a missing one is 0) */
-  protected readonly coinDraft = signal<Currency>(fullCurrency(undefined));
-
-  protected readonly coinsValid = computed(() =>
-    COINS.every((coin) => Number.isInteger(this.coinDraft()[coin]) && this.coinDraft()[coin] >= 0),
+  /** The coins being edited, every kind (an empty field is null) */
+  protected readonly coinDraft = signal<Record<Coin, number | null>>(emptyCoins());
+  protected readonly coinForm = form(
+    this.coinDraft,
+    (coins) => {
+      for (const coin of COINS) {
+        required(coins[coin]);
+        SharedFormRules.wholeNumber(coins[coin], { min: 0 });
+      }
+    },
+    { submission: { action: async () => this.saveCoins(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
   );
+
+  /** The quantities being edited in the item table, following the character's items */
+  protected readonly quantities = linkedSignal<QuantityRow[]>(() =>
+    this.character().items.map((item) => ({ id: item.id, quantity: item.quantity })),
+  );
+  protected readonly quantityForm = form(this.quantities, (quantities) => {
+    applyEach(quantities, (row) => {
+      required(row.quantity);
+      SharedFormRules.wholeNumber(row.quantity, { min: 0 });
+    });
+  });
 
   /** The starting equipment picks, which grant items */
   private readonly equipmentPicks = computed(
     () =>
       new Set(
         this.character()
-          .choices.filter((c) => c.slot.includes(':equipment'))
-          .map((c) => c.id),
+          .choices.filter((choice) => choice.slot.includes(':equipment'))
+          .map((choice) => choice.id),
       ),
   );
 
@@ -111,49 +145,53 @@ export class DndInventoryComponent {
     return `${item.name} (${item.source_slug.replaceAll('_', ' ')}, ${item.dnd_version_year})`;
   }
 
-  onAddCatalog(item: CatalogItem): void {
+  protected onAddCatalog(item: CatalogItem): void {
     this.search.set('');
-    this.run((c) => this.api.addItem(c.id, { item_id: item.id }, c.version));
+    this.run((character) => this.api.addItem(character.id, { item_id: item.id }, character.version));
   }
 
   /** Not in the catalog: a custom item of that name */
-  onAddCustom(): void {
+  protected onAddCustom(): void {
     const name = this.search().trim();
     if (!name) return;
     this.search.set('');
-    this.run((c) => this.api.addItem(c.id, { custom_name: name }, c.version));
+    this.run((character) => this.api.addItem(character.id, { custom_name: name }, character.version));
   }
 
-  onQuantity(item: Item, quantity: number): void {
-    if (!Number.isInteger(quantity) || quantity < 0 || quantity === item.quantity) return;
-    this.run((c) => this.api.updateItem(c.id, item.id, { quantity }, c.version));
+  protected onQuantity(item: Item, index: number): void {
+    const row = this.quantities()[index];
+    const field = this.quantityForm[index].quantity();
+    field.markAsTouched();
+    if (row?.id !== item.id || !field.valid()) return;
+    const quantity = row.quantity;
+    if (quantity === null || quantity === item.quantity) return;
+    this.run((character) => this.api.updateItem(character.id, item.id, { quantity }, character.version));
   }
 
-  onEquipped(item: Item, equipped: boolean): void {
-    this.run((c) => this.api.updateItem(c.id, item.id, { equipped }, c.version));
+  protected onEquipped(item: Item, equipped: boolean): void {
+    this.run((character) => this.api.updateItem(character.id, item.id, { equipped }, character.version));
   }
 
-  onRemove(item: Item): void {
-    this.run((c) => this.api.deleteItem(c.id, item.id, c.version));
+  protected onRemove(item: Item): void {
+    this.run((character) => this.api.deleteItem(character.id, item.id, character.version));
   }
 
-  onEditCoins(): void {
-    this.coinDraft.set(fullCurrency(this.character().currency));
+  protected onEditCoins(): void {
+    const currency = this.character().currency;
+    this.coinDraft.set(Object.fromEntries(COINS.map((coin) => [coin, currency[coin] ?? 0])) as Record<Coin, number>);
+    this.coinForm().reset();
     this.editingCoins.set(true);
   }
 
-  onCoin(coin: DndCharacterModels.Characters.Coin, amount: number): void {
-    this.coinDraft.update((d) => ({ ...d, [coin]: amount }));
-  }
-
-  onSaveCoins(): void {
-    if (!this.coinsValid()) return;
-    const currency = this.coinDraft();
+  private saveCoins(): void {
+    if (this.saving()) return;
     this.editingCoins.set(false);
-    this.run((c) => this.api.patch(c.id, { currency }, c.version));
+    const draft = this.coinDraft();
+    const currency = Object.fromEntries(COINS.map((coin) => [coin, draft[coin] ?? 0])) as Currency;
+    this.run((character) => this.api.patch(character.id, { currency }, character.version));
   }
 
-  private run(write: (c: Character) => Observable<Character>): void {
+  private run(write: (character: Character) => Observable<Character>): void {
     this.saving.set(true);
     this.error.set(null);
     write(this.character()).subscribe({
@@ -168,4 +206,8 @@ export class DndInventoryComponent {
       },
     });
   }
+}
+
+function emptyCoins(): Record<Coin, number | null> {
+  return { pp: null, gp: null, ep: null, sp: null, cp: null };
 }

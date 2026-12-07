@@ -21,6 +21,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
+import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { titleWords } from '@ttrpg-ui/shared/util';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
@@ -48,26 +49,29 @@ type Choice = DndCharacterModels.Characters.CharacterChoice;
 const { ABILITIES, SKILLS } = DndCharacterModels.Sheet;
 
 /** `value()` throws while a resource is in error, so read it through this */
-const valueOf = <T>(res: Resource<T | undefined>): T | undefined => (res.hasValue() ? res.value() : undefined);
+const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
+  resource.hasValue() ? resource.value() : undefined;
 
 const SEVERITY_ORDER = { error: 0, warning: 1, info: 2 };
 
 /** A choice point's options in words: "from Arcana, History", "any Musical Instrument" */
-const pointOptions = (p: DndCharacterModels.Sheet.ChoicePoint): string => {
-  if (p.text) return p.text;
-  if (p.any) return `any ${p.kinds.join(' or ')}`;
-  return p.from?.length ? `from ${p.from.map(codeLabel).join(', ')}` : '';
+const pointOptions = (point: DndCharacterModels.Sheet.ChoicePoint): string => {
+  if (point.text) return point.text;
+  if (point.any) return `any ${point.kinds.join(' or ')}`;
+  return point.from?.length ? `from ${point.from.map(codeLabel).join(', ')}` : '';
 };
 
 /** The sheet in sections, with the build's own picks next to the choice points they answer */
 const viewOf = (sheet: Sheet, character: Character) => {
-  const choicesById = new Map(character.choices.map((c) => [c.id, c]));
+  const choicesById = new Map(character.choices.map((choice) => [choice.id, choice]));
   // only picks made by the viewed level (a subclass chosen at 3 isn't there at 1)
   const picked = (kind: string): Choice | undefined =>
-    character.choices.find((c) => c.kind === kind && c.level <= sheet.level);
-  const level = character.levels.find((l) => l.level === sheet.level) ?? character.levels.at(-1);
+    character.choices.find((choice) => choice.kind === kind && choice.level <= sheet.level);
+  const level = character.levels.find((entry) => entry.level === sheet.level) ?? character.levels.at(-1);
   const byLevel = new Map<number, DndCharacterModels.Sheet.Feature[]>();
-  for (const f of sheet.features) byLevel.set(f.level, [...(byLevel.get(f.level) ?? []), f]);
+  for (const feature of sheet.features) {
+    byLevel.set(feature.level, [...(byLevel.get(feature.level) ?? []), feature]);
+  }
   return {
     summary: [
       level ? `${level.class.name} ${sheet.level}` : `Level ${sheet.level}, no class yet`,
@@ -147,6 +151,8 @@ const viewOf = (sheet: Sheet, character: Character) => {
 })
 export class PageDndCharactersViewComponent {
   private readonly router = inject(Router);
+
+  private readonly confirm = inject(SharedConfirmService);
 
   protected readonly store = inject(DndCharactersStore);
 
@@ -257,7 +263,16 @@ export class PageDndCharactersViewComponent {
   }
 
   onDeleteClicked(character: Character): void {
-    if (!confirm(`Delete ${character.name}?`)) return;
-    this.store.delete({ entity: character, onDeleted: () => this.router.navigate(['/', 'dnd', 'characters']) });
+    this.confirm
+      .ask({
+        title: `Delete ${character.name}?`,
+        message: 'Its tokens leave every table they are on.',
+        confirm: 'Delete',
+        danger: true,
+      })
+      .subscribe((yes) => {
+        if (!yes) return;
+        this.store.delete({ entity: character, onDeleted: () => this.router.navigate(['/', 'dnd', 'characters']) });
+      });
   }
 }

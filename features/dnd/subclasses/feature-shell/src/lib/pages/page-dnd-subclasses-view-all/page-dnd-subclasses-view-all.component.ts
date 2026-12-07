@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,7 +17,7 @@ type Subclass = DndSubclassModels.Subclasses.SubclassSchema;
 type Column = TableModels.ColumnDef<Subclass>;
 
 /** The class filter's values: the classes in the data. A new class needs adding here. */
-const PARENT_CLASS_SLUGS = [
+const CLASS_SLUGS = [
   'artificer',
   'barbarian',
   'bard',
@@ -89,7 +88,7 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
     valueFormatter: ({ value }) => titleWords(value),
     sortable: true,
     filter: 'appSetColumnFilter',
-    filterParams: { values: [...PARENT_CLASS_SLUGS], valueFormatter: ({ value }) => titleWords(value ?? '') },
+    filterParams: { values: [...CLASS_SLUGS], valueFormatter: ({ value }) => titleWords(value ?? '') },
   },
   {
     field: 'level_gained',
@@ -144,7 +143,8 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
   host: { class: 'flex min-h-120 flex-1 flex-col gap-2' },
 })
 export class PageDndSubclassesViewAllComponent {
-  private readonly router = inject(Router);
+  /** a row opens its page (the name cell is the link) */
+  protected readonly rowLink = DndSubclassModels.Subclasses.subclassRoute;
 
   private readonly localStorage = inject(SharedLocalStorageService);
 
@@ -163,9 +163,5 @@ export class PageDndSubclassesViewAllComponent {
   onResetColumnDefsClicked(): void {
     this.columnDefs = [...DEFAULT_COLUMN_DEFS];
     this.localStorage.remove(LAYOUT_KEY);
-  }
-
-  onRowDoubleClicked(subclass: Subclass): void {
-    this.router.navigate(DndSubclassModels.Subclasses.subclassRoute(subclass));
   }
 }

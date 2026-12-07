@@ -10,14 +10,28 @@ import {
 } from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import {
+  form,
+  FormField,
+  FormRoot,
+  hidden,
+  max,
+  min,
+  required,
+  submit,
+  validate,
+  validateTree,
+} from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { TitleWordsPipe } from '@ttrpg-ui/shared/util';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
@@ -38,20 +52,21 @@ const { POINT_BUY_COST, STANDARD_ARRAY } = DndCharacterModels.Build;
 /** The values a method allows for one score: point buy 8-15, manual 3-18; a pool for the others */
 const RANGE: Partial<Record<Method, [number, number]>> = { point_buy: [8, 15], manual: [3, 18] };
 
-const fullScores = (s: Partial<Scores> | undefined, fill: number): Scores =>
-  Object.fromEntries(ABILITIES.map((a) => [a.code, s?.[a.code] ?? fill])) as Scores;
+const fullScores = (scores: Partial<Scores> | undefined, fill: number): Scores =>
+  Object.fromEntries(ABILITIES.map((ability) => [ability.code, scores?.[ability.code] ?? fill])) as Scores;
 
-const emptyPlacement = (): Placement => Object.fromEntries(ABILITIES.map((a) => [a.code, null])) as Placement;
+const emptyPlacement = (): Placement =>
+  Object.fromEntries(ABILITIES.map((ability) => [ability.code, null])) as Placement;
 
 /** Where the saved scores sit in the pool, when they use its values each once; otherwise nothing placed */
 const placementOf = (saved: Scores, pool: number[]): Placement => {
   const left = pool.map((value, index) => ({ value, index }));
   const out = emptyPlacement();
-  for (const a of ABILITIES) {
-    const k = left.findIndex((x) => x.value === saved[a.code]);
-    if (k < 0) return emptyPlacement();
-    out[a.code] = left[k].index;
-    left.splice(k, 1);
+  for (const ability of ABILITIES) {
+    const index = left.findIndex((entry) => entry.value === saved[ability.code]);
+    if (index < 0) return emptyPlacement();
+    out[ability.code] = left[index].index;
+    left.splice(index, 1);
   }
   return out;
 };
@@ -84,10 +99,13 @@ const sameRolls = (a: AbilityRoll[], b: AbilityRoll[]) => a.length === b.length 
     CdkDropList,
     CdkDropListGroup,
     MatButtonModule,
+    FormField,
+    FormRoot,
     MatButtonToggleModule,
     MatChipsModule,
     MatFormFieldModule,
     MatInputModule,
+    MatProgressSpinnerModule,
     MatRadioModule,
     MatSelectModule,
     MatTooltipModule,
@@ -123,8 +141,11 @@ export class DndBuildScoresComponent {
    */
   private readonly saved = computed(
     () => {
-      const c = this.build.character();
-      return { method: c?.ability_method ?? 'point_buy', scores: fullScores(c?.base_scores, 8) };
+      const character = this.build.character();
+      return {
+        method: character?.ability_method ?? 'point_buy',
+        scores: fullScores(character?.base_scores, 8),
+      };
     },
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
@@ -157,6 +178,42 @@ export class DndBuildScoresComponent {
       return set === null ? [] : (this.rolls()[set]?.totals ?? []);
     }
     return null;
+  });
+
+  /**
+   * The typed scores, and why they can't be saved yet: each within the method's range, and for point buy
+   * within its budget. Pool scores (standard array, rolled) hide them.
+   */
+  protected readonly scoreForm = form(
+    this.typedScores,
+    (scores) => {
+      hidden(scores, () => this.pool() !== null);
+      for (const ability of ABILITIES) {
+        required(scores[ability.code]);
+        min(scores[ability.code], () => this.range()[0]);
+        max(scores[ability.code], () => this.range()[1]);
+        validate(scores[ability.code], ({ value }) => {
+          const score = value();
+          const [minScore, maxScore] = this.range();
+          return Number.isInteger(score) && score >= minScore && score <= maxScore ? undefined : { kind: 'range' };
+        });
+      }
+      validateTree(scores, ({ valueOf }) => {
+        if (this.method() !== 'point_buy') return undefined;
+        const spent = ABILITIES.reduce((sum, ability) => sum + (POINT_BUY_COST[valueOf(scores[ability.code])] ?? 0), 0);
+        const budget = this.budget();
+        return spent > budget
+          ? { kind: 'budget', message: `Those cost ${spent} points; the budget is ${budget}.` }
+          : undefined;
+      });
+    },
+    { submission: { action: async () => this.saveScores(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
+  );
+
+  /** A pool with nothing to place (or values still unplaced) isn't a form problem; say so as before */
+  protected readonly poolBlocked = computed(() => {
+    const pool = this.pool();
+    return !!pool && (!pool.length || this.scores() === null);
   });
 
   /** Starts from the saved scores when they fit the pool; a new pool (another set, a new roll) starts empty */
@@ -282,10 +339,6 @@ export class DndBuildScoresComponent {
     this.placement.set(this.placementFromSaved());
   }
 
-  onTyped(code: AbilityCode, value: number): void {
-    this.typedScores.update((s) => ({ ...s, [code]: value }));
-  }
-
   /** Puts pool value `index` on `code`; the ability that had it gets `code`'s old value */
   place(code: AbilityCode, index: number | null): void {
     this.placement.update((p) => {
@@ -322,12 +375,19 @@ export class DndBuildScoresComponent {
     this.build.clearPreview();
   }
 
-  onPreview(): void {
+  protected onPreview(): void {
+    void submit(this.scoreForm, {
+      action: async () => this.previewScores(),
+      onInvalid: SharedFormSubmit.focusFirstInvalid,
+    });
+  }
+
+  private previewScores(): void {
     const body = this.body();
     if (body) this.build.previewChanges({ label: 'Ability scores', operations: [{ op: 'scores.set', body }] });
   }
 
-  onSave(): void {
+  private saveScores(): void {
     const body = this.body();
     if (body) {
       this.build.write({ run: (api, id, version) => api.setAbilityScores(id, body, version), label: 'ability scores' });

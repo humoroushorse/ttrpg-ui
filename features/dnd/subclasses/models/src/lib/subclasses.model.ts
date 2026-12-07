@@ -47,7 +47,6 @@ export interface SubclassSchema {
   updated_by: string | null;
 }
 
-/** The list store's entity id */
 export const selectSubclassId: SelectEntityId<SubclassSchema> = (subclass) => subclass.id;
 
 export const selectSubclassIdKey: EntityId = 'id' as keyof SubclassSchema;

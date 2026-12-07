@@ -1,0 +1,190 @@
+import { TitleCasePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import { form, FormField, FormRoot, maxLength, pattern, required, validate } from '@angular/forms/signals';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
+import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
+
+interface NewEffect {
+  kind: DndVttModels.Vtt.DndEffectKind;
+  condition: DndVttModels.Vtt.DndCondition;
+  name: string;
+  polarity: DndVttModels.Vtt.DndPolarity;
+  /** empty: until removed */
+  duration: number | null;
+  unit: DndVttModels.Vtt.DndDurationUnit;
+  key: boolean;
+  concentration: boolean;
+  /** the caster's character */
+  source: string | null;
+  visibility: DndVttModels.Vtt.DndEffectVisibility;
+  endsAt: DndVttModels.Vtt.DndDeadlineAt;
+  /** null: the caster's turn, else the current one */
+  endsOn: string | null;
+}
+
+/**
+ * Adding an effect to a token: one of the rules' conditions, a spell's effect or anything else, good, bad
+ * or neutral; key (shown first on the token), held up by a caster's concentration, for how long, and who
+ * sees it. Spells have no symbols yet: the token shows their first letters. Add stays clickable: it shows
+ * what's missing instead.
+ */
+@Component({
+  selector: 'lib-dnd-vtt-effect-form',
+  imports: [
+    FormField,
+    FormRoot,
+    MatButtonToggleModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    TitleCasePipe,
+  ],
+  templateUrl: './dnd-vtt-effect-form.component.html',
+  styleUrl: './dnd-vtt-effect-form.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DndVttEffectFormComponent {
+  /** who can be named as the source: a player's own characters, a DM's every one */
+  readonly casters = input<readonly { id: string; name: string }[]>([]);
+  readonly gm = input(false);
+  /**
+   * whether the effect goes on something the viewer plays (or they're a DM): "its player and the DM" is
+   * offered, and naming a source is optional. Otherwise the viewer casts it, so their character is named
+   */
+  readonly own = input(false);
+  /** while a fight runs: whose turn a duration in rounds can end on */
+  readonly combatants = input<readonly { id: string; name: string }[]>([]);
+  /** the effects on it the viewer sees: the same one from the same source isn't added twice */
+  readonly existing = input<readonly DndVttModels.Vtt.VttEffectSchema[]>([]);
+  readonly add = output<DndVttModels.Vtt.DndEffectFields>();
+
+  protected readonly conditions = DndVttModels.Vtt.DND_CONDITIONS;
+  protected readonly icons = DndVttModels.Vtt.DND_CONDITION_ICONS;
+  protected readonly units = DndVttModels.Vtt.DND_DURATION_UNITS;
+
+  protected readonly newEffect = signal<NewEffect>({
+    kind: 'condition',
+    condition: 'prone',
+    name: '',
+    polarity: 'bad',
+    duration: null,
+    unit: 'minutes',
+    key: false,
+    concentration: false,
+    source: null,
+    visibility: 'all',
+    endsAt: 'start',
+    endsOn: null,
+  });
+  protected readonly effectForm = form(
+    this.newEffect,
+    (fields) => {
+      required(fields.name, { when: ({ valueOf }) => valueOf(fields.kind) !== 'condition' });
+      // blank counts as missing
+      pattern(fields.name, /\S/, { when: ({ valueOf }) => valueOf(fields.kind) !== 'condition' });
+      maxLength(fields.name, 60);
+      validate(fields.condition, ({ valueOf }) =>
+        valueOf(fields.kind) === 'condition' && this.repeat() ? { kind: 'repeated' } : undefined,
+      );
+      validate(fields.name, ({ valueOf }) =>
+        valueOf(fields.kind) !== 'condition' && this.repeat() ? { kind: 'repeated' } : undefined,
+      );
+      SharedFormRules.wholeNumber(fields.duration, { min: 1, max: 999 });
+      // concentration needs its caster; so does an effect a player puts on someone else's token
+      required(fields.source, { when: ({ valueOf }) => valueOf(fields.concentration) || !this.own() });
+    },
+    { submission: { action: async () => this.addEffect(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
+  );
+
+  protected readonly countsDown = computed(() => {
+    const { duration, unit } = this.newEffect();
+    return this.combatants().length > 0 && duration !== null && (unit === 'rounds' || unit === 'minutes');
+  });
+
+  /** always for someone else's token; for spells and concentration otherwise */
+  protected readonly sendsSource = computed(() => {
+    const values = this.newEffect();
+    return !this.own() || values.concentration || values.kind === 'spell';
+  });
+
+  /** the source it's sent with */
+  private readonly sentSource = computed(() => (this.sendsSource() ? this.newEffect().source : null));
+  /** the conditions it has from the source picked, not offered again */
+  protected readonly conditionsHad = computed(() => {
+    const had = this.existing().filter((e) => e.kind === 'condition' && this.fromSource(e));
+    return new Set(had.map((e) => e.condition));
+  });
+  /** the effect on it this one would repeat, with who it's from, for the field's error */
+  protected readonly repeat = computed(() => {
+    const { kind, condition, name } = this.newEffect();
+    const typed = name.trim().toLowerCase();
+    const same = this.existing().find((e) =>
+      kind === 'condition'
+        ? e.kind === 'condition' && e.condition === condition && this.fromSource(e)
+        : e.kind !== 'condition' && e.name.toLowerCase() === typed && this.fromSource(e),
+    );
+    if (!same) return null;
+    const from = this.casters().find((c) => c.id === same.source_character_id)?.name;
+    return from ? `${same.name} from ${from} is on it already` : `${same.name} is on it already`;
+  });
+
+  constructor() {
+    // a condition's own polarity until changed by hand: set when the kind or the condition changes, not on
+    // the first run, which only reads them
+    let started = false;
+    effect(() => {
+      const kind = this.effectForm.kind().value();
+      const condition = this.effectForm.condition().value();
+      if (!started) {
+        started = true;
+        return;
+      }
+      const polarity = kind === 'condition' ? DndVttModels.Vtt.conditionPolarity(condition) : 'neutral';
+      untracked(() => this.effectForm.polarity().value.set(polarity));
+    });
+    // the first caster by default, until another of them is picked
+    effect(() => {
+      const casters = this.casters();
+      untracked(() => {
+        const source = this.newEffect().source;
+        if (source !== null && casters.some((c) => c.id === source)) return;
+        const first = casters[0]?.id ?? null;
+        if (first !== source) this.effectForm.source().value.set(first);
+      });
+    });
+  }
+
+  private fromSource(effect: DndVttModels.Vtt.VttEffectSchema): boolean {
+    return (effect.source_character_id ?? null) === this.sentSource();
+  }
+
+  private addEffect(): void {
+    const values = this.newEffect();
+    const condition = values.kind === 'condition';
+    this.add.emit({
+      effect_kind: values.kind,
+      condition: condition ? values.condition : undefined,
+      name: condition ? undefined : values.name.trim(),
+      polarity: values.polarity,
+      key: values.key,
+      concentration: values.concentration,
+      // a caster named without concentration still shows who it's from
+      source_character_id: this.sendsSource() ? values.source : null,
+      duration_amount: values.duration,
+      duration_unit: values.unit,
+      visibility: values.visibility,
+      ...(this.countsDown() ? { ends_at: values.endsAt, ends_on_combatant_id: values.endsOn ?? undefined } : {}),
+    });
+    // ready for the next one: the kind, condition, polarity, unit, caster and who sees it stay
+    this.newEffect.update((fields) => ({ ...fields, name: '', duration: null, key: false, concentration: false }));
+    this.effectForm().reset();
+  }
+}

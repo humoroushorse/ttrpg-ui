@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-/** The <%= name %> pages' outlet */
 @Component({
   selector: '<%= shellSelector %>',
   imports: [RouterOutlet],

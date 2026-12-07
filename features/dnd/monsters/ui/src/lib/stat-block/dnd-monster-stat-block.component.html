@@ -1,0 +1,77 @@
+<div class="dnd-monster-stat-block">
+  <p class="g-text-body-sm m-0">
+    <em>{{ kind() }}</em>
+  </p>
+  <p class="g-text-body m-0">
+    @for (line of defense(); track line.label) {
+      <span class="dnd-monster-stat-block-line"
+        ><strong>{{ line.label }}</strong> {{ line.text }}</span
+      >
+    }
+  </p>
+  @if (abilities().length) {
+    <table class="g-table dnd-monster-stat-block-abilities">
+      <thead>
+        <tr>
+          <td></td>
+          @for (row of abilities(); track row.ability) {
+            <th scope="col">{{ row.ability | uppercase }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Score</th>
+          @for (row of abilities(); track row.ability) {
+            <td>{{ row.score }}</td>
+          }
+        </tr>
+        <tr>
+          <th scope="row">Modifier</th>
+          @for (row of abilities(); track row.ability) {
+            <td>{{ row.modifier }}</td>
+          }
+        </tr>
+        <tr>
+          <th scope="row">Save</th>
+          @for (row of abilities(); track row.ability) {
+            <td>{{ row.save }}</td>
+          }
+        </tr>
+      </tbody>
+    </table>
+  }
+  <p class="g-text-body-sm m-0">
+    @for (line of details(); track line.label) {
+      <span class="dnd-monster-stat-block-line">
+        <strong>{{ line.label }}</strong> {{ line.titleCase ? (line.text | titlecase) : line.text }}
+      </span>
+    }
+  </p>
+  @for (section of sections(); track section.label) {
+    @switch (sectionLevel()) {
+      @case (2) {
+        <h2 class="g-text-h2 m-0">{{ section.label }}</h2>
+      }
+      @case (3) {
+        <h3 class="g-text-h3 m-0">{{ section.label }}</h3>
+      }
+      @default {
+        <h4 class="g-text-h4 m-0">{{ section.label }}</h4>
+      }
+    }
+    @if (section.intro) {
+      <p class="g-text-body-sm m-0">{{ section.intro }}</p>
+    }
+    @for (entry of section.entries; track $index) {
+      <div class="dnd-monster-stat-block-entry">
+        <p class="g-text-body m-0">
+          <strong
+            ><em>{{ entry.name }}.</em></strong
+          >
+        </p>
+        <div class="g-prose" [innerHTML]="entry.description_html"></div>
+      </div>
+    }
+  }
+</div>

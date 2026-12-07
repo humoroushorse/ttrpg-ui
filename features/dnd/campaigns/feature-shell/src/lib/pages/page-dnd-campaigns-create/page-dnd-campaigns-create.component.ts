@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { TextFieldModule } from '@angular/cdk/text-field';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,7 +9,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
+import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService, DndCampaignsStore } from '@ttrpg-ui/features/dnd/campaigns/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
@@ -16,10 +19,15 @@ import { DndCampaignRulesFormComponent } from '../../rules/rules-form.component'
 
 type Rules = DndCharacterModels.Rules.Rules;
 
-/** A new campaign: its name, description and rules (starting from the API's defaults). The caller is its DM. */
+/**
+ * A new campaign: its name, description and rules (starting from the API's defaults). The caller is its DM.
+ * Create shows once the default rules are in.
+ */
 @Component({
   selector: 'lib-page-dnd-campaigns-create',
   imports: [
+    FormField,
+    FormRoot,
     RouterLink,
     TextFieldModule,
     MatButtonModule,
@@ -28,6 +36,7 @@ type Rules = DndCharacterModels.Rules.Rules;
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    MatProgressSpinnerModule,
     DndCampaignRulesFormComponent,
   ],
   templateUrl: './page-dnd-campaigns-create.component.html',
@@ -40,9 +49,17 @@ export class PageDndCampaignsCreateComponent {
 
   protected readonly store = inject(DndCampaignsStore);
 
-  protected readonly name = signal('');
+  protected readonly newCampaign = signal({ name: '', description: '' });
 
-  protected readonly description = signal('');
+  protected readonly campaignForm = form(
+    this.newCampaign,
+    (campaign) => {
+      required(campaign.name);
+      // blank counts as missing
+      pattern(campaign.name, /\S/);
+    },
+    { submission: { action: async () => this.create(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
+  );
 
   protected readonly defaults = rxResource({ stream: () => this.api.getDefaultRules() });
 
@@ -59,12 +76,13 @@ export class PageDndCampaignsCreateComponent {
     pageMeta(() => ({ title: ['Create Campaign', 'Campaigns'], description: 'Create a campaign.' }));
   }
 
-  onSubmit(): void {
-    const name = this.name().trim();
-    if (!name) return;
+  private create(): void {
+    const rules = this.rules();
+    if (this.store.loading() || !rules) return;
+    const { name, description } = this.newCampaign();
     this.submitted.set(true);
     this.store.create({
-      body: { name, description: this.description().trim(), rules: this.rules() },
+      body: { name: name.trim(), description: description.trim(), rules },
       onCreated: (campaign) => this.router.navigate(DndCampaignModels.Campaigns.campaignRoute(campaign)),
     });
   }

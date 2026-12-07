@@ -1,14 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { disabled, form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
+import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
+import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
@@ -27,7 +31,7 @@ const LIFETIMES: { value: Lifetime; label: string }[] = [
 ];
 
 /** DM or Player (the campaign's owner is a DM; "Owner" here would read as the character's) */
-const roleLabel = (m: Member): string => (m.role === 'dm' ? 'DM' : 'Player');
+const roleLabel = (member: Member): string => (member.role === 'dm' ? 'DM' : 'Player');
 
 /**
  * Who else can edit the character, and handing it over. The owner adds editors by username (its
@@ -39,12 +43,15 @@ const roleLabel = (m: Member): string => (m.role === 'dm' ? 'DM' : 'Player');
   selector: 'lib-dnd-character-sharing',
   imports: [
     DatePipe,
+    FormField,
+    FormRoot,
     MatAutocompleteModule,
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatProgressSpinnerModule,
     MatSelectModule,
   ],
   templateUrl: './character-sharing.component.html',
@@ -52,6 +59,8 @@ const roleLabel = (m: Member): string => (m.role === 'dm' ? 'DM' : 'Player');
 })
 export class DndCharacterSharingComponent {
   private readonly api = inject(DndCharacterApiService);
+
+  private readonly confirm = inject(SharedConfirmService);
 
   private readonly campaignApi = inject(DndCampaignApiService);
 
@@ -67,8 +76,8 @@ export class DndCharacterSharingComponent {
 
   protected readonly editors = rxResource({
     params: () => {
-      const c = this.character();
-      return c.viewer?.can_manage || c.viewer?.editor ? c.id : undefined;
+      const character = this.character();
+      return character.viewer?.can_manage || character.viewer?.editor ? character.id : undefined;
     },
     stream: ({ params }) => this.api.getEditors(params),
   });
@@ -92,17 +101,36 @@ export class DndCharacterSharingComponent {
 
   protected readonly pending = computed(() => (this.transfer.hasValue() ? this.transfer.value().transfer : null));
 
-  protected readonly editorName = signal('');
-
-  protected readonly transferName = signal('');
-
   protected readonly expiresIn = signal<Lifetime>('7d');
 
-  protected readonly editorSuggestions = computed(() =>
-    this.suggest(this.editorName(), new Set(this.editorList().map((e) => e.user_id))),
+  protected readonly addEditorModel = signal({ username: '' });
+  protected readonly addEditorForm = form(
+    this.addEditorModel,
+    (editor) => {
+      required(editor.username);
+      // blank counts as missing
+      pattern(editor.username, /\S/);
+      disabled(editor.username, { when: () => this.saving() });
+    },
+    { submission: { action: async () => this.addEditor(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
   );
 
-  protected readonly transferSuggestions = computed(() => this.suggest(this.transferName(), new Set()));
+  protected readonly offerModel = signal({ username: '' });
+  protected readonly offerForm = form(
+    this.offerModel,
+    (offer) => {
+      required(offer.username);
+      pattern(offer.username, /\S/);
+      disabled(offer.username, { when: () => this.saving() });
+    },
+    { submission: { action: async () => this.offerCharacter(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
+  );
+
+  protected readonly editorSuggestions = computed(() =>
+    this.suggest(this.addEditorModel().username, new Set(this.editorList().map((editor) => editor.user_id))),
+  );
+
+  protected readonly transferSuggestions = computed(() => this.suggest(this.offerModel().username, new Set()));
 
   protected readonly saving = signal(false);
 
@@ -113,45 +141,64 @@ export class DndCharacterSharingComponent {
     return this.memberById().get(userId);
   }
 
-  onAddEditor(): void {
-    const username = this.editorName().trim();
-    if (!username) return;
+  private addEditor(): void {
+    if (this.saving()) return;
+    const username = this.addEditorModel().username.trim();
     this.run(this.api.addEditor(this.character().id, { username }), (list) => {
       this.editors.set(list);
-      this.editorName.set('');
+      this.addEditorModel.set({ username: '' });
+      this.addEditorForm().reset();
     });
   }
 
-  onRemoveEditor(e: Editor): void {
-    this.run(this.api.removeEditor(this.character().id, e.user_id), (list) => this.editors.set(list));
+  protected onRemoveEditor(editor: Editor): void {
+    this.run(this.api.removeEditor(this.character().id, editor.user_id), (list) => this.editors.set(list));
   }
 
-  onStopEditing(): void {
-    const me = this.editorList().find((e) => e.me);
-    if (!me || !confirm(`Stop editing ${this.character().name}? Its owner can add you again.`)) return;
-    this.run(this.api.removeEditor(this.character().id, me.user_id), () => this.left.emit());
+  protected onStopEditing(): void {
+    const me = this.editorList().find((editor) => editor.me);
+    if (!me) return;
+    this.confirm
+      .ask({
+        title: `Stop editing ${this.character().name}?`,
+        message: 'Its owner can add you again.',
+        confirm: 'Stop editing',
+        danger: true,
+      })
+      .subscribe((yes) => {
+        if (yes) this.run(this.api.removeEditor(this.character().id, me.user_id), () => this.left.emit());
+      });
   }
 
-  onOffer(): void {
-    const username = this.transferName().trim();
-    if (!username) return;
-    const text = `Offer ${this.character().name} to ${username}? It becomes theirs when they accept.`;
-    if (!confirm(text)) return;
-    this.run(this.api.offerTransfer(this.character().id, { username, expires_in: this.expiresIn() }), (t) => {
-      this.transfer.set(t);
-      this.transferName.set('');
-    });
+  private offerCharacter(): void {
+    if (this.saving()) return;
+    const username = this.offerModel().username.trim();
+    this.confirm
+      .ask({
+        title: `Offer ${this.character().name} to ${username}?`,
+        message: 'It becomes theirs when they accept.',
+        confirm: 'Offer',
+      })
+      .subscribe((yes) => {
+        if (!yes) return;
+        this.run(this.api.offerTransfer(this.character().id, { username, expires_in: this.expiresIn() }), (offer) => {
+          this.transfer.set(offer);
+          this.offerModel.set({ username: '' });
+          this.offerForm().reset();
+        });
+      });
   }
 
-  onCancelOffer(): void {
-    this.run(this.api.cancelTransfer(this.character().id), (t) => this.transfer.set(t));
+  protected onCancelOffer(): void {
+    this.run(this.api.cancelTransfer(this.character().id), (offer) => this.transfer.set(offer));
   }
 
   /** Campaign members matching what's typed, not the caller and not `taken` */
   private suggest(term: string, taken: Set<string>): Member[] {
-    const t = term.trim().toLowerCase();
+    const query = term.trim().toLowerCase();
     return [...this.memberById().values()].filter(
-      (m) => !m.me && !taken.has(m.user_id) && !!m.username && m.username.toLowerCase().includes(t),
+      (member) =>
+        !member.me && !taken.has(member.user_id) && !!member.username && member.username.toLowerCase().includes(query),
     );
   }
 

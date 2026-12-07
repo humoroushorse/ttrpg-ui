@@ -1,0 +1,153 @@
+@let fight = encounter();
+<section class="dnd-vtt-initiative" aria-label="Initiative">
+  <header class="dnd-vtt-initiative-header" libVttPanelHandle>
+    <p class="g-text-title m-0 grow">{{ roundLabel() }}</p>
+    @if (gm() && fight.combatants.length > 1) {
+      <button
+        mat-icon-button
+        type="button"
+        matTooltip="Sort by initiative"
+        aria-label="Sort by initiative"
+        [disabled]="busy()"
+        (click)="sort.emit()"
+      >
+        <mat-icon>sort</mat-icon>
+      </button>
+    }
+    <lib-vtt-panel-move />
+  </header>
+  <div class="dnd-vtt-initiative-actions">
+    @if (gm()) {
+      @if (unrolled().length) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="roll.emit(unrolled())">
+          Roll for monsters
+        </button>
+      }
+      @if (fight.round === 0) {
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="next.emit()">Begin</button>
+      } @else {
+        <button
+          mat-icon-button
+          type="button"
+          matTooltip="Back a turn"
+          aria-label="Back a turn"
+          [disabled]="busy()"
+          (click)="previous.emit()"
+        >
+          <mat-icon>undo</mat-icon>
+        </button>
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="next.emit()">Next turn</button>
+      }
+      <button mat-button type="button" [disabled]="busy()" (click)="onEnd()">End fight</button>
+    } @else {
+      @if (unrolled().length) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="roll.emit(unrolled())">
+          Roll initiative
+        </button>
+      }
+      @if (myTurn()) {
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="next.emit()">End turn</button>
+      }
+    }
+  </div>
+  <ol
+    class="dnd-vtt-initiative-order g-drop-list"
+    cdkDropList
+    [cdkDropListDisabled]="!gm() || busy()"
+    (cdkDropListDropped)="onDrop($event)"
+  >
+    @for (row of rows(); track row.combatant.id; let i = $index) {
+      <li class="dnd-vtt-initiative-item" cdkDrag cdkDragPreviewClass="g-drag-preview" [class.g-draggable]="gm()">
+        <button
+          type="button"
+          class="dnd-vtt-initiative-combatant"
+          [class.dnd-vtt-initiative-current]="row.current"
+          [class.dnd-vtt-initiative-hidden]="row.combatant.hidden"
+          [attr.aria-current]="row.current ? 'true' : null"
+          (click)="combatantSelect.emit(row.combatant.token_id)"
+        >
+          <span class="dnd-vtt-initiative-portrait" aria-hidden="true">
+            @if (row.imageUrl) {
+              <img [src]="row.imageUrl" alt="" referrerpolicy="no-referrer" />
+            } @else {
+              {{ (row.name || '?').charAt(0) }}
+            }
+          </span>
+          <span class="g-text-body dnd-vtt-initiative-name">{{ row.name || 'Unknown' }}</span>
+          <span class="dnd-vtt-initiative-marks">
+            @if (row.combatant.reaction_used) {
+              <mat-icon inline aria-hidden="false" aria-label="Reaction used" matTooltip="Reaction used">
+                do_not_touch
+              </mat-icon>
+            }
+            @if (row.combatant.hidden) {
+              <mat-icon inline aria-hidden="false" aria-label="Out of sight" matTooltip="Out of sight">
+                visibility_off
+              </mat-icon>
+            }
+          </span>
+          @if (!gm()) {
+            <span class="g-text-label">{{ initiativeLabel(row.combatant) }}</span>
+          }
+        </button>
+        @if (gm()) {
+          @if (editing() === row.combatant.id) {
+            <form class="dnd-vtt-initiative-edit" [formRoot]="initiativeForm">
+              <mat-form-field class="g-form-field-inline" subscriptSizing="dynamic">
+                <input
+                  matInput
+                  type="number"
+                  [attr.aria-label]="'Initiative for ' + (row.name || 'this combatant')"
+                  [formField]="initiativeForm.value"
+                  (keydown.escape)="editing.set(null)"
+                  (blur)="onEditBlur(row.combatant.id)"
+                />
+                <mat-error>-100 to 100</mat-error>
+              </mat-form-field>
+            </form>
+          } @else {
+            <button
+              mat-button
+              type="button"
+              class="dnd-vtt-initiative-set"
+              [matTooltip]="'Set initiative for ' + (row.name || 'this combatant')"
+              [attr.aria-label]="
+                'Initiative ' +
+                (row.combatant.initiative ?? 'not set') +
+                ', set it for ' +
+                (row.name || 'this combatant')
+              "
+              [disabled]="busy()"
+              (click)="startEdit(row.combatant)"
+            >
+              {{ row.combatant.initiative ?? 'Set' }}
+            </button>
+          }
+          <button
+            mat-icon-button
+            type="button"
+            class="dnd-vtt-initiative-more"
+            [matTooltip]="'More for ' + (row.name || 'this combatant')"
+            [attr.aria-label]="'More for ' + (row.name || 'this combatant')"
+            [matMenuTriggerFor]="more"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #more="matMenu">
+            <button mat-menu-item type="button" [disabled]="i === 0" (click)="moveBy(i, -1)">
+              <mat-icon>arrow_upward</mat-icon><span>Move up</span>
+            </button>
+            <button mat-menu-item type="button" [disabled]="i === rows().length - 1" (click)="moveBy(i, 1)">
+              <mat-icon>arrow_downward</mat-icon><span>Move down</span>
+            </button>
+            <button mat-menu-item type="button" (click)="remove.emit(row.combatant.id)">
+              <mat-icon>person_remove</mat-icon><span>Remove from initiative</span>
+            </button>
+          </mat-menu>
+        }
+      </li>
+    } @empty {
+      <li class="g-text-body-sm">Nobody in the fight yet.</li>
+    }
+  </ol>
+</section>

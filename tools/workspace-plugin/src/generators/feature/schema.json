@@ -31,8 +31,8 @@
     },
     "pages": {
       "type": "array",
-      "items": { "type": "string", "enum": ["view-all", "view", "create", "edit"] },
-      "description": "The pages to make in the feature-shell. Defaults to all four when there's a feature-shell and the API pieces (view-all and view with --readOnly); pass an empty value for none."
+      "items": { "type": "string", "enum": ["view-all", "view", "create", "edit", ""] },
+      "description": "The pages to make in the feature-shell. Defaults to all four when there's a feature-shell and the API pieces (view-all and view with --readOnly); pass an empty value for none (--pages=)."
     },
     "readOnly": {
       "type": "boolean",

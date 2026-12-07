@@ -9,16 +9,17 @@ type Choice = DndCharacterModels.Characters.CharacterChoice;
 export const signed = (value: number): string => (value < 0 ? `${value}` : `+${value}`);
 
 /** "Background: Soldier +2", "Gauntlets of Ogre Power: becomes 19 (at least 19)" */
-const contributionLine = (c: Contribution, isBonus: boolean): string => {
+const contributionLine = (contribution: Contribution, isBonus: boolean): string => {
+  const { value, op, source, note } = contribution;
   const amount =
     {
-      base: isBonus ? signed(c.value) : `${c.value}`,
-      add: signed(c.value),
-      set: `becomes ${c.value}`,
-      min: `at least ${c.value}`,
-      max: `at most ${c.value}`,
-    }[c.op] ?? `${c.op} ${c.value}`;
-  return `${c.source}: ${amount}${c.note ? ` (${c.note})` : ''}`;
+      base: isBonus ? signed(value) : `${value}`,
+      add: signed(value),
+      set: `becomes ${value}`,
+      min: `at least ${value}`,
+      max: `at most ${value}`,
+    }[op] ?? `${op} ${value}`;
+  return `${source}: ${amount}${note ? ` (${note})` : ''}`;
 };
 
 /**

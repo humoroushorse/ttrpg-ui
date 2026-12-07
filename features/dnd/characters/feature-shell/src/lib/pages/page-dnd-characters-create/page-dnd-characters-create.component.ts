@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCharactersStore } from '@ttrpg-ui/features/dnd/characters/data-access';
@@ -23,13 +26,16 @@ const CAMPAIGNS_LIMIT = 100;
 @Component({
   selector: 'lib-page-dnd-characters-create',
   imports: [
-    RouterLink,
+    FormField,
+    FormRoot,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatProgressSpinnerModule,
     MatSelectModule,
+    RouterLink,
   ],
   templateUrl: './page-dnd-characters-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +51,15 @@ export class PageDndCharactersCreateComponent {
   readonly campaign = input<string>();
 
   protected readonly name = signal('');
+  protected readonly nameForm = form(
+    this.name,
+    (name) => {
+      required(name);
+      // blank counts as missing
+      pattern(name, /\S/);
+    },
+    { submission: { action: async () => this.createCharacter(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
+  );
 
   protected readonly campaignId = linkedSignal<string | null>(() => this.campaign() ?? null);
 
@@ -54,8 +69,6 @@ export class PageDndCharactersCreateComponent {
 
   private readonly submitted = signal(false);
 
-  protected readonly canSubmit = computed(() => this.name().trim().length > 0 && !this.store.loading());
-
   /** The API's problem, once the user has submitted */
   protected readonly errorMessage = computed(() => (this.submitted() ? this.store.error() : null));
 
@@ -63,8 +76,8 @@ export class PageDndCharactersCreateComponent {
     pageMeta(() => ({ title: ['Create Character', 'Characters'], description: 'Create a character.' }));
   }
 
-  onSubmit(): void {
-    if (!this.canSubmit()) return;
+  private createCharacter(): void {
+    if (this.store.loading()) return;
     this.submitted.set(true);
     this.store.create({
       body: { name: this.name().trim(), campaign_id: this.campaignId() },

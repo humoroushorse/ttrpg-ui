@@ -1,0 +1,117 @@
+@let kind = effectForm.kind().value();
+<form id="dnd-vtt-add-effect-form" class="dnd-vtt-effect-form" aria-label="Add a status" [formRoot]="effectForm">
+  <mat-button-toggle-group hideSingleSelectionIndicator aria-label="What kind" [formField]="effectForm.kind">
+    <mat-button-toggle value="condition">Condition</mat-button-toggle>
+    <mat-button-toggle value="spell">Spell</mat-button-toggle>
+    <mat-button-toggle value="custom">Other</mat-button-toggle>
+  </mat-button-toggle-group>
+  @if (kind === 'condition') {
+    @let had = conditionsHad();
+    <mat-form-field>
+      <mat-label>Condition</mat-label>
+      <mat-select [formField]="effectForm.condition">
+        @for (condition of conditions; track condition) {
+          <mat-option [value]="condition" [disabled]="had.has(condition)">
+            <mat-icon>{{ icons[condition] }}</mat-icon> {{ condition | titlecase }}
+            @if (had.has(condition)) {
+              (on it already)
+            }
+          </mat-option>
+        }
+      </mat-select>
+      <mat-error>{{ repeat() }}</mat-error>
+    </mat-form-field>
+  } @else {
+    <mat-form-field>
+      <mat-label>{{ kind === 'spell' ? 'Spell' : 'Name' }}</mat-label>
+      <input
+        matInput
+        [formField]="effectForm.name"
+        [placeholder]="kind === 'spell' ? 'Bless, Hex, Faerie Fire' : 'Cursed, Inspired, Marked'"
+      />
+      @if (effectForm.name().getError('maxLength')) {
+        <mat-error>60 characters at most</mat-error>
+      } @else if (effectForm.name().getError('repeated')) {
+        <mat-error>{{ repeat() }}</mat-error>
+      } @else {
+        <mat-error>{{ kind === 'spell' ? 'Name the spell' : 'Give it a name' }}</mat-error>
+      }
+    </mat-form-field>
+  }
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    aria-label="Good or bad for it"
+    [formField]="effectForm.polarity"
+  >
+    <mat-button-toggle value="good"><mat-icon>add_circle</mat-icon> Good</mat-button-toggle>
+    <mat-button-toggle value="bad"><mat-icon>remove_circle</mat-icon> Bad</mat-button-toggle>
+    <mat-button-toggle value="neutral"><mat-icon>circle</mat-icon> Neutral</mat-button-toggle>
+  </mat-button-toggle-group>
+  <div class="dnd-vtt-effect-form-row">
+    <mat-form-field>
+      <mat-label>Lasts</mat-label>
+      <input matInput type="number" placeholder="Until removed" [formField]="effectForm.duration" />
+      <mat-error>A whole number, 1 to 999</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Unit</mat-label>
+      <mat-select [formField]="effectForm.unit">
+        @for (unit of units; track unit) {
+          <mat-option [value]="unit">{{ unit | titlecase }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  @if (countsDown()) {
+    <div class="dnd-vtt-effect-form-row">
+      <mat-form-field>
+        <mat-label>Ends at the</mat-label>
+        <mat-select [formField]="effectForm.endsAt">
+          <mat-option value="start">Start</mat-option>
+          <mat-option value="end">End</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Of whose turn</mat-label>
+        <mat-select [formField]="effectForm.endsOn">
+          <mat-option [value]="null">The caster's, else the current one</mat-option>
+          @for (combatant of combatants(); track combatant.id) {
+            <mat-option [value]="combatant.id">{{ combatant.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  }
+  <div class="dnd-vtt-effect-form-flags">
+    <mat-checkbox [formField]="effectForm.key">Key (first on the token)</mat-checkbox>
+    @if (casters().length) {
+      <mat-checkbox [formField]="effectForm.concentration">Concentration</mat-checkbox>
+    }
+  </div>
+  @if (sendsSource()) {
+    <mat-form-field>
+      <mat-label>{{ kind === 'spell' ? 'Cast by' : 'From' }}</mat-label>
+      <mat-select [formField]="effectForm.source">
+        @for (caster of casters(); track caster.id) {
+          <mat-option [value]="caster.id">{{ caster.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Pick who it comes from</mat-error>
+      @if (effectForm.concentration().value()) {
+        <mat-hint>Ends with their concentration</mat-hint>
+      }
+    </mat-form-field>
+  }
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Who sees it</mat-label>
+    <mat-select [formField]="effectForm.visibility">
+      <mat-option value="all">Everyone</mat-option>
+      @if (gm() || own()) {
+        <mat-option value="owner">Its player and the DM</mat-option>
+      }
+      @if (gm()) {
+        <mat-option value="dms">Only the DMs</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</form>

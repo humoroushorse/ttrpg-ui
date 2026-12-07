@@ -1,30 +1,39 @@
-<mat-toolbar class="component-toolbar w-screen" [style.height]="toolbarHeight() + 'px'">
-  <div class="flex w-full flex-row items-center gap-4">
-    <button
-      mat-icon-button
-      aria-label="App menu"
-      [matTooltip]="sidenavOpened$() ? 'Open Sidenav' : 'Close Sidenav'"
-      (click)="toggleSidenav()"
-    >
-      <mat-icon>menu</mat-icon>
-    </button>
-    <span>{{ appTitle }}</span>
-    <span class="grow"><!-- spacer --></span>
-
-    @if (userTokenDecoded(); as userTokenDecoded) {
-      <span>{{ userTokenDecoded.name }}</span>
-      <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Account user icon">
-        <mat-icon>person</mat-icon>
+<!-- a full-page route (the table) gets the whole tab; the outlet below stays put, so its page isn't made twice -->
+@if (!fullPage()) {
+  <mat-toolbar class="component-toolbar w-screen" [style.height]="toolbarHeight() + 'px'">
+    <div class="flex w-full flex-row items-center gap-4">
+      <button
+        mat-icon-button
+        aria-label="App menu"
+        [matTooltip]="sidenavOpened$() ? 'Open Sidenav' : 'Close Sidenav'"
+        (click)="toggleSidenav()"
+      >
+        <mat-icon>menu</mat-icon>
       </button>
-    } @else {
-      <a mat-button type="button" [routerLink]="loginRoute()">Login</a>
-    }
-  </div>
-</mat-toolbar>
+      <span>{{ appTitle }}</span>
+      <span class="grow"><!-- spacer --></span>
+
+      @if (userTokenDecoded(); as userTokenDecoded) {
+        <span>{{ userTokenDecoded.name }}</span>
+        <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Account user icon">
+          <mat-icon>person</mat-icon>
+        </button>
+      } @else {
+        <a mat-button type="button" [routerLink]="loginRoute()">Login</a>
+      }
+    </div>
+  </mat-toolbar>
+}
 
 <mat-sidenav-container [style.height]="sidnavHeight()" autosize>
   <!-- @if (userTokenDecoded()) { -->
-  <mat-sidenav #drawer [mode]="sidenavMode()" [opened]="sidenavOpened$()" class="w-72 max-w-72" role="navigation">
+  <mat-sidenav
+    #drawer
+    [mode]="sidenavMode()"
+    [opened]="sidenavOpened$() && !fullPage()"
+    class="w-72 max-w-72"
+    role="navigation"
+  >
     <mat-nav-list aria-label="Main navigation">
       @for (route of defaultRoutes; track route.viewValue) {
         <lib-shared-sidenav-router-item [routerItem]="route" />
@@ -35,7 +44,7 @@
 
   <mat-sidenav-content>
     <!-- a flex column at least the content height: pages grow past it, or fill it (the spell table) -->
-    <div class="flex min-h-full flex-col p-4">
+    <div class="flex min-h-full flex-col" [class.p-4]="!fullPage()" [class.h-full]="fullPage()">
       <router-outlet></router-outlet>
     </div>
   </mat-sidenav-content>
@@ -46,7 +55,11 @@
     <mat-icon>settings</mat-icon>
     User Settings
   </a>
-  <lib-shared-theme-picker [isMenuItem]="true"></lib-shared-theme-picker>
+  <lib-shared-theme-picker #themePicker [isMenuItem]="true" />
+  <button mat-menu-item type="button" [matMenuTriggerFor]="themePicker.menu">
+    <mat-icon>format_color_fill</mat-icon>
+    <span>Change Theme</span>
+  </button>
   <button mat-menu-item type="button" class="component-error w-full" (click)="logout()">
     <mat-icon class="component-error">exit_to_app</mat-icon>
     Logout

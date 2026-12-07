@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-/** The items pages' outlet */
 @Component({
   selector: 'lib-dnd-items-shell',
   imports: [RouterOutlet],

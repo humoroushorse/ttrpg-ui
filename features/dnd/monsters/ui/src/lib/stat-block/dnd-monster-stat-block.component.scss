@@ -1,0 +1,19 @@
+.dnd-monster-stat-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-monster-stat-block-line {
+  display: block;
+}
+
+.dnd-monster-stat-block-abilities {
+  width: 100%;
+  text-align: center;
+}
+
+.dnd-monster-stat-block-entry {
+  display: flex;
+  flex-direction: column;
+}

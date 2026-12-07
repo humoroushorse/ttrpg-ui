@@ -25,26 +25,26 @@ RUN npx nx run dnd:build:${BUILD_CONFIGURATION} --base-href=${BUILD_BASE_HREF}
 ################################################################################
 FROM nginxinc/nginx-unprivileged:alpine
 
-# User is already set to 'nginx' (UID 101) by the base image
-USER 101
-
 ENV NGINX_PORT=8080
 
 WORKDIR /usr/share/nginx/html
-# remove default nginx static assets
+# The base image's static files belong to root: remove them as root, then run as nginx (UID 101). The
+# app's files are copied in owned by 101, because the entrypoint writes assets/app.config.json at startup.
+USER root
 RUN rm -rf ./*
+USER 101
 # TODO: use the following to say where the build lives?
 # TODO: if so, update ~/deploy/nginx/templates/default.conf.template and ~/deploy/docker-entrypoint.sh
 #   COPY --from=build /app/dist/apps/dnd/browser ./dnd/browser
-COPY --from=build /app/dist/apps/dnd/browser .
+COPY --from=build --chown=101:101 /app/dist/apps/dnd/browser .
 
 WORKDIR /etc/nginx
 COPY --from=build /app/apps/dnd/deploy/nginx/nginx.conf .
 COPY --from=build /app/apps/dnd/deploy/nginx/templates ./templates
 
 WORKDIR /
-COPY --from=build /app/apps/dnd/deploy/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+# executable as it's copied: as UID 101 a later chmod of a root-owned file isn't permitted
+COPY --from=build --chmod=755 /app/apps/dnd/deploy/docker-entrypoint.sh /docker-entrypoint.sh
 
 EXPOSE ${NGINX_PORT}
 ENTRYPOINT [ "/docker-entrypoint.sh" ]

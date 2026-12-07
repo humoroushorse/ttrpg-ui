@@ -6,7 +6,6 @@ import { DndSpeciesModels } from '@ttrpg-ui/features/dnd/species/models';
 
 type Species = DndSpeciesModels.Species.SpeciesSchema;
 
-/** The API's list response */
 interface SpeciesQueryResponse {
   entities?: Species[];
   total_entities_count?: number;
@@ -28,7 +27,6 @@ const LIST_FIELDS: (keyof Species)[] = [
   'speed',
 ];
 
-/** The species API: /species under the configured base path */
 @Injectable({ providedIn: 'root' })
 export class DndSpeciesApiService {
   private readonly config = inject(DndSpeciesModels.Service.DND_SPECIES_API_SERVICE_CONFIG_TOKEN);

@@ -42,7 +42,7 @@
   </mat-card>
 }
 
-<mat-card class="min-h-0 flex-1">
+<mat-card class="min-h-0 flex-1 overflow-hidden">
   <lib-shared-angular-material-table
     class="min-h-0 flex-1"
     [fillHeight]="true"
@@ -57,7 +57,7 @@
     (sortModelChange)="store.setSort($event)"
     (columnDefsChange)="onColumnDefsChange($event)"
     (resetColumnDefsClicked)="onResetColumnDefsClicked()"
-    (rowDoubleClicked)="onRowDoubleClicked($event)"
+    [rowLink]="rowLink"
   />
   <lib-shared-paginator [store]="store" />
 </mat-card>

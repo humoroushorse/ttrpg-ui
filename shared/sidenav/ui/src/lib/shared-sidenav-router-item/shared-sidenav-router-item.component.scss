@@ -1,11 +1,18 @@
+// the page you're on: stays marked when focus leaves the sidenav (hover and focus add Material's own layer)
 .component-link-active {
-  background-color: var(--primary-color) !important;
-  color: var(--primary-color) !important;
+  --mat-list-list-item-label-text-color: var(--g-color-on-primary-container);
+  --mat-list-list-item-hover-label-text-color: var(--g-color-on-primary-container);
+  --mat-list-list-item-focus-label-text-color: var(--g-color-on-primary-container);
+  --mat-list-list-item-leading-icon-color: var(--g-color-on-primary-container);
+
+  background-color: var(--g-color-primary-container) !important;
+  color: var(--g-color-on-primary-container) !important;
 }
 
+// a group's header when the page you're on is in it
 .component-link-active-color {
-  color: var(--primary-color) !important;
-  fill: var(--primary-color) !important; // target the svg
+  color: var(--g-color-primary) !important;
+  fill: var(--g-color-primary) !important; // target the svg
 }
 
 a,

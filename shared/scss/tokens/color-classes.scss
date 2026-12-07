@@ -28,3 +28,11 @@
 
   background-image: linear-gradient(to right, var(--g-color-primary), var(--g-color-tertiary));
 }
+// A button that loses something (Delete, Remove), in the theme's error color:
+//   <button mat-flat-button class="g-button-danger">Delete</button>
+.g-button-danger,
+.mdc-button.g-button-danger {
+  --mat-button-filled-container-color: var(--g-color-error);
+  --mat-button-filled-label-text-color: var(--g-color-on-error);
+  --mat-button-filled-state-layer-color: var(--g-color-on-error);
+}

@@ -1,6 +1,11 @@
 import { Injectable, signal, Signal, inject } from '@angular/core';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 
+/** What the cell menu's copies put between values: tabs paste into a spreadsheet's cells, commas are CSV */
+export type CopySeparator = 'tab' | 'comma';
+
+const COPY_SEPARATOR_KEY = 'SharedTableService.copySeparator';
+
 @Injectable({
   providedIn: 'root',
 })
@@ -14,6 +19,15 @@ export class SharedTableService {
   public showFirstLastButtons = signal<boolean>(true);
 
   private filterDebounceTime = signal<number>(300);
+
+  public readonly copySeparator = signal<CopySeparator>(
+    this.sharedLocalStorageService.get<CopySeparator>(COPY_SEPARATOR_KEY) === 'comma' ? 'comma' : 'tab',
+  );
+
+  public setCopySeparator(separator: CopySeparator) {
+    this.copySeparator.set(separator);
+    this.sharedLocalStorageService.set<CopySeparator>(COPY_SEPARATOR_KEY, separator);
+  }
 
   getPageSizeOptions(): Signal<number[]> {
     return this.pageSizeOptions.asReadonly();

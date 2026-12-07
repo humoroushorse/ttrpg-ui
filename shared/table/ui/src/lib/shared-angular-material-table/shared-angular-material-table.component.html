@@ -45,15 +45,20 @@
   </button>
 </section>
 
+<!-- while a cell has keyboard focus: the grid's keys aren't obvious (screen readers say "grid" already) -->
+<p class="shared-table-hint g-text-label-sm m-0" aria-hidden="true" [class.shared-table-hint-shown]="keyboardInTable()">
+  Arrow keys move · Enter opens · Shift+F10 copy menu · Tab leaves the table
+</p>
 <div class="table-container" cdkScrollable>
   <!-- ik-todo: use recycleRows? -> can't use if animated (e.g. expansion rows) -->
   <table
     mat-table
+    libSharedTableGrid
+    (keyboardFocus)="keyboardInTable.set($event)"
     matSort
     [matSortActive]="sortModel()?.colId ?? ''"
     [matSortDirection]="sortModel()?.sort ?? ''"
     [dataSource]="dataSource"
-    class="mat-elevation-z8"
     cdkDropList
     cdkDropListOrientation="horizontal"
     (cdkDropListDropped)="drop($event)"
@@ -83,26 +88,26 @@
               <button
                 mat-icon-button
                 class="ml-1"
-                matTooltip="Clear filter"
+                [matTooltip]="'Clear the ' + column.headerName + ' filter'"
                 (click)="clearFilter(column); $event.stopPropagation()"
-                aria-label="Clear filter"
-                tabindex="-1"
+                [attr.aria-label]="'Clear the ' + column.headerName + ' filter'"
                 attr.data-qa="{{ dataQa() }}-{{ column.field }}FilterBtnClear"
               >
                 <mat-icon color="primary">filter_alt</mat-icon>
               </button>
             }
             @if (!column.appHideColumnSettingsMenu) {
+              <!-- faded out, not hidden, so it shows while its header has focus; Enter on the header opens it -->
               <button
                 mat-icon-button
-                class="duration-250 invisible ease-in-out group-hover:visible"
+                data-grid-primary
+                class="opacity-0 transition-opacity duration-250 ease-in-out group-focus-within:opacity-100 group-hover:opacity-100"
                 type="button"
                 [matMenuTriggerFor]="columnSettingsMenu"
                 [matMenuTriggerData]="{ 'columnDef': column }"
-                [matMenuTriggerRestoreFocus]="false"
                 (click)="$event.stopImmediatePropagation()"
-                aria-label="Column options"
-                matTooltip="See column options"
+                [attr.aria-label]="'Options for ' + column.headerName"
+                [matTooltip]="'Options for ' + column.headerName"
                 attr.data-qa="{{ dataQa() }}-{{ column.field }}ColumnSettingsBtnOpen"
               >
                 <mat-icon>more_vert</mat-icon>
@@ -110,8 +115,12 @@
             }
           </div>
         </th>
-        <td mat-cell *matCellDef="let rowData">
-          @if (column.cellDataType === 'component') {
+        <td mat-cell role="gridcell" *matCellDef="let rowData" (contextmenu)="onCellMenu($event, rowData, column)">
+          @if (rowLink() && column.field === rowLinkField()) {
+            <a class="shared-table-link" data-grid-primary [routerLink]="rowLink()!(rowData)">
+              {{ getDisplayValue(column, rowData) }}
+            </a>
+          } @else if (column.cellDataType === 'component') {
             <ng-container libSharedTableDynamicHost #dynamicHost="libSharedTableDynamicHost"></ng-container>
             @if (dynamicHost) {
               <!-- Use the service to dynamically load the component -->
@@ -163,11 +172,29 @@
     <tr
       mat-row
       *matRowDef="let row; columns: displayedColumns()"
-      (click)="rowClicked.emit(row)"
+      [class.shared-table-row-link]="rowLink()"
+      (click)="onRowClick($event, row)"
       (dblclick)="rowDoubleClicked.emit(row)"
     ></tr>
   </table>
 </div>
+@let openMenu = cellMenu();
+<div
+  class="shared-table-menu-anchor"
+  aria-hidden="true"
+  [style.left.px]="openMenu?.x ?? 0"
+  [style.top.px]="openMenu?.y ?? 0"
+  [matMenuTriggerFor]="cellMenuList"
+  #cellMenuTrigger="matMenuTrigger"
+></div>
+<mat-menu #cellMenuList="matMenu" aria-label="Copy" (closed)="onCellMenuClosed()">
+  @for (kind of copyKinds; track kind) {
+    <button mat-menu-item type="button" (click)="copy(kind)" attr.data-qa="{{ dataQa() }}CellMenuBtn-{{ kind }}">
+      <mat-icon>content_copy</mat-icon>
+      <span>{{ copyLabels[kind] }}</span>
+    </button>
+  }
+</mat-menu>
 @if (loading()) {
   <mat-progress-bar mode="query"></mat-progress-bar>
 }
@@ -184,15 +211,45 @@
   ></mat-paginator>
 }
 
-<mat-menu #tableSettingsMenu="matMenu">
+<mat-menu #tableSettingsMenu="matMenu" aria-label="Table settings">
+  <!-- their submenus; the items that open them are here, so the arrow keys reach them -->
   <lib-shared-table-tools-column-settings
+    #tableColumns
     [columnDefs]="tableColumnDefs()"
     (columnDefsChange)="updateTableColumnDefs($event)"
   ></lib-shared-table-tools-column-settings>
   <lib-shared-table-tools-download
+    #tableDownload
     [dataSource]="dataSource"
     [displayedColumns]="displayedColumns()"
   ></lib-shared-table-tools-download>
+  <button mat-menu-item type="button" [matMenuTriggerFor]="tableColumns.menu">
+    <mat-icon>view_column</mat-icon> Column Settings
+  </button>
+  <button mat-menu-item type="button" [matMenuTriggerFor]="tableDownload.menu">
+    <mat-icon>save</mat-icon> Save Data
+  </button>
+  <mat-divider></mat-divider>
+  <!-- the heading is the group's name; menus may hold groups of items, not loose text -->
+  <div role="group" [attr.aria-labelledby]="copySeparatorLabelId">
+    <p class="g-text-label-sm shared-table-menu-label m-0" aria-hidden="true" [id]="copySeparatorLabelId">
+      Copies separate values with
+    </p>
+    @for (separator of copySeparators; track separator) {
+      <button
+        mat-menu-item
+        type="button"
+        role="menuitemradio"
+        [attr.aria-checked]="copySeparator() === separator"
+        (click)="setCopySeparator(separator)"
+        attr.data-qa="{{ dataQa() }}TableMenuBtnCopySeparator-{{ separator }}"
+      >
+        <mat-icon>{{ copySeparator() === separator ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+        <span>{{ copySeparatorLabels[separator] }}</span>
+      </button>
+    }
+  </div>
+  <mat-divider></mat-divider>
   <button
     mat-menu-item
     type="button"
@@ -214,114 +271,117 @@
   </button>
 </mat-menu>
 
-<mat-menu #columnSettingsMenu="matMenu">
+<mat-menu #columnSettingsMenu="matMenu" aria-label="Column options">
   <ng-template matMenuContent let-columnDef="columnDef">
-    @if (columnFilterName(columnDef)) {
-      <!-- keys and clicks stay in the filter (the menu would close or jump to an item); Escape still closes -->
-      <div
-        (click)="$event.stopPropagation()"
-        (keydown)="$event.key === 'Escape' || $event.stopPropagation()"
-        tabindex="-1"
-      >
-        <lib-shared-table-column-filter
-          [columnDef]="columnDef"
-          [model]="filterModel()[columnId(columnDef)]"
-          [fallbackValues]="serverSidePagination() ? [] : getUniqueColumnValues(columnDef)"
-          (changed)="onFilterChanged(columnDef, $event)"
-        />
-      </div>
-      <mat-divider></mat-divider>
-    }
-    @if (columnDef.sortable) {
-      @if (sort.active !== columnDef.field || (sort.active === columnDef.field && sort.direction !== 'desc')) {
+    <!-- Tab moves between the filter's fields and the items below; the arrow keys between the items -->
+    <div libSharedTableMenuSections role="none">
+      @if (columnFilterName(columnDef)) {
+        <!-- clicks stay in the filter (the menu would close); its keys are the sections directive's -->
+        <div data-menu-fields role="none" (click)="$event.stopPropagation()">
+          <lib-shared-table-column-filter
+            [columnDef]="columnDef"
+            [model]="filterModel()[columnId(columnDef)]"
+            [fallbackValues]="serverSidePagination() ? [] : getUniqueColumnValues(columnDef)"
+            (changed)="onFilterChanged(columnDef, $event)"
+          />
+        </div>
+        <mat-divider></mat-divider>
+      }
+      @if (columnDef.sortable) {
+        @if (sort.active !== columnDef.field || (sort.active === columnDef.field && sort.direction !== 'desc')) {
+          <button
+            type="button"
+            mat-menu-item
+            (click)="sortColumn(columnDef, 'desc')"
+            aria-label="Sort column desc"
+            attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnSortDesc"
+          >
+            <mat-icon>arrow_downward</mat-icon>
+            <span>Sort by DESC</span>
+          </button>
+        }
+        @if (sort.active !== columnDef.field || (sort.active === columnDef.field && sort.direction !== 'asc')) {
+          <button
+            type="button"
+            mat-menu-item
+            (click)="sortColumn(columnDef, 'asc')"
+            aria-label="Sort column ASC"
+            attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnSortAsc"
+          >
+            <mat-icon>arrow_upward</mat-icon>
+            <span>Sort by ASC</span>
+          </button>
+        }
+        @if (sort.active === columnDef.field) {
+          <button
+            type="button"
+            mat-menu-item
+            (click)="sortColumn(columnDef, '')"
+            aria-label="Unsort column"
+            attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnUnsort"
+          >
+            <mat-icon><!-- empty for consistent padding --></mat-icon>
+            <span>Unsort</span>
+          </button>
+        }
+
+        <mat-divider></mat-divider>
+      }
+      @if (columnDef.pinned !== 'left') {
         <button
           type="button"
           mat-menu-item
-          (click)="sortColumn(columnDef, 'desc')"
-          aria-label="Sort column desc"
-          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnSortDesc"
+          (click)="pinColumn(columnDef, 'left')"
+          aria-label="Pin column left"
+          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnPinLeft"
         >
-          <mat-icon>arrow_downward</mat-icon>
-          <span>Sort by DESC</span>
+          <mat-icon>push_pin</mat-icon>
+          <span>Pin to Left</span>
         </button>
       }
-      @if (sort.active !== columnDef.field || (sort.active === columnDef.field && sort.direction !== 'asc')) {
+      @if (columnDef.pinned !== 'right') {
         <button
           type="button"
           mat-menu-item
-          (click)="sortColumn(columnDef, 'asc')"
-          aria-label="Sort column ASC"
-          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnSortAsc"
+          (click)="pinColumn(columnDef, 'right')"
+          aria-label="Pin column right"
+          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnPinRight"
         >
-          <mat-icon>arrow_upward</mat-icon>
-          <span>Sort by ASC</span>
+          <mat-icon>push_pin</mat-icon>
+          <span>Pin to Right</span>
         </button>
       }
-      @if (sort.active === columnDef.field) {
+      @if (columnDef.pinned !== undefined) {
         <button
           type="button"
           mat-menu-item
-          (click)="sortColumn(columnDef, '')"
-          aria-label="Unsort column"
-          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnUnsort"
+          (click)="pinColumn(columnDef, undefined)"
+          aria-label="Unpin column"
+          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnUnpin"
         >
           <mat-icon><!-- empty for consistent padding --></mat-icon>
-          <span>Unsort</span>
+          <span>Unpin</span>
         </button>
       }
-
       <mat-divider></mat-divider>
-    }
-    @if (columnDef.pinned !== 'left') {
       <button
-        type="button"
         mat-menu-item
-        (click)="pinColumn(columnDef, 'left')"
-        aria-label="Pin column left"
-        attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnPinLeft"
-      >
-        <mat-icon>push_pin</mat-icon>
-        <span>Pin to Left</span>
-      </button>
-    }
-    @if (columnDef.pinned !== 'right') {
-      <button
         type="button"
-        mat-menu-item
-        (click)="pinColumn(columnDef, 'right')"
-        aria-label="Pin column right"
-        attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnPinRight"
+        (click)="hideColumn(columnDef)"
+        aria-label="Hide column"
+        attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}ColumnSettingsBtnHide"
       >
-        <mat-icon>push_pin</mat-icon>
-        <span>Pin to Right</span>
+        <mat-icon>visibility_off</mat-icon>
+        Hide Column
       </button>
-    }
-    @if (columnDef.pinned !== undefined) {
-      <button
-        type="button"
-        mat-menu-item
-        (click)="pinColumn(columnDef, undefined)"
-        aria-label="Unpin column"
-        attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnUnpin"
-      >
-        <mat-icon><!-- empty for consistent padding --></mat-icon>
-        <span>Unpin</span>
+      <lib-shared-table-tools-column-settings
+        #columnColumns
+        [columnDefs]="tableColumnDefs()"
+        (columnDefsChange)="updateTableColumnDefs($event)"
+      ></lib-shared-table-tools-column-settings>
+      <button mat-menu-item type="button" [matMenuTriggerFor]="columnColumns.menu">
+        <mat-icon>view_column</mat-icon> Column Settings
       </button>
-    }
-    <mat-divider></mat-divider>
-    <button
-      mat-menu-item
-      type="button"
-      (click)="hideColumn(columnDef)"
-      aria-label="Hide column"
-      attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}ColumnSettingsBtnHide"
-    >
-      <mat-icon>visibility_off</mat-icon>
-      Hide Column
-    </button>
-    <lib-shared-table-tools-column-settings
-      [columnDefs]="tableColumnDefs()"
-      (columnDefsChange)="updateTableColumnDefs($event)"
-    ></lib-shared-table-tools-column-settings>
+    </div>
   </ng-template>
 </mat-menu>

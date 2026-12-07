@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { Observable } from 'rxjs';
+import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService, Entities } from '@ttrpg-ui/features/dnd/campaigns/data-access';
@@ -24,6 +25,8 @@ type Member = DndCampaignModels.Campaigns.CampaignMember;
 export class DndCampaignMembersComponent {
   private readonly api = inject(DndCampaignApiService);
 
+  private readonly confirm = inject(SharedConfirmService);
+
   readonly campaign = input.required<Campaign>();
 
   readonly members = input.required<Member[]>();
@@ -36,17 +39,26 @@ export class DndCampaignMembersComponent {
 
   protected readonly error = signal<string | null>(null);
 
-  onRole(m: Member, role: DndCampaignModels.Campaigns.CampaignRole): void {
-    this.run(this.api.setMemberRole(this.campaign().id, m.user_id, role));
+  onRole(member: Member, role: DndCampaignModels.Campaigns.CampaignRole): void {
+    this.run(this.api.setMemberRole(this.campaign().id, member.user_id, role));
   }
 
-  onRemove(m: Member): void {
-    const leaving = m.me;
-    const text = leaving
-      ? `Leave ${this.campaign().name}? Your characters leave it with you and go back to their own rules.`
-      : `Remove ${m.username ?? 'this member'}? Their characters leave the campaign with them.`;
-    if (!confirm(text)) return;
-    this.run(this.api.removeMember(this.campaign().id, m.user_id), leaving);
+  onRemove(member: Member): void {
+    const leaving = member.me;
+    const question = leaving
+      ? {
+          title: `Leave ${this.campaign().name}?`,
+          message: 'Your characters leave it with you and go back to their own rules.',
+          confirm: 'Leave',
+        }
+      : {
+          title: `Remove ${member.username ?? 'this member'}?`,
+          message: 'Their characters leave the campaign with them.',
+          confirm: 'Remove',
+        };
+    this.confirm
+      .ask({ ...question, danger: true })
+      .subscribe((yes) => yes && this.run(this.api.removeMember(this.campaign().id, member.user_id), leaving));
   }
 
   private run(write: Observable<Entities<Member>>, leaving = false): void {

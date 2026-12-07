@@ -6,7 +6,6 @@ import { DndSubclassModels } from '@ttrpg-ui/features/dnd/subclasses/models';
 
 type Subclass = DndSubclassModels.Subclasses.SubclassSchema;
 
-/** The API's list response */
 interface SubclassQueryResponse {
   entities?: Subclass[];
   total_entities_count?: number;
@@ -29,7 +28,6 @@ const LIST_FIELDS: (keyof Subclass)[] = [
   'caster_progression',
 ];
 
-/** The subclasses API: /subclasses under the configured base path */
 @Injectable({ providedIn: 'root' })
 export class DndSubclassApiService {
   private readonly config = inject(DndSubclassModels.Service.DND_SUBCLASS_API_SERVICE_CONFIG_TOKEN);

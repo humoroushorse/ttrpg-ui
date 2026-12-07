@@ -1,22 +1,30 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { DateAdapter, ErrorStateMatcher, MAT_DATE_FORMATS, MAT_NATIVE_DATE_FORMATS } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { TableModels } from '@ttrpg-ui/shared/table/models';
 import { debounceTime, exhaustMap, filter, scan, startWith, Subject, tap } from 'rxjs';
 import { FilterChange, operatorLabel, resolveFilterParams, takesNoValue, validateFilterValue } from './column-filter';
 import { FilterDateAdapter, toDayString, toLocalDate } from './filter-date';
+import { SharedTableFilterListboxDirective } from './filter-listbox.directive';
 import { SharedTableYearInputComponent } from './shared-table-year-input.component';
 
 type Filter = SharedModels.Store.Filter;
@@ -60,15 +68,14 @@ const seeded = <T>(initial: () => T) =>
     NgTemplateOutlet,
     MatButtonModule,
     MatButtonToggleModule,
-    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
-    MatRadioModule,
     MatSelectModule,
     MatDatepickerModule,
     SharedTableYearInputComponent,
+    SharedTableFilterListboxDirective,
   ],
   // its own date setup, so the pickers work in any app and typed dates stay local
   providers: [
@@ -76,6 +83,7 @@ const seeded = <T>(initial: () => T) =>
     { provide: MAT_DATE_FORMATS, useValue: MAT_NATIVE_DATE_FORMATS },
   ],
   templateUrl: './shared-table-column-filter.component.html',
+  styleUrl: './shared-table-column-filter.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SharedTableColumnFilterComponent {

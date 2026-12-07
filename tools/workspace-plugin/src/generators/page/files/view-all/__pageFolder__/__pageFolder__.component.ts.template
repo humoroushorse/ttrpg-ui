@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router<% if (hasCreate) { %>, RouterLink<% } %> } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
+<% if (hasCreate) { %>import { RouterLink } from '@angular/router';
+<% } %>import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
@@ -73,13 +73,14 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
   host: { class: 'flex min-h-120 flex-1 flex-col gap-2' },
 })
 export class <%= pageClass %> {
-  private readonly router = inject(Router);
-
   private readonly localStorage = inject(SharedLocalStorageService);
 
   protected readonly store = inject(<%= storeName %>);
 
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
+
+  /** a row opens its page (the name cell is the link) */
+  protected readonly rowLink = <%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>;
 
   constructor() {
     pageMeta(() => ({ title: ['<%- ListTitle %>'], description: 'A list of <%- listWords %>.' }));
@@ -92,9 +93,5 @@ export class <%= pageClass %> {
   onResetColumnDefsClicked(): void {
     this.columnDefs = [...DEFAULT_COLUMN_DEFS];
     this.localStorage.remove(LAYOUT_KEY);
-  }
-
-  onRowDoubleClicked(<%= singularProp %>: <%= Singular %>): void {
-    this.router.navigate(<%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>(<%= singularProp %>));
   }
 }

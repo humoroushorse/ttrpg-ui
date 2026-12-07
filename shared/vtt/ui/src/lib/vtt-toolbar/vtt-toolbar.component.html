@@ -1,0 +1,66 @@
+<div class="vtt-toolbar" role="toolbar" aria-label="Table tools" aria-orientation="vertical">
+  @for (t of tools(); track t.id) {
+    <button
+      mat-icon-button
+      type="button"
+      [class.g-color-primary]="tool() === t.id"
+      [attr.aria-pressed]="tool() === t.id"
+      [attr.aria-label]="t.label"
+      [matTooltip]="t.label"
+      matTooltipPosition="right"
+      (click)="toolChange.emit(t.id)"
+    >
+      <mat-icon>{{ t.icon }}</mat-icon>
+    </button>
+  }
+  <div class="vtt-toolbar-divider" role="separator"></div>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="Zoom in"
+    matTooltip="Zoom in"
+    matTooltipPosition="right"
+    (click)="zoom.emit('in')"
+  >
+    <mat-icon>zoom_in</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="Zoom out"
+    matTooltip="Zoom out"
+    matTooltipPosition="right"
+    (click)="zoom.emit('out')"
+  >
+    <mat-icon>zoom_out</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="Fit the scene"
+    matTooltip="Fit the scene"
+    matTooltipPosition="right"
+    (click)="zoom.emit('fit')"
+  >
+    <mat-icon>fit_screen</mat-icon>
+  </button>
+  @if (panels().length) {
+    <div class="vtt-toolbar-divider" role="separator"></div>
+    <div class="vtt-toolbar-group" role="group" aria-label="Panels">
+      @for (p of panels(); track p.id) {
+        <button
+          mat-icon-button
+          type="button"
+          [class.g-color-primary]="p.shown"
+          [attr.aria-pressed]="p.shown"
+          [attr.aria-label]="p.label"
+          [matTooltip]="p.label"
+          matTooltipPosition="right"
+          (click)="panelShownChange.emit({ id: p.id, shown: !p.shown })"
+        >
+          <mat-icon>{{ p.icon }}</mat-icon>
+        </button>
+      }
+    </div>
+  }
+</div>

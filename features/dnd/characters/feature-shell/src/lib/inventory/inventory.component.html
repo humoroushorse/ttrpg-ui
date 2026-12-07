@@ -1,35 +1,32 @@
-@let c = character();
-@let edit = canEdit();
+@let current = character();
+@let editable = canEdit();
 <div class="flex flex-col gap-2">
   <div class="flex flex-row flex-wrap items-center gap-2">
     @if (editingCoins()) {
-      @for (coin of allCoins; track coin) {
-        <mat-form-field subscriptSizing="dynamic" class="inventory-quantity">
-          <mat-label>{{ coin | uppercase }}</mat-label>
-          <input
-            matInput
-            type="number"
-            min="0"
-            #amount
-            [value]="coinDraft()[coin]"
-            (input)="onCoin(coin, amount.valueAsNumber)"
-          />
-        </mat-form-field>
-      }
-      <button mat-flat-button type="button" [disabled]="saving() || !coinsValid()" (click)="onSaveCoins()">
-        Save coins
-      </button>
-      <button mat-button type="button" (click)="editingCoins.set(false)">Cancel</button>
+      <form class="flex flex-row flex-wrap items-baseline gap-2" aria-label="Coins" [formRoot]="coinForm">
+        @for (coin of allCoins; track coin) {
+          <mat-form-field class="inventory-quantity">
+            <mat-label>{{ coin | uppercase }}</mat-label>
+            <input matInput type="number" [formField]="coinForm[coin]" />
+            <mat-error>Whole, 0 or more</mat-error>
+          </mat-form-field>
+        }
+        <button mat-flat-button type="submit" [disabled]="saving()" [showProgress]="saving()">
+          Save coins
+          <mat-spinner progressIndicator diameter="18" aria-label="Saving" />
+        </button>
+        <button mat-button type="button" (click)="editingCoins.set(false)">Cancel</button>
+      </form>
     } @else {
       <p class="g-text-body m-0 grow">
         Coins:
-        @for (x of coins(); track x.coin) {
-          {{ x.amount }} {{ x.coin | uppercase }}{{ $last ? '' : ', ' }}
+        @for (entry of coins(); track entry.coin) {
+          {{ entry.amount }} {{ entry.coin | uppercase }}{{ $last ? '' : ', ' }}
         } @empty {
           none
         }
       </p>
-      @if (edit) {
+      @if (editable) {
         <button mat-stroked-button type="button" [disabled]="saving()" (click)="onEditCoins()">
           <mat-icon>edit</mat-icon> Edit coins
         </button>
@@ -37,7 +34,7 @@
     }
   </div>
 
-  @if (c.items.length) {
+  @if (current.items.length) {
     <table class="g-table">
       <thead>
         <tr>
@@ -48,7 +45,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (item of c.items; track item.id) {
+        @for (item of current.items; track item.id; let index = $index) {
           <tr>
             <td class="g-text-body">
               {{ name(item) }}
@@ -60,18 +57,16 @@
               }
             </td>
             <td>
-              @if (edit) {
+              @if (editable) {
                 <mat-form-field subscriptSizing="dynamic" class="inventory-quantity">
                   <mat-label>Quantity</mat-label>
                   <input
                     matInput
                     type="number"
-                    min="0"
-                    #qty
-                    [value]="item.quantity"
-                    [disabled]="saving()"
-                    (change)="onQuantity(item, qty.valueAsNumber)"
+                    [formField]="quantityForm[index].quantity"
+                    (change)="onQuantity(item, index)"
                   />
+                  <mat-error>Whole, 0 or more</mat-error>
                 </mat-form-field>
               } @else {
                 <span class="g-text-body">{{ item.quantity }}</span>
@@ -80,13 +75,13 @@
             <td>
               <mat-checkbox
                 [checked]="item.equipped"
-                [disabled]="saving() || !edit"
+                [disabled]="saving() || !editable"
                 [attr.aria-label]="'Equip ' + name(item)"
                 (change)="onEquipped(item, $event.checked)"
               />
             </td>
             <td>
-              @if (edit) {
+              @if (editable) {
                 <button
                   mat-icon-button
                   type="button"
@@ -107,13 +102,13 @@
   } @else {
     <p class="g-text-body-sm m-0">
       No items yet.
-      @if (edit) {
+      @if (editable) {
         Starting equipment is a level 1 pick in the builder.
       }
     </p>
   }
 
-  @if (edit) {
+  @if (editable) {
     <div class="flex flex-row flex-wrap items-center gap-2">
       <mat-form-field subscriptSizing="dynamic" class="grow">
         <mat-label>Add an item</mat-label>
@@ -126,11 +121,11 @@
           (input)="search.set(term.value)"
         />
         <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onAddCatalog($event.option.value)">
-          @for (m of matches.value() ?? []; track m.id) {
-            <mat-option [value]="m">
-              {{ optionLabel(m) }}
-              @if (m.subcategory || m.category) {
-                <span class="g-text-caption"> {{ m.subcategory || m.category }}</span>
+          @for (item of matches.value() ?? []; track item.id) {
+            <mat-option [value]="item">
+              {{ optionLabel(item) }}
+              @if (item.subcategory || item.category) {
+                <span class="g-text-caption"> {{ item.subcategory || item.category }}</span>
               }
             </mat-option>
           }
@@ -140,11 +135,11 @@
         Add as a custom item
       </button>
     </div>
-  } @else if (c.viewer?.can_give) {
+  } @else if (current.viewer?.can_give) {
     <p class="g-text-caption m-0">Give items and coins from the campaign's page.</p>
   }
 
-  @if (error(); as e) {
-    <p class="g-text-body-sm g-color-error m-0">{{ e }}</p>
+  @if (error(); as errorMessage) {
+    <p class="g-text-body-sm g-color-error m-0">{{ errorMessage }}</p>
   }
 </div>

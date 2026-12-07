@@ -62,7 +62,6 @@ export interface ClassSchema {
   updated_by: string | null;
 }
 
-/** The list store's entity id */
 export const selectClassId: SelectEntityId<ClassSchema> = (dndClass) => dndClass.id;
 
 export const selectClassIdKey: EntityId = 'id' as keyof ClassSchema;

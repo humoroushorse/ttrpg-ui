@@ -55,6 +55,8 @@ export class PageDndCampaignsViewAllComponent {
 
   protected readonly store = inject(DndCampaignsStore);
 
+  /** a row opens its page (the name cell is the link) */
+  protected readonly rowLink = DndCampaignModels.Campaigns.campaignRoute;
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
 
   /** Invites sent to the caller by username */
@@ -102,9 +104,5 @@ export class PageDndCampaignsViewAllComponent {
   onResetColumnDefsClicked(): void {
     this.columnDefs = [...DEFAULT_COLUMN_DEFS];
     this.localStorage.remove(LAYOUT_KEY);
-  }
-
-  onRowDoubleClicked(campaign: Campaign): void {
-    this.router.navigate(DndCampaignModels.Campaigns.campaignRoute(campaign));
   }
 }

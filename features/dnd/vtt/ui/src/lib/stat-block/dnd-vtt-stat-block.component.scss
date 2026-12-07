@@ -1,0 +1,26 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-stat-block {
+  display: flex;
+  overflow: auto;
+  max-height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.dnd-vtt-stat-block-header {
+  // stays put while the rest scrolls under it; the negative margins reach the container's padding
+  position: sticky;
+  z-index: 1;
+  top: calc(-1 * var(--g-spacing-sm));
+  display: flex;
+  align-items: center;
+  padding: var(--g-spacing-sm) var(--g-spacing-md) var(--g-spacing-xs);
+  margin: calc(-1 * var(--g-spacing-sm)) calc(-1 * var(--g-spacing-md)) 0;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+}

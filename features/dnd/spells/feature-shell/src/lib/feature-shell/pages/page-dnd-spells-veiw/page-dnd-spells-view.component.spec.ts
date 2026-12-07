@@ -18,7 +18,7 @@ describe('PageDndSpellsViewComponent', () => {
     component = fixture.componentInstance;
     const idle = () => resourceFromSnapshots(() => ({ status: 'idle' as const, value: undefined }));
     fixture.componentRef.setInput('spell', idle());
-    fixture.componentRef.setInput('versions', idle());
+    fixture.componentRef.setInput('printings', idle());
     fixture.detectChanges();
   });
 

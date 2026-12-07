@@ -1,18 +1,18 @@
-@if (build.character(); as c) {
+@if (build.character(); as character) {
   <div class="flex flex-col gap-3">
-    @if (!c.levels.length) {
+    @if (!character.levels.length) {
       <p class="g-text-body m-0">Pick a class first: that plans level 1.</p>
     } @else {
       <div class="flex flex-row flex-wrap items-center gap-3">
         <mat-form-field subscriptSizing="dynamic" class="levels-current">
           <mat-label>Current level</mat-label>
           <mat-select
-            [value]="c.current_level"
+            [value]="character.current_level"
             [disabled]="build.saving()"
             (selectionChange)="onCurrentLevel($event.value)"
           >
-            @for (n of currentLevelOptions(); track n) {
-              <mat-option [value]="n">{{ n }}</mat-option>
+            @for (level of currentLevelOptions(); track level) {
+              <mat-option [value]="level">{{ level }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -22,9 +22,9 @@
         </p>
       </div>
 
-      @if (c.current_level > build.topLevel()) {
+      @if (character.current_level > build.topLevel()) {
         <p class="g-text-body-sm g-color-warning m-0">
-          The current level is {{ c.current_level }} but only {{ build.topLevel() }} are planned.
+          The current level is {{ character.current_level }} but only {{ build.topLevel() }} are planned.
         </p>
       }
 
@@ -38,86 +38,79 @@
           </tr>
         </thead>
         <tbody>
-          @for (l of c.levels; track l.id) {
+          @for (level of character.levels; track level.id) {
             <tr>
               <td class="g-text-body">
-                {{ l.level }}
-                @if (l.level > c.current_level) {
+                {{ level.level }}
+                @if (level.level > character.current_level) {
                   <span class="g-text-caption">planned</span>
                 }
               </td>
               <td>
-                @if (l.level === 1) {
+                @if (level.level === 1) {
                   <span class="g-text-body">{{ hpValue(1) ?? '?' }}</span>
                   <span class="g-text-caption"> (d{{ die() }} maximum)</span>
                 } @else {
                   <div class="flex flex-row flex-wrap items-center gap-2">
                     <mat-form-field subscriptSizing="dynamic" class="levels-method">
-                      <mat-label>Level {{ l.level }} HP</mat-label>
+                      <mat-label>Level {{ level.level }} HP</mat-label>
                       <mat-select
-                        [value]="method(l)"
+                        [value]="method(level)"
                         [disabled]="build.saving()"
-                        (selectionChange)="onMethod(l, $event.value)"
+                        (selectionChange)="onMethod(level, $event.value)"
                       >
-                        @for (m of methodsFor(l); track m) {
-                          <mat-option [value]="m">{{ m | titlecase }}</mat-option>
+                        @for (methodOption of methodsFor(level); track methodOption) {
+                          <mat-option [value]="methodOption">{{ methodOption | titlecase }}</mat-option>
                         }
                       </mat-select>
                     </mat-form-field>
-                    @switch (method(l)) {
+                    @switch (method(level)) {
                       @case ('manual') {
                         <mat-form-field subscriptSizing="dynamic" class="levels-value">
                           <mat-label>d{{ die() }}</mat-label>
-                          <input
-                            matInput
-                            type="number"
-                            #value
-                            min="1"
-                            [max]="die()"
-                            [value]="manualValue(l)"
-                            (input)="onManualValue(l, value.valueAsNumber)"
-                          />
+                          <input matInput type="number" [formField]="manualForm[level.level]" />
+                          <mat-error>Whole, 1 to {{ die() }}</mat-error>
                         </mat-form-field>
-                        @if (manualChanged(l)) {
+                        @if (manualChanged(level)) {
                           <button
                             mat-flat-button
                             type="button"
-                            [disabled]="build.saving() || !validManual(l)"
-                            (click)="onSaveManual(l)"
+                            [disabled]="build.saving()"
+                            (click)="onSaveManual(level)"
                           >
                             Save
                           </button>
-                          <button mat-button type="button" (click)="onCancelManual(l)">Cancel</button>
+                          <button mat-button type="button" (click)="onCancelManual(level)">Cancel</button>
                         }
                       }
                       @case ('rolled') {
-                        <span class="g-text-body">{{ hpValue(l.level) ?? '?' }}</span>
-                        <button mat-stroked-button type="button" [disabled]="build.saving()" (click)="onRoll(l)">
+                        <span class="g-text-body">{{ hpValue(level.level) ?? '?' }}</span>
+                        <button mat-stroked-button type="button" [disabled]="build.saving()" (click)="onRoll(level)">
                           Reroll
                         </button>
-                        <span class="g-text-caption">{{ rollsText(l) }}</span>
+                        <span class="g-text-caption">{{ rollsText(level) }}</span>
                       }
                       @default {
-                        <span class="g-text-body">{{ hpValue(l.level) ?? '?' }}</span>
+                        <span class="g-text-body">{{ hpValue(level.level) ?? '?' }}</span>
                       }
                     }
                   </div>
                 }
               </td>
               <td class="g-text-body-sm">
-                {{ gains(l.level) }}
-                @if (openAt(l.level); as open) {
+                {{ gains(level.level) }}
+                @if (openAt(level.level); as open) {
                   <span class="g-text-caption">· {{ open }} {{ open === 1 ? 'pick' : 'picks' }} open</span>
                 }
               </td>
               <td>
-                @if (l.level === build.topLevel() && l.level > 1) {
+                @if (level.level === build.topLevel() && level.level > 1) {
                   <button
                     mat-icon-button
                     type="button"
                     [disabled]="build.saving()"
-                    [attr.aria-label]="'Remove level ' + l.level"
-                    (click)="onRemoveTop(l)"
+                    [attr.aria-label]="'Remove level ' + level.level"
+                    (click)="onRemoveTop(level)"
                   >
                     <mat-icon>delete</mat-icon>
                   </button>
@@ -128,24 +121,24 @@
         </tbody>
       </table>
 
-      @if (build.sheet(); as s) {
+      @if (build.sheet(); as sheet) {
         <p class="g-text-body m-0">
-          Max HP <lib-dnd-sheet-stat [stat]="s.hit_points.max" label="Max HP" /> at level {{ s.level }}, with the Con
-          modifier and bonuses. Hit dice {{ s.hit_points.hit_dice }}.
+          Max HP <lib-dnd-sheet-stat [stat]="sheet.hit_points.max" label="Max HP" /> at level {{ sheet.level }}, with
+          the Con modifier and bonuses. Hit dice {{ sheet.hit_points.hit_dice }}.
         </p>
       }
 
-      @if (nextLevel(); as n) {
+      @if (nextLevel(); as next) {
         <div class="flex flex-row flex-wrap items-center gap-2">
           @if (planning()) {
-            <span class="g-text-body grow">Level {{ n }}: the preview shows what it adds.</span>
-            <button mat-flat-button type="button" [disabled]="build.saving()" (click)="onSavePlan(n)">
-              Save level {{ n }}
+            <span class="g-text-body grow">Level {{ next }}: the preview shows what it adds.</span>
+            <button mat-flat-button type="button" [disabled]="build.saving()" (click)="onSavePlan(next)">
+              Save level {{ next }}
             </button>
             <button mat-button type="button" (click)="build.clearPreview()">Cancel</button>
           } @else {
-            <button mat-stroked-button type="button" [disabled]="build.saving()" (click)="onPlan(n)">
-              <mat-icon>add</mat-icon> Plan level {{ n }}
+            <button mat-stroked-button type="button" [disabled]="build.saving()" (click)="onPlan(next)">
+              <mat-icon>add</mat-icon> Plan level {{ next }}
             </button>
           }
         </div>

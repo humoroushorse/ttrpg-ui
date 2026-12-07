@@ -1,0 +1,192 @@
+@use 'shared/scss/tokens/elevation';
+
+// the whole tab: the app drops its toolbar and sidenav on this route (data.fullPage)
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  flex: 1 1 auto;
+}
+
+.dnd-vtt-stage {
+  position: absolute;
+  inset: 0;
+}
+
+// overlays let the canvas take the pointer everywhere but on themselves
+.dnd-vtt-top {
+  position: absolute;
+  top: var(--g-spacing-sm);
+  right: var(--g-spacing-sm);
+  left: var(--g-spacing-sm);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--g-spacing-sm);
+  pointer-events: none;
+}
+
+.dnd-vtt-bar {
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  align-items: center;
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+  pointer-events: auto;
+  @include elevation.raised;
+}
+
+.dnd-vtt-scene-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dnd-vtt-spacer {
+  flex: 1 1 auto;
+}
+
+.dnd-vtt-tools {
+  position: absolute;
+  top: 5rem;
+  left: var(--g-spacing-sm);
+}
+
+// beside the toolbar, top to bottom
+.dnd-vtt-initiative {
+  position: absolute;
+  top: 5rem;
+  left: 4.5rem;
+  display: flex;
+  width: 18rem;
+  max-width: calc(100% - 5rem);
+  max-height: 45%;
+  flex-direction: column;
+
+  &.dnd-vtt-closed {
+    display: none;
+  }
+}
+
+// the clicked token's card, in the bottom-left corner
+.dnd-vtt-token {
+  position: absolute;
+  bottom: var(--g-spacing-sm);
+  left: var(--g-spacing-sm);
+  display: flex;
+  width: 22rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  max-height: 60%;
+  flex-direction: column;
+}
+
+// the selected token's statuses, beside its frame
+.dnd-vtt-status {
+  position: absolute;
+  bottom: var(--g-spacing-sm);
+  left: calc(var(--g-spacing-sm) * 2 + 22rem);
+  display: flex;
+  width: 22rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  max-height: 70%;
+  flex-direction: column;
+}
+
+.dnd-vtt-gm {
+  position: absolute;
+  top: 5rem;
+  right: var(--g-spacing-sm);
+  bottom: var(--g-spacing-sm);
+  display: flex;
+  width: 24rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  flex-direction: column;
+}
+
+// the token list, bottom right, over the map's corner
+.dnd-vtt-token-list {
+  position: absolute;
+  right: var(--g-spacing-sm);
+  bottom: var(--g-spacing-sm);
+  display: flex;
+  width: 20rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  max-height: 40%;
+  flex-direction: column;
+}
+
+// beside DM tools, where it opens from
+.dnd-vtt-stat-block {
+  position: absolute;
+  top: 5rem;
+  right: calc(var(--g-spacing-sm) * 2 + 24rem);
+  display: flex;
+  width: 24rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  max-height: calc(100% - 6rem);
+  flex-direction: column;
+}
+
+// a player's own tokens, where DMs have their tools
+.dnd-vtt-tray {
+  position: absolute;
+  top: 5rem;
+  right: var(--g-spacing-sm);
+  display: flex;
+  width: 20rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  max-height: calc(100% - 6rem);
+  flex-direction: column;
+}
+
+// what a map tool is waiting for (drawing the arrival zone)
+.dnd-vtt-banner {
+  position: absolute;
+  bottom: var(--g-spacing-sm);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  padding: var(--g-spacing-xs) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+  transform: translateX(-50%);
+  @include elevation.raised;
+}
+
+// the right-click menu opens from here; the page moves it to the pointer
+.dnd-vtt-menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+}
+
+.dnd-vtt-fit {
+  position: absolute;
+  top: 5rem;
+  right: var(--g-spacing-sm);
+  width: 24rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+}
+
+.dnd-vtt-message {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dnd-vtt-message-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--g-spacing-md) var(--g-spacing-lg);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+  pointer-events: auto;
+}

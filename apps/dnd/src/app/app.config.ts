@@ -29,6 +29,8 @@ import { DndFeatModels } from '@ttrpg-ui/features/dnd/feats/models';
 import { DndItemModels } from '@ttrpg-ui/features/dnd/items/models';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
+import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
 
 const themes: AppTheme[] = [
   { viewValue: 'dark', path: 'default-theme-dark.css', isDark: true },
@@ -137,6 +139,22 @@ export const appConfig: ApplicationConfig = {
     },
     {
       provide: DndCampaignModels.Service.DND_CAMPAIGN_API_SERVICE_CONFIG_TOKEN,
+      useFactory: (appConfigService: AppConfigService) => ({
+        appConfig: appConfigService.appConfig,
+        initialized: appConfigService.initialized,
+      }),
+      deps: [AppConfigService],
+    },
+    {
+      provide: DndVttModels.Service.DND_VTT_API_SERVICE_CONFIG_TOKEN,
+      useFactory: (appConfigService: AppConfigService) => ({
+        appConfig: appConfigService.appConfig,
+        initialized: appConfigService.initialized,
+      }),
+      deps: [AppConfigService],
+    },
+    {
+      provide: DndMonsterModels.Service.DND_MONSTER_API_SERVICE_CONFIG_TOKEN,
       useFactory: (appConfigService: AppConfigService) => ({
         appConfig: appConfigService.appConfig,
         initialized: appConfigService.initialized,

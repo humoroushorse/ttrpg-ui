@@ -1,0 +1,49 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-status {
+  display: flex;
+  overflow: auto;
+  max-height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.dnd-vtt-status-header,
+.dnd-vtt-status-item {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-status-header {
+  // stays put while the rest scrolls under it; the negative margins reach the container's padding
+  position: sticky;
+  z-index: 1;
+  top: calc(-1 * var(--g-spacing-sm));
+  padding: var(--g-spacing-sm) var(--g-spacing-md) var(--g-spacing-xs);
+  margin: calc(-1 * var(--g-spacing-sm)) calc(-1 * var(--g-spacing-md)) 0;
+  background: var(--g-color-surface);
+}
+
+.dnd-vtt-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-status-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: 0.125rem;
+  list-style: none;
+}
+
+.dnd-vtt-status-meta {
+  display: block;
+}

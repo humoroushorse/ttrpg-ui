@@ -31,7 +31,8 @@ type Stat = { label: string; value: string };
 const META_DESCRIPTION_LENGTH = 155;
 
 /** `value()` throws while a resource is in error, so read it through this */
-const valueOf = <T>(res: Resource<T | undefined>): T | undefined => (res.hasValue() ? res.value() : undefined);
+const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
+  resource.hasValue() ? resource.value() : undefined;
 
 const words = (value: string): string => value.replaceAll('_', ' ');
 
@@ -42,7 +43,8 @@ const count = (amount: number | null, unit: string): string =>
 
 const yesNo = (value: boolean | null): string => (value === null ? '?' : value ? 'Yes' : 'No');
 
-const ordinal = (n: number): string => `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n] ?? 'th'}`;
+const ordinal = (value: number): string =>
+  `${value}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[value] ?? 'th'}`;
 
 /** Worded like the spell's own book: "3rd-level evocation (ritual)" (2014), "Level 3 Evocation" (2024) */
 const levelSchool = (spell: Spell): string => {
@@ -50,7 +52,8 @@ const levelSchool = (spell: Spell): string => {
     const school = capitalize(spell.school);
     return spell.level === 0 ? `${school} Cantrip` : `Level ${spell.level} ${school}`;
   }
-  const line = spell.level === 0 ? `${capitalize(spell.school)} cantrip` : `${ordinal(spell.level)}-level ${spell.school}`;
+  const line =
+    spell.level === 0 ? `${capitalize(spell.school)} cantrip` : `${ordinal(spell.level)}-level ${spell.school}`;
   return spell.is_ritual ? `${line} (ritual)` : line;
 };
 
@@ -80,7 +83,9 @@ const sourceLine = (spell: Spell): string =>
     .join(', ');
 
 const printingLabel = (spell: Spell): string =>
-  [`${spell.source.name_short} (${spell.dnd_version_year})`, spell.is_homebrew && 'Homebrew'].filter(Boolean).join(' · ');
+  [`${spell.source.name_short} (${spell.dnd_version_year})`, spell.is_homebrew && 'Homebrew']
+    .filter(Boolean)
+    .join(' · ');
 
 const components = (spell: Spell): string =>
   [
@@ -100,7 +105,10 @@ const castingStats = (spell: Spell): Stat[] =>
     { label: 'Duration', value: spell.duration },
     {
       label: 'Attack/Save',
-      value: [spell.has_attack_roll && 'Attack Roll', spell.difficulty_class_type && `${spell.difficulty_class_type.toUpperCase()} Save`]
+      value: [
+        spell.has_attack_roll && 'Attack Roll',
+        spell.difficulty_class_type && `${spell.difficulty_class_type.toUpperCase()} Save`,
+      ]
         .filter(Boolean)
         .join(', '),
     },
@@ -169,8 +177,8 @@ export class PageDndSpellsViewComponent {
   /** Route resource (`spellRouteResources`) */
   readonly spell = input.required<Resource<Spell | undefined>>();
 
-  /** Route resource: every printing of the spell, this one included */
-  readonly versions = input.required<Resource<Spell[] | undefined>>();
+  /** Route resource: every printing, this one included */
+  readonly printings = input.required<Resource<Spell[] | undefined>>();
 
   /** Keeps the last spell on screen while the next one loads, e.g. when switching printings */
   private readonly shown = linkedSignal<Spell | undefined, Spell | undefined>({
@@ -198,17 +206,17 @@ export class PageDndSpellsViewComponent {
   });
 
   /** Same idea as `shown`: the printings don't blink while the next spell's list loads */
-  private readonly lastVersions = linkedSignal<Spell[] | undefined, Spell[]>({
-    source: () => valueOf(this.versions()),
-    computation: (versions, previous) => versions ?? previous?.value ?? [],
+  private readonly lastPrintings = linkedSignal<Spell[] | undefined, Spell[]>({
+    source: () => valueOf(this.printings()),
+    computation: (printings, previous) => printings ?? previous?.value ?? [],
   });
 
   /** Every printing of the shown spell, newest first; empty while the kept list belongs to another spell */
-  protected readonly printings = computed(() => {
+  protected readonly printingOptions = computed(() => {
     const id = this.shown()?.id;
-    const versions = this.lastVersions();
-    if (!versions.some((v) => v.id === id)) return [];
-    return [...versions]
+    const printings = this.lastPrintings();
+    if (!printings.some((p) => p.id === id)) return [];
+    return [...printings]
       .sort((a, b) => b.dnd_version_year - a.dnd_version_year)
       .map((spell) => ({ spell, label: printingLabel(spell) }));
   });
@@ -224,7 +232,7 @@ export class PageDndSpellsViewComponent {
   }
 
   /** The kept spell and the list's copy are different objects */
-  protected readonly sameSpell = (a: Spell | null, b: Spell | null): boolean => a?.id === b?.id;
+  protected readonly sameSpell = (option: Spell | null, selected: Spell | null): boolean => option?.id === selected?.id;
 
   onPrintingSelected(spell: Spell): void {
     this.router.navigate(DndSpellModels.Spells.spellRoute(spell));

@@ -9,42 +9,42 @@
       </tr>
     </thead>
     <tbody>
-      @for (m of members(); track m.user_id) {
+      @for (member of members(); track member.user_id) {
         <tr>
           <td>
-            {{ m.username ?? 'Unknown user' }}
-            @if (m.me) {
+            {{ member.username ?? 'Unknown user' }}
+            @if (member.me) {
               <span class="g-text-caption">you</span>
             }
           </td>
           <td>
-            <mat-chip-set [attr.aria-label]="(m.username ?? 'Member') + ' role'">
-              @if (m.owner) {
+            <mat-chip-set [attr.aria-label]="(member.username ?? 'Member') + ' role'">
+              @if (member.owner) {
                 <mat-chip highlighted>Owner</mat-chip>
               }
-              <mat-chip [highlighted]="m.role === 'dm'">{{ m.role === 'dm' ? 'DM' : 'Player' }}</mat-chip>
+              <mat-chip [highlighted]="member.role === 'dm'">{{ member.role === 'dm' ? 'DM' : 'Player' }}</mat-chip>
             </mat-chip-set>
           </td>
           <td>
             <div class="flex flex-row flex-wrap justify-end gap-1">
-              @if (dm && !m.owner) {
-                @if (m.role === 'player') {
-                  <button mat-button type="button" [disabled]="saving()" (click)="onRole(m, 'dm')">Make DM</button>
+              @if (dm && !member.owner) {
+                @if (member.role === 'player') {
+                  <button mat-button type="button" [disabled]="saving()" (click)="onRole(member, 'dm')">Make DM</button>
                 } @else {
-                  <button mat-button type="button" [disabled]="saving()" (click)="onRole(m, 'player')">
+                  <button mat-button type="button" [disabled]="saving()" (click)="onRole(member, 'player')">
                     Make player
                   </button>
                 }
               }
-              @if (m.me && !m.owner) {
-                <button mat-stroked-button type="button" [disabled]="saving()" (click)="onRemove(m)">Leave</button>
-              } @else if (dm && !m.owner) {
+              @if (member.me && !member.owner) {
+                <button mat-stroked-button type="button" [disabled]="saving()" (click)="onRemove(member)">Leave</button>
+              } @else if (dm && !member.owner) {
                 <button
                   mat-icon-button
                   type="button"
                   [disabled]="saving()"
-                  [attr.aria-label]="'Remove ' + (m.username ?? 'member')"
-                  (click)="onRemove(m)"
+                  [attr.aria-label]="'Remove ' + (member.username ?? 'member')"
+                  (click)="onRemove(member)"
                 >
                   <mat-icon>person_remove</mat-icon>
                 </button>
@@ -55,7 +55,7 @@
       }
     </tbody>
   </table>
-  @if (error(); as e) {
-    <p class="g-text-body-sm g-color-error m-0">{{ e }}</p>
+  @if (error()) {
+    <p class="g-text-body-sm g-color-error m-0">{{ error() }}</p>
   }
 </div>

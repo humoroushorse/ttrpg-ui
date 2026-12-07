@@ -1,0 +1,11 @@
+<lib-shared-dialog-header [title]="data.name + ' is at 0 hit points'" />
+<mat-dialog-content>
+  <p class="g-text-body m-0">Remove it from initiative? Its turns stop; the token stays unless you delete it too.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" class="dnd-vtt-down-keep" mat-dialog-close>Keep it</button>
+  <button mat-stroked-button type="button" [mat-dialog-close]="'remove'">Remove from initiative</button>
+  <button mat-flat-button type="button" class="g-button-danger" [mat-dialog-close]="'delete'">
+    Remove and delete the token
+  </button>
+</mat-dialog-actions>

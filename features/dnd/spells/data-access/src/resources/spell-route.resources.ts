@@ -17,9 +17,9 @@ export const spellRouteResources = (ctx: ResourceContext) => {
     stream: ({ params }) => api.getBySlugs(params.source, params.slug),
   });
   // waits on `spell`; idle while it has no value
-  const versions = rxResource({
+  const printings = rxResource({
     params: ({ chain }) => chain(spell)?.slug,
     stream: ({ params: slug }) => api.getVersions(slug),
   });
-  return { spell: nonBlocking(spell), versions: nonBlocking(versions) };
+  return { spell: nonBlocking(spell), printings: nonBlocking(printings) };
 };
