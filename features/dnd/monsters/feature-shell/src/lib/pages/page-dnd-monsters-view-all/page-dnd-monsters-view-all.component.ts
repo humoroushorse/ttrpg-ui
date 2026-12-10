@@ -31,7 +31,8 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
     cellDataType: 'text',
     // the value stays the source object; the cell shows "PHB (2024)"
     valueFormatter: ({ value, data }) => `${(value as Monster['source']).name_short} (${data.dnd_version_year})`,
-    sortable: false,
+    // the API sorts it by short name, then edition: PHB (2014) before PHB (2024)
+    sortable: true,
   },
   {
     field: 'dnd_version_year',
@@ -47,10 +48,10 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
   {
     field: 'challenge_rating',
     headerName: 'CR',
-    headerTooltip: 'Challenge rating; sort by XP for the same order',
+    headerTooltip: 'Challenge rating',
     cellDataType: 'text',
-    // stored as text ("1/4"), so a sort would put 10 before 2
-    sortable: false,
+    // stored as text ("1/4"); the API sorts it as a number
+    sortable: true,
     filter: 'appSetColumnFilter',
     filterParams: { values: [...DndMonsterModels.Monsters.CHALLENGE_RATINGS] },
   },
@@ -60,7 +61,10 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
     headerName: 'Size',
     cellDataType: 'text',
     valueFormatter: ({ value }) => (value as string[]).join(' or '),
-    sortable: false,
+    // "Small or Medium" is found by either and sorts with the Small ones
+    sortable: true,
+    filter: 'appSetColumnFilter',
+    filterParams: { values: [...DndMonsterModels.Monsters.MONSTER_SIZES] },
   },
   {
     field: 'creature_type',

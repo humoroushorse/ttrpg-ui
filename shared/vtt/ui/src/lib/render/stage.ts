@@ -1,22 +1,37 @@
-import { Application, BitmapFont, Container, CullerPlugin, extensions, Renderer, RendererType, Ticker } from 'pixi.js';
-import type { WebGLRenderer, WebGPURenderer } from 'pixi.js';
+import { Application, BitmapFont, Container, Renderer } from 'pixi.js';
 import {
   Cell,
   VttArea,
+  VttAreaMode,
+  VttCellRun,
+  VttCellsPen,
   VttBadgeView,
   VttContextMenu,
+  VttDragPath,
   VttDrop,
+  VttMeasure,
+  VttMeasureSettings,
   VttPing,
   VttPoint,
   VttProfile,
   VttRect,
   VttScene,
+  VttSharedMeasure,
   VttSize,
   VttSystem,
   VttToken,
   VttToolId,
 } from '@ttrpg-ui/shared/vtt/models';
-import { fitRect, geometryOf, panBy, toScene, VttCamera, VttGridGeometry, zoomAround } from '@ttrpg-ui/shared/vtt/util';
+import {
+  cellsOf,
+  fitRect,
+  geometryOf,
+  panBy,
+  toScene,
+  VttCamera,
+  VttGridGeometry,
+  zoomAround,
+} from '@ttrpg-ui/shared/vtt/util';
 import {
   VttCanvasContext,
   VttLayer,
@@ -30,30 +45,32 @@ import {
 import { VttAreaLayer } from '../layers/area-layer';
 import { VttGridLayer } from '../layers/grid-layer';
 import { VttMapLayer } from '../layers/map-layer';
+import { VttMeasureLayer } from '../layers/measure-layer';
 import { VttPingLayer } from '../layers/ping-layer';
 import { VttPreviewLayer } from '../layers/preview-layer';
 import { VttTokenArt, VttTokensLayer } from '../layers/token-layer';
-import { cellsBoxTool } from '../tools/cells-box.tool';
+import { areasTool } from '../tools/areas.tool';
+import { cellsDrawTool } from '../tools/cells-draw.tool';
 import { gridBoxTool } from '../tools/grid-box.tool';
 import { gridMoveTool } from '../tools/grid-move.tool';
 import { measureTool } from '../tools/measure.tool';
 import { panTool } from '../tools/pan.tool';
 import { pingTool } from '../tools/ping.tool';
 import { selectTool } from '../tools/select.tool';
-import { VttIcons } from './icons';
-import { shapeTexture } from './images';
 import { VttPointerInput } from './pointer-input';
 import { VttAnimation, VttRenderLoop } from './render-loop';
-import { readTheme, VttTheme } from './theme';
+import { createStageParts, maxTextureSize } from './stage-setup';
+import { VttTheme } from './theme';
 
 export const VTT_BUILT_IN_TOOLS: readonly VttToolFactory[] = [
   selectTool,
   measureTool,
+  areasTool,
   pingTool,
   panTool,
   gridBoxTool,
   gridMoveTool,
-  cellsBoxTool,
+  cellsDrawTool,
 ];
 
 export interface VttStageOptions {
@@ -74,19 +91,17 @@ export interface VttStageOptions {
   };
 }
 
-let cullerAdded = false;
-let fonts = 0;
-
-/** What the shared ring and disc textures are drawn at; ring width as a share of it */
-const ART_PX = 256;
-const RING_SHARE = 0.06;
-
 /** Everything Pixi for one canvas. No ticker: a frame is drawn only when something changed */
 export class VttStage {
   private scene: VttScene | null = null;
   private tokens: ReadonlyMap<string, VttToken> = new Map();
-  private selectedId: string | null = null;
+  private terrainRuns: readonly VttCellRun[] = [];
+  private terrain: ReadonlySet<string> = new Set();
+  private selectedIds: readonly string[] = [];
   private toolId: VttToolId = 'select';
+  private dragPath: VttDragPath = 'straight';
+  private cellsPen: VttCellsPen = { shape: 'brush', mark: true };
+  private areaMode: VttAreaMode = 'select';
   private currentCamera: VttCamera;
   private fitted = false;
   private readonly handlers = new Map<VttToolId, VttToolHandler>();
@@ -98,6 +113,7 @@ export class VttStage {
   /** where a drag from the page would land, so its preview is redrawn only when that changes */
   private dragKey = '';
   private readonly preview: VttPreviewLayer;
+  private readonly measureLayer: VttMeasureLayer;
   private readonly pings: VttPingLayer;
   private readonly loop: VttRenderLoop;
   private readonly input: VttPointerInput;
@@ -107,85 +123,7 @@ export class VttStage {
   private readonly world: Container;
 
   static async create(options: VttStageOptions): Promise<VttStage> {
-    if (!cullerAdded) {
-      // v8 doesn't cull on its own; this culls the stage before each app.render()
-      extensions.add(CullerPlugin);
-      cullerAdded = true;
-    }
-    const { host, profile } = options;
-    const canvas = document.createElement('canvas');
-    canvas.style.display = 'block';
-    canvas.style.touchAction = 'none';
-    const app = new Application();
-    await app.init({
-      canvas,
-      width: Math.max(host.clientWidth, 1),
-      height: Math.max(host.clientHeight, 1),
-      resolution: Math.min(window.devicePixelRatio || 1, profile.maxResolution),
-      autoDensity: true,
-      antialias: profile.antialias,
-      backgroundAlpha: 0,
-      preference: 'webgl',
-      autoStart: false,
-      sharedTicker: false,
-      eventMode: 'none',
-      eventFeatures: { move: false, globalMove: false, click: false, wheel: false },
-      // frames come only on change, so culling must use this frame's transforms: with last frame's,
-      // a token panned into view would stay hidden until something else drew a frame
-      culler: { updateTransform: true },
-      // the layers free their own textures; Pixi's collector would drop an off-screen map piece after
-      // a minute idle, and panning back would re-upload it (up to 256 MB) in one frame
-      gcActive: false,
-      // the token list (lib-vtt-token-list) is the canvas's keyboard and screen-reader way in; Pixi's own
-      // layer would wake on Tab with nothing in it (the stage turns Pixi's events off)
-      accessibilityOptions: { enabledByDefault: false, activateOnTab: false },
-    });
-    // Ticker.system's requestAnimationFrame loop would wake a phone 60 times a second at a still table,
-    // and nothing here uses it
-    Ticker.system.autoStart = false;
-    Ticker.system.stop();
-    host.appendChild(canvas);
-    const theme = readTheme(host);
-    // glyphs drawn before the app's font arrives would be in the fallback font for good
-    await Promise.race([
-      document.fonts.load(`48px ${theme.fontFamily}`).catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, 2000)),
-    ]);
-    const labelFont = `vtt-label-${++fonts}`;
-    BitmapFont.install({
-      name: labelFont,
-      style: {
-        fontFamily: theme.fontFamily,
-        fontSize: 48,
-        fill: theme.onSurface,
-        stroke: { color: theme.surface, width: 6, join: 'round' },
-      },
-      // labels grow with the zoom (to 400%), so glyphs at twice their size stay sharp most of the way
-      resolution: 2,
-      // room for the stroke, or it's clipped at the glyph's edge
-      padding: 8,
-      chars: [[' ', '~']],
-    });
-    const art: VttTokenArt = {
-      disc: shapeTexture(ART_PX, (ctx, size) => {
-        ctx.beginPath();
-        ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
-        ctx.fill();
-      }),
-      ring: shapeTexture(ART_PX, (ctx, size) => {
-        ctx.lineWidth = size * RING_SHARE;
-        ctx.beginPath();
-        ctx.arc(size / 2, size / 2, (size - ctx.lineWidth) / 2 - 1, 0, Math.PI * 2);
-        ctx.stroke();
-      }),
-      emphasis: shapeTexture(ART_PX, (ctx, size) => {
-        ctx.lineWidth = size * RING_SHARE * 2;
-        ctx.beginPath();
-        ctx.arc(size / 2, size / 2, (size - ctx.lineWidth) / 2 - 1, 0, Math.PI * 2);
-        ctx.stroke();
-      }),
-      icons: new VttIcons(options.iconFont),
-    };
+    const { app, theme, labelFont, art } = await createStageParts(options);
     return new VttStage(app, options, theme, labelFont, art);
   }
 
@@ -219,6 +157,7 @@ export class VttStage {
       labelFont,
       scene: () => this.scene,
       geometry: () => this.geometry(),
+      terrain: () => this.terrain,
       camera: () => this.currentCamera,
       invalidate: () => this.loop.invalidate(),
       animate: (step: VttAnimation) => this.loop.animate(step),
@@ -232,12 +171,14 @@ export class VttStage {
     this.gridLayer = new VttGridLayer(ctx);
     this.areaLayer = new VttAreaLayer(ctx);
     this.preview = new VttPreviewLayer(ctx);
+    this.measureLayer = new VttMeasureLayer(ctx);
     this.pings = new VttPingLayer(ctx, art.ring);
     this.layers = [
       new VttMapLayer(ctx),
       this.gridLayer,
       this.areaLayer,
       this.tokenLayer,
+      this.measureLayer,
       this.preview,
       this.pings,
       ...options.layers.map((f) => f.create(ctx)),
@@ -248,7 +189,12 @@ export class VttStage {
     this.toolCtx = {
       ...ctx,
       tokens: this.tokenLayer,
+      areas: this.areaLayer,
       preview: this.preview,
+      measure: this.measureLayer,
+      dragPath: () => this.dragPath,
+      cellsPen: () => this.cellsPen,
+      areaMode: () => this.areaMode,
       grid: this.gridLayer,
       emit: options.emit,
       panBy: (dx, dy) => this.setCamera(panBy(this.currentCamera, dx, dy)),
@@ -312,15 +258,40 @@ export class VttStage {
   setAreas(areas: readonly VttArea[]): void {
     this.areaLayer.setAreas(areas);
   }
+  /** The difficult terrain, whether or not the viewer shows it */
+  setTerrain(runs: readonly VttCellRun[]): void {
+    if (runs === this.terrainRuns) return;
+    this.terrainRuns = runs;
+    this.terrain = cellsOf(runs);
+    this.measureLayer.terrainChanged();
+  }
+  setDragPath(path: VttDragPath): void {
+    this.dragPath = path;
+  }
+  setCellsPen(pen: VttCellsPen): void {
+    this.cellsPen = pen;
+  }
+  setAreaMode(mode: VttAreaMode): void {
+    this.areaMode = mode;
+  }
+  /** Others' measures on the scene, one a person */
+  setSharedMeasures(measures: readonly VttSharedMeasure[]): void {
+    this.measureLayer.setShared(measures);
+  }
+  /** The viewer's own measure (null: none), and how they measure */
+  setMeasure(measure: VttMeasure | null, settings: VttMeasureSettings): void {
+    this.measureLayer.setSettings(settings);
+    this.measureLayer.show(measure);
+  }
 
   setBadgeView(view: VttBadgeView): void {
     this.tokenLayer.setBadgeView(view);
   }
 
-  setSelected(tokenId: string | null): void {
-    if (tokenId === this.selectedId) return;
-    this.selectedId = tokenId;
-    this.tokenLayer.setSelected(tokenId);
+  setSelected(tokenIds: readonly string[]): void {
+    if (tokenIds === this.selectedIds) return;
+    this.selectedIds = tokenIds;
+    this.tokenLayer.setSelected(tokenIds);
   }
 
   setGridLineWidth(cssPx: number): void {
@@ -472,14 +443,4 @@ export class VttStage {
     if (!this.fitted) this.fit();
     this.loop.invalidate();
   }
-}
-
-function maxTextureSize(renderer: Renderer): number {
-  if (renderer.type === RendererType.WEBGL) {
-    const gl = (renderer as WebGLRenderer).gl;
-    return gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
-  }
-  if (renderer.type === RendererType.WEBGPU)
-    return (renderer as WebGPURenderer).gpu.device.limits.maxTextureDimension2D;
-  return 4096;
 }

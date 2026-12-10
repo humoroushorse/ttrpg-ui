@@ -1,0 +1,59 @@
+<section class="dnd-vtt-selection" aria-label="Selected tokens" tabindex="-1">
+  <header class="dnd-vtt-selection-header" libVttPanelHandle>
+    <h3 class="g-text-h3 m-0 grow">{{ tokens().length }} selected</h3>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Clear the selection"
+      aria-label="Clear the selection"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  <p class="g-text-body-sm m-0">{{ names().join(', ') }}</p>
+  <div class="dnd-vtt-selection-actions">
+    @if (canAddStatus()) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="addStatus.emit()">
+        <mat-icon>add_circle</mat-icon> Add status
+      </button>
+    }
+    @if (joinable()) {
+      <button mat-stroked-button type="button" [disabled]="busy()" [matMenuTriggerFor]="joinMenu">
+        <mat-icon>group_add</mat-icon> {{ joinLabel() }}
+      </button>
+      <mat-menu #joinMenu="matMenu" aria-label="Add to initiative">
+        <button mat-menu-item type="button" (click)="join.emit({ roll: true, mode: 'normal' })">
+          <mat-icon>casino</mat-icon> Roll now
+        </button>
+        <button mat-menu-item type="button" (click)="join.emit({ roll: true, mode: 'advantage' })">
+          <mat-icon>keyboard_double_arrow_up</mat-icon> Roll with advantage
+        </button>
+        <button mat-menu-item type="button" (click)="join.emit({ roll: true, mode: 'disadvantage' })">
+          <mat-icon>keyboard_double_arrow_down</mat-icon> Roll with disadvantage
+        </button>
+        <button mat-menu-item type="button" (click)="join.emit({ roll: false, mode: 'normal' })">
+          <mat-icon>schedule</mat-icon> Roll later
+        </button>
+      </mat-menu>
+    }
+    @if (gm()) {
+      <button mat-stroked-button type="button" [disabled]="busy()" [matMenuTriggerFor]="seenMenu">
+        <mat-icon>visibility</mat-icon> Who sees them
+      </button>
+      <mat-menu #seenMenu="matMenu" aria-label="Who sees them">
+        <button mat-menu-item type="button" (click)="hide.emit(false)"><mat-icon>visibility</mat-icon> Everyone</button>
+        <!-- a token someone plays stays seen by them; one nobody plays, only by the DMs -->
+        <button mat-menu-item type="button" (click)="hide.emit(true)">
+          <mat-icon>visibility_off</mat-icon> Hidden from the other players
+        </button>
+      </mat-menu>
+    }
+    @if (removable()) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="remove.emit()">
+        <mat-icon>delete</mat-icon> {{ removeLabel() }}
+      </button>
+    }
+  </div>
+</section>

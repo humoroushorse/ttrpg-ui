@@ -69,6 +69,10 @@ export class DndVttTokenCardComponent {
   readonly badgePick = input<'show' | 'hide' | null>(null);
   /** stays open when the map is clicked */
   readonly keptOpen = input(false);
+  /** false: a character's card away from the map (behind the DM's curtain), without the map's controls */
+  readonly onMap = input(true);
+  /** DMs: scene names, to say where an away token's players are */
+  readonly sceneNames = input<ReadonlyMap<string, string>>(new Map());
 
   /** "only its players see it", "hidden from players"; empty when everyone sees it */
   protected readonly visibilityWords = computed(
@@ -93,10 +97,21 @@ export class DndVttTokenCardComponent {
   protected readonly pips = [1, 2, 3];
 
   protected readonly isCharacter = computed(() => this.token().data.kind === 'character');
+
+  /** "Away", and for DMs where its players are: "Away, in the Crypt" */
+  protected readonly awayWords = computed(() => {
+    const { away, awayIn } = this.token().data;
+    if (!away) return null;
+    const names = awayIn.flatMap((id) => this.sceneNames().get(id) ?? []);
+    return names.length ? `Away, in ${names.join(' and ')}` : 'Away';
+  });
   protected readonly target = computed<Target>(() => playTarget(this.token()));
   protected readonly health = computed(() => playHealth(this.token(), this.card()));
   protected readonly canEdit = computed(() => canEditPlay(this.token(), this.gm(), this.card()));
   protected readonly effects = computed(() => this.health()?.effects ?? []);
+  /** one swatch per status, however many sources it has */
+  protected readonly statuses = computed(() => DndVttModels.Effects.groupEffects(this.effects()));
+  protected readonly statusName = DndVttModels.Effects.statusName;
 
   /** the amount to deal or heal: Enter or Damage deals it, Heal heals it */
   protected readonly hit = signal<{ amount: number | null }>({ amount: null });

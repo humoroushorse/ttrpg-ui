@@ -20,3 +20,21 @@
   border-top: thin solid var(--g-color-outline-variant);
   margin: var(--g-spacing-xs) 0;
 }
+
+// a tool's flyout sits to the right of its button, past the toolbar's edge
+.vtt-toolbar-slot {
+  position: relative;
+}
+
+.vtt-toolbar-flyout {
+  position: absolute;
+  top: calc(var(--g-spacing-xs) * -1);
+  left: calc(100% + var(--g-spacing-xs) * 2);
+}
+
+// the current tool: filled, not only tinted, so it shows at a glance
+.vtt-toolbar-current {
+  --mat-icon-button-icon-color: var(--g-color-on-primary-container, var(--g-color-primary));
+
+  background: var(--g-color-primary-container, color-mix(in srgb, var(--g-color-primary) 20%, transparent));
+}

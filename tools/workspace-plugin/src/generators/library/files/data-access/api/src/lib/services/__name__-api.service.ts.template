@@ -3,7 +3,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { <%= modelsNamespace %> } from '<%= modelsImport %>';
-
+<% if (catalog) { %>import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+<% } %>
 type <%= Singular %> = <%= modelsNamespace %>.<%= Plural %>.<%= Singular %>Schema;
 
 interface <%= Singular %>QueryResponse {
@@ -25,7 +27,7 @@ const LIST_FIELDS: (keyof <%= Singular %>)[] = [
 ];
 <% } %>
 @Injectable({ providedIn: 'root' })
-export class <%= serviceClass %> {
+export class <%= serviceClass %><% if (catalog) { %> implements CatalogApi<<%= Singular %>><% } %> {
   private readonly config = inject(<%= modelsNamespace %>.Service.<%= tokenName %>);
 
   private readonly http = inject(HttpClient);
@@ -48,10 +50,14 @@ export class <%= serviceClass %> {
     return this.http.get<<%= Singular %>>(`${this.url()}/${encodeURIComponent(id)}`);
   }
 <% if (catalog) { %>
-  /** The URL key: the source's slug and the entry's (phb_2024, ...) */
-  getBySlugs(sourceSlug: string, slug: string): Observable<<%= Singular %>> {
-    const path = [sourceSlug, slug].map(encodeURIComponent).join('/');
-    return this.http.get<<%= Singular %>>(`${this.url()}/${path}`);
+  /** The version to show (`?source=`, `?edition=`, else official, then newest) and every version of it */
+  getVersions(request: DndCatalogModels.Catalog.VersionRequest): Observable<DndCatalogModels.Catalog.CatalogLookup<<%= Singular %>>> {
+    return getCatalogVersions<<%= Singular %>>(this.http, this.url(), request);
+  }
+
+  /** Entries named like the slug, for "did you mean" */
+  findByName(slug: string): Observable<DndCatalogModels.Catalog.CatalogVersion[]> {
+    return findCatalogByName(this.http, this.url(), slug);
   }
 <% } %><% if (!readOnly) { %>
   create(body: Partial<<%= Singular %>>): Observable<<%= Singular %>> {

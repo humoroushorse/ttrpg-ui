@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { catalogViewRoutes } from '@ttrpg-ui/features/dnd/catalog/data-access';
 import { DndBackgroundsShellComponent } from './backgrounds-shell.component';
 import { PageDndBackgroundsViewComponent } from './pages/page-dnd-backgrounds-view/page-dnd-backgrounds-view.component';
 import { backgroundRouteResources } from '@ttrpg-ui/features/dnd/backgrounds/data-access';
@@ -11,7 +12,7 @@ export const dndBackgroundsRoutes: Route[] = [
     component: DndBackgroundsShellComponent,
     children: [
       { path: '', component: PageDndBackgroundsViewAllComponent },
-      { path: ':source/:slug', component: PageDndBackgroundsViewComponent, resources: backgroundRouteResources },
+      ...catalogViewRoutes('backgrounds', PageDndBackgroundsViewComponent, backgroundRouteResources),
     ],
   },
 ];

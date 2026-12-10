@@ -1,4 +1,4 @@
-@let resource = monster();
+@let resource = lookup();
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-2">
   <div>
     <a mat-button routerLink="/dnd/monsters"><mat-icon>arrow_back</mat-icon> Monsters</a>
@@ -7,12 +7,14 @@
     <mat-progress-bar mode="indeterminate" aria-label="Loading monster" />
   }
   @if (resource.status() === 'error') {
-    <mat-card>
-      <mat-card-content>
-        <p class="g-text-body g-color-error m-0">{{ errorMessage() }}</p>
-      </mat-card-content>
-    </mat-card>
-  } @else if (shown(); as monster) {
+    <lib-dnd-catalog-not-found
+      path="monsters"
+      entityName="monster"
+      [notFound]="page.notFound()"
+      [message]="page.errorMessage()"
+      [suggestions]="page.suggestions()"
+    />
+  } @else if (page.shown(); as monster) {
     <mat-card>
       <mat-card-content>
         <div class="flex flex-col gap-4">
@@ -26,7 +28,10 @@
               />
             }
             <div class="flex grow flex-col gap-1">
-              <h1 class="g-text-h1 m-0">{{ monster.name }}</h1>
+              <div class="flex flex-row flex-wrap items-center gap-2">
+                <h1 class="g-text-h1 m-0 grow">{{ monster.name }}</h1>
+                <lib-dnd-catalog-versions path="monsters" [versions]="page.versions()" [current]="monster" />
+              </div>
               <p class="g-text-body m-0">Source: {{ sourceLine() }}</p>
               <p class="g-text-body-sm m-0" [class.g-color-warning]="!monster.is_srd">
                 {{

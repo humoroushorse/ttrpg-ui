@@ -18,10 +18,15 @@ export const PAGE_TYPES: PageType[] = ['view-all', 'view', 'create', 'edit', 'bl
 /** Pages built on the feature's store and route resources */
 const API_PAGES: PageType[] = ['view-all', 'view', 'create', 'edit'];
 
-/** The route path by page type; a catalog entity's URL key is its source's slug and its own */
+/**
+ * The route path by page type. A catalog entity's view is `:slug` (`?source=` picks the version);
+ * its edit page names the exact version in the path.
+ */
 const defaultPath = (type: PageType, catalog: boolean): string | undefined => {
   const key = catalog ? ':source/:slug' : ':id';
-  return { 'view-all': '', view: key, create: 'create', edit: `${key}/edit`, blank: undefined }[type];
+  return { 'view-all': '', view: catalog ? ':slug' : key, create: 'create', edit: `${key}/edit`, blank: undefined }[
+    type
+  ];
 };
 
 /** sprint-items -> Sprint Items */
@@ -128,18 +133,24 @@ export async function pageGenerator(tree: Tree, options: PageGeneratorSchema) {
   if (!children) {
     throw new Error(`${routesFile}: expected the first route (the shell) to have a children array`);
   }
-  if (children.elements.some((e) => stringValue(property(e, 'path')) === routePath)) {
+  // a catalog view is catalogViewRoutes(...): `:slug`, and the old `:source/:slug` redirected to it
+  const catalogView = lib.catalog && type === 'view' && !options.path;
+  const hasRoute = catalogView
+    ? children.elements.some((e) => ts.isSpreadElement(e) && e.expression.getText().startsWith('catalogViewRoutes('))
+    : children.elements.some((e) => stringValue(property(e, 'path')) === routePath);
+  if (hasRoute) {
     throw new Error(`${routesFile} already has a '${routePath}' route`);
   }
   // a feature generated --requiresLogin guards the shell route, which covers every page
   if (login && property(shell, 'canActivate')?.getText().includes('AuthGuards.authGuard')) {
     route.splice(route.indexOf('canActivate: [AuthGuards.authGuard]'), 1);
   }
-  tree.write(
-    routesFile,
-    insertIntoArray(source, children, `{ ${route.join(', ')} }`, routePath.includes(':') ? 'end' : 'start'),
-  );
+  const element = catalogView
+    ? `...catalogViewRoutes('${lib.name}', ${pageClass}, ${lib.vars.resourcesConst})`
+    : `{ ${route.join(', ')} }`;
+  tree.write(routesFile, insertIntoArray(source, children, element, routePath.includes(':') ? 'end' : 'start'));
   addNamedImport(tree, routesFile, pageClass, `./pages/${pageFolder}/${pageFolder}.component`);
+  if (catalogView) addNamedImport(tree, routesFile, 'catalogViewRoutes', '@ttrpg-ui/features/dnd/catalog/data-access');
   if (route.includes('canActivate: [AuthGuards.authGuard]')) {
     addNamedImport(tree, routesFile, 'AuthGuards', '@ttrpg-ui/features/auth/util');
   }

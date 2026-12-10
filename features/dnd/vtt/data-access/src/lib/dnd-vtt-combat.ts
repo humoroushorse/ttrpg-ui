@@ -116,3 +116,19 @@ export function diceNotice(name: string, payload: unknown, tokens: ReadonlyMap<s
     });
   return lines.length ? lines.join(' ') : null;
 }
+
+/** A player's fights on other scenes, after one of their events: started joins them, ended leaves them */
+export function followFight(fights: readonly Encounter[], name: string, payload: unknown): Encounter[] {
+  if (name === 'encounter.started') {
+    const started = applyEncounterEvent(null, name, payload);
+    return started ? [...fights.filter((f) => f.id !== started.id), started] : [...fights];
+  }
+  if (name === 'encounter.ended') {
+    const id = (payload as { encounter_id?: string }).encounter_id;
+    return fights.filter((f) => f.id !== id);
+  }
+  // left the fight: the server stops sending it
+  return fights
+    .map((fight) => applyEncounterEvent(fight, name, payload) ?? fight)
+    .filter((fight) => fight.combatants.some((c) => c.can_act));
+}

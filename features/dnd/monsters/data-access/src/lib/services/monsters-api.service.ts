@@ -3,6 +3,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
 
 type Monster = DndMonsterModels.Monsters.MonsterSchema;
 
@@ -33,7 +35,7 @@ const LIST_FIELDS: (keyof Monster)[] = [
 ];
 
 @Injectable({ providedIn: 'root' })
-export class DndMonsterApiService {
+export class DndMonsterApiService implements CatalogApi<Monster> {
   private readonly config = inject(DndMonsterModels.Service.DND_MONSTER_API_SERVICE_CONFIG_TOKEN);
 
   private readonly http = inject(HttpClient);
@@ -56,9 +58,15 @@ export class DndMonsterApiService {
     return this.http.get<Monster>(`${this.url()}/${encodeURIComponent(id)}`);
   }
 
-  /** The URL key: the source's slug and the entry's (phb_2024, ...) */
-  getBySlugs(sourceSlug: string, slug: string): Observable<Monster> {
-    const path = [sourceSlug, slug].map(encodeURIComponent).join('/');
-    return this.http.get<Monster>(`${this.url()}/${path}`);
+  /** The version to show (`?source=`, `?edition=`, else official, then newest) and every version of it */
+  getVersions(
+    request: DndCatalogModels.Catalog.VersionRequest,
+  ): Observable<DndCatalogModels.Catalog.CatalogLookup<Monster>> {
+    return getCatalogVersions<Monster>(this.http, this.url(), request);
+  }
+
+  /** Entries named like the slug, for "did you mean" */
+  findByName(slug: string): Observable<DndCatalogModels.Catalog.CatalogVersion[]> {
+    return findCatalogByName(this.http, this.url(), slug);
   }
 }

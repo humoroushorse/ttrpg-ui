@@ -4,11 +4,20 @@ import {
   VTT_BADGE_MODES,
   VTT_DEFAULT_VIEW_SETTINGS,
   VTT_GRID_LINE_OPTIONS,
+  VTT_MAX_HIDDEN_LAYER_ITEMS,
   VTT_MAX_TOKEN_BADGES,
   VTT_PROFILES,
   VttBadgeMode,
   VttBadgeView,
+  VttDragPath,
   VttGridLinePx,
+  VttLayerView,
+  VttMeasureSettings,
+  VTT_MEASURE_KINDS,
+  VTT_COVER_RULES,
+  VTT_SHAPE_ORIGINS,
+  VttCoverRule,
+  VttShapeOrigin,
   VttPanelOffset,
   VttProfile,
   VttProfileId,
@@ -18,7 +27,7 @@ import {
 // persistent: device settings, kept through logout (which clears the rest of the namespace)
 const KEY = 'vtt.settings';
 
-/** a saved list of panel ids; anything else is none */
+/** a saved list of ids (panels, layers); anything else is none */
 const panelIds = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
 
@@ -39,6 +48,9 @@ export class VttSettingsService {
   readonly panels = computed(() => this.settings().panels);
   readonly hiddenPanels = computed(() => this.settings().hiddenPanels);
   readonly openPanels = computed(() => this.settings().openPanels);
+  readonly layers = computed(() => this.settings().layers);
+  readonly measure = computed(() => this.settings().measure);
+  readonly dragPath = computed(() => this.settings().dragPath);
 
   setProfile(profile: VttProfileId): void {
     this.save({ ...this.settings(), profile });
@@ -83,6 +95,21 @@ export class VttSettingsService {
     this.save({ ...this.settings(), openPanels: open ? [...others, id] : others });
   }
 
+  /** What the viewer hides of the map's layers, for them only */
+  setLayers(layers: VttLayerView): void {
+    const items = [...new Set(layers.hiddenItems)];
+    const hiddenItems = items.slice(Math.max(items.length - VTT_MAX_HIDDEN_LAYER_ITEMS, 0));
+    this.save({ ...this.settings(), layers: { hidden: [...new Set(layers.hidden)], hiddenItems } });
+  }
+
+  setMeasure(changes: Partial<VttMeasureSettings>): void {
+    this.save({ ...this.settings(), measure: { ...this.measure(), ...changes } });
+  }
+
+  setDragPath(dragPath: VttDragPath): void {
+    this.save({ ...this.settings(), dragPath });
+  }
+
   resetPanels(): void {
     this.save({ ...this.settings(), panels: {} });
   }
@@ -102,6 +129,11 @@ export class VttSettingsService {
     const profile = saved?.profile;
     const line = saved?.gridLinePx;
     const badges = (saved?.badges ?? {}) as Partial<Record<keyof VttBadgeView, unknown>>;
+    const layers = (saved?.layers ?? {}) as Partial<Record<keyof VttLayerView, unknown>>;
+    const measure = (saved?.measure ?? {}) as Partial<Record<keyof VttMeasureSettings | 'display', unknown>>;
+    // before squares and outline, one or the other
+    const squares = typeof measure.squares === 'boolean' ? measure.squares : measure.display !== 'exact';
+    const outline = typeof measure.outline === 'boolean' ? measure.outline : measure.display !== 'squares';
     const tokens: Record<string, 'show' | 'hide'> = {};
     if (badges.tokens && typeof badges.tokens === 'object') {
       for (const [id, pick] of Object.entries(badges.tokens as Record<string, unknown>)) {
@@ -131,6 +163,22 @@ export class VttSettingsService {
       panels,
       hiddenPanels: panelIds(saved?.hiddenPanels),
       openPanels: panelIds(saved?.openPanels),
+      layers: { hidden: panelIds(layers.hidden), hiddenItems: panelIds(layers.hiddenItems) },
+      measure: {
+        kind: VTT_MEASURE_KINDS.includes(measure.kind as VttMeasureSettings['kind'])
+          ? (measure.kind as VttMeasureSettings['kind'])
+          : defaults.measure.kind,
+        shared: measure.shared === true,
+        sticky: measure.sticky === true,
+        squares: squares || !outline,
+        outline,
+        cover: VTT_COVER_RULES.includes(measure.cover as VttCoverRule) ? (measure.cover as VttCoverRule) : null,
+        origin: VTT_SHAPE_ORIGINS.includes(measure.origin as VttShapeOrigin)
+          ? (measure.origin as VttShapeOrigin)
+          : null,
+        explain: measure.explain !== false,
+      },
+      dragPath: saved?.dragPath === 'smart' ? 'smart' : 'straight',
     };
   }
 }

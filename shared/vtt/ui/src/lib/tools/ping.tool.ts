@@ -32,7 +32,7 @@ class PingTool implements VttToolHandler {
   }
 
   hover(): void {
-    this.ctx.setCursor('crosshair');
+    this.ctx.setCursor('cell');
   }
 }
 

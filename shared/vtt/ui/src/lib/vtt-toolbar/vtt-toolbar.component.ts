@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  TemplateRef,
+  untracked,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -32,7 +43,7 @@ export interface VttPanelToggle {
 
 @Component({
   selector: 'lib-vtt-toolbar',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, NgTemplateOutlet],
   templateUrl: './vtt-toolbar.component.html',
   styleUrl: './vtt-toolbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +52,24 @@ export class VttToolbarComponent {
   readonly tool = input<VttToolId>('select');
   readonly tools = input<readonly VttToolButton[]>(VTT_TOOL_BUTTONS);
   readonly toolChange = output<VttToolId>();
+  /** More for the current tool (the measure tools), in a bar to the right of its button and next in Tab order */
+  readonly flyout = input<TemplateRef<unknown> | null>(null);
   readonly zoom = output<VttZoom>();
   readonly panels = input<readonly VttPanelToggle[]>([]);
   readonly panelShownChange = output<{ id: string; shown: boolean }>();
+
+  constructor() {
+    // a tool picked from a key, a menu or the page, not only its button: say which, after the first
+    const announcer = inject(LiveAnnouncer);
+    let first = true;
+    effect(() => {
+      const id = this.tool();
+      const label = untracked(this.tools).find((t) => t.id === id)?.label;
+      if (first) {
+        first = false;
+        return;
+      }
+      if (label) void announcer.announce(`${label} tool`, 'polite');
+    });
+  }
 }

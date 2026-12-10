@@ -2,29 +2,65 @@
 @let status = store.status();
 <div class="dnd-vtt-stage">
   <lib-vtt-canvas
-    [scene]="canvasScene()"
+    [scene]="gridFit.canvasScene()"
     [tokens]="store.tableTokens()"
-    [selectedId]="store.selectedId()"
+    [selectedIds]="store.selectedIds()"
     [tool]="store.tool()"
     [profile]="settings.profile()"
     [gridLinePx]="settings.gridLinePx()"
     [pings]="store.pings()"
     [theme]="appliedTheme()?.viewValue ?? null"
-    [gridPin]="fitting()?.draft?.pin ?? null"
-    [gridCover]="gridCover()"
+    [gridPin]="gridFit.fitting()?.draft?.pin ?? null"
+    [gridCover]="gridFit.gridCover()"
     [areas]="areas()"
+    [terrain]="tableAreas.terrain()"
+    [measure]="tableMeasure.own()"
+    [measureSettings]="settings.measure()"
+    [dragPath]="settings.dragPath()"
+    [cellsPen]="tableAreas.pen()"
+    [areaMode]="areaPicker.mode()"
+    [sharedMeasures]="store.measures()"
+    (measureChange)="tableMeasure.onChange($event.measure, $event.done)"
     [badgeView]="settings.badges()"
     (dropped)="onDrop($event)"
     (contextMenu)="onContextMenu($event)"
-    (tokenMove)="store.moveToken($event.tokenId, $event.cell)"
+    (tokensMove)="store.moveTokens($event)"
     (ping)="store.ping($event)"
     (tokenSelect)="store.pickToken($event)"
+    (tokensSelect)="store.selectMany($event.tokenIds, $event.mode)"
     (tokenQuickLook)="store.openStatBlockOf($event)"
     (problem)="onProblem($event)"
-    (mapSize)="mapSize.set($event)"
+    (mapSize)="gridFit.mapSize.set($event)"
     (toolAction)="onToolAction($event)"
+    (areasHover)="tableAreas.hover.set($event)"
   />
 </div>
+@if (tableAreas.hoverText(); as hover) {
+  <!-- the mouse's hover text; DM tools → Areas lists the same for the keyboard -->
+  <div class="dnd-vtt-area-hover" aria-hidden="true" [style.left.px]="hover.client.x" [style.top.px]="hover.client.y">
+    @for (area of hover.areas; track area.id) {
+      <p class="g-text-label m-0">{{ area.name }}</p>
+      @if (area.description) {
+        <p class="g-text-body-sm m-0">{{ area.description }}</p>
+      }
+    }
+  </div>
+}
+@if (tableAreas.drawing(); as drawing) {
+  <lib-dnd-vtt-area-draw-bar
+    class="dnd-vtt-fit"
+    [name]="drawing.name"
+    [count]="tableAreas.count()"
+    [cursorLabel]="tableAreas.cursorLabel()"
+    [pen]="tableAreas.pen()"
+    [busy]="store.busy()"
+    (penChange)="tableAreas.setPen($event)"
+    (cursorMove)="tableAreas.moveCursor($event.step, $event.mark)"
+    (cursorToggle)="tableAreas.toggleCursor()"
+    (done)="tableAreas.done()"
+    (drawingCancel)="tableAreas.cancel()"
+  />
+}
 <h1 class="g-text-h1 sr-only">{{ shown?.name ?? 'Table' }}</h1>
 <header class="dnd-vtt-top">
   <div class="dnd-vtt-bar">
@@ -36,10 +72,54 @@
     >
       <mat-icon>arrow_back</mat-icon>
     </a>
-    <p class="g-text-title dnd-vtt-scene-name m-0">{{ shown?.name }}</p>
+    @if (gm() && sceneRows().length) {
+      <!-- DMs: another scene in this tab, as DM tools' Open does; players see only theirs -->
+      <button
+        mat-button
+        type="button"
+        class="dnd-vtt-scene-pick"
+        [matMenuTriggerFor]="scenePicker"
+        [attr.aria-label]="'Scene: ' + (shown?.name ?? 'none') + '. Open another'"
+        matTooltip="Open another scene"
+      >
+        <span class="g-text-title dnd-vtt-scene-name">{{ shown?.name ?? 'No scene' }}</span>
+        <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+      </button>
+      <mat-menu #scenePicker="matMenu">
+        @if (store.requestedSceneId()) {
+          <button mat-menu-item type="button" (click)="sceneActions.open(null)">
+            <mat-icon>sync</mat-icon><span>Follow the table</span>
+          </button>
+        }
+        @for (row of sceneRows(); track row.scene.id) {
+          <button
+            mat-menu-item
+            type="button"
+            [attr.aria-current]="row.scene.id === shown?.id ? 'true' : null"
+            (click)="sceneActions.open(row.scene.id)"
+          >
+            <mat-icon>{{
+              row.scene.id === shown?.id ? 'check' : row.scene.id === store.activeSceneId() ? 'groups' : ''
+            }}</mat-icon>
+            <span [style.padding-inline-start.rem]="row.depth">
+              {{ row.scene.name }}{{ row.scene.id === store.activeSceneId() ? ' (everyone)' : '' }}
+            </span>
+          </button>
+        }
+      </mat-menu>
+    } @else {
+      <p class="g-text-title dnd-vtt-scene-name m-0">{{ shown?.name }}</p>
+    }
     @if (status === 'ready' && !store.live()) {
       <span class="g-text-label-sm g-color-warning" role="status">Reconnecting…</span>
     }
+    <!-- always there, so the screen reader hears it when the curtain goes down -->
+    <span class="dnd-vtt-curtain-banner" role="status">
+      @if (curtain.banner(); as banner) {
+        <span class="g-text-label g-color-warning"><mat-icon inline>visibility_off</mat-icon> {{ banner }}</span>
+        <button mat-button type="button" [disabled]="store.busy()" (click)="curtain.lift()">Lift</button>
+      }
+    </span>
   </div>
   <span class="dnd-vtt-spacer"></span>
   <div class="dnd-vtt-bar">
@@ -48,6 +128,8 @@
       [gridLinePx]="settings.gridLinePx()"
       [badges]="settings.badges()"
       [badgeGroups]="badgeGroups"
+      [explainPassage]="settings.measure().explain"
+      (explainPassageChange)="settings.setMeasure({ explain: $event })"
       (profileChange)="settings.setProfile($event)"
       (gridLinePxChange)="settings.setGridLinePx($event)"
       (badgeModeChange)="settings.setBadgeMode($event)"
@@ -71,6 +153,9 @@
       </button>
     }
     @if (gm()) {
+      <button mat-stroked-button type="button" aria-haspopup="dialog" (click)="curtain.open()">
+        <mat-icon>visibility_off</mat-icon> Curtain
+      </button>
       <button mat-stroked-button type="button" [attr.aria-pressed]="gmOpen()" (click)="gmOpen.set(!gmOpen())">
         <mat-icon>tune</mat-icon> DM tools
       </button>
@@ -81,18 +166,59 @@
     }
   </div>
 </header>
-@if (!fitting()) {
+@if (!gridFit.fitting()) {
   <lib-vtt-toolbar
     class="dnd-vtt-tools"
     [tool]="store.tool()"
     [panels]="panelToggles()"
+    [tools]="toolButtons()"
+    [flyout]="
+      store.tool() === 'measure'
+        ? measureBar
+        : store.tool() === 'select'
+          ? dragBar
+          : store.tool() === 'areas'
+            ? areasBar
+            : null
+    "
     (toolChange)="store.setTool($event)"
     (zoom)="onZoom($event)"
     (panelShownChange)="onPanelShown($event.id, $event.shown)"
   />
 }
-@if (fitting(); as fit) {
-  @if (mapSize(); as map) {
+<ng-template #areasBar>
+  <lib-vtt-areas-bar
+    [mode]="areaPicker.mode()"
+    [picked]="areaPicker.pickedLabel()"
+    (modeChange)="areaPicker.mode.set($event)"
+    (pick)="areaPicker.pickNext($event)"
+    (pickedMove)="areaPicker.movePicked($event)"
+    (pickedRedraw)="onRedrawPicked()"
+    (pickedRemove)="onRemovePicked()"
+    (pickedMenu)="onPickedMenu($event)"
+  />
+</ng-template>
+<ng-template #dragBar>
+  <lib-vtt-drag-bar [path]="settings.dragPath()" (pathChange)="settings.setDragPath($event)" />
+</ng-template>
+<ng-template #measureBar>
+  <lib-vtt-measure-bar
+    [settings]="settings.measure()"
+    [cursorLabel]="tableMeasure.cursorLabel()"
+    [others]="clearableMeasures()"
+    (settingsChange)="tableMeasure.setSettings($event)"
+    (otherClear)="tableMeasure.clearOther($event)"
+    (everyoneClear)="tableMeasure.clearEveryone()"
+    (measureClear)="tableMeasure.clear()"
+    (cursorFocus)="tableMeasure.focusCursor()"
+    (cursorBlur)="tableMeasure.blurCursor()"
+    (cursorMove)="tableMeasure.moveCursor($event)"
+    (cursorStart)="tableMeasure.startHere()"
+    (cursorBack)="tableMeasure.removeStop()"
+  />
+</ng-template>
+@if (gridFit.fitting(); as fit) {
+  @if (gridFit.mapSize(); as map) {
     <lib-vtt-grid-fit
       class="dnd-vtt-fit"
       [draft]="fit.draft"
@@ -101,13 +227,26 @@
       [across]="fit.across"
       [down]="fit.down"
       [busy]="store.busy()"
-      (draftChange)="onFitDraft($event)"
-      (modeChange)="onFitMode($event)"
-      (boxCellsChange)="onFitBoxCells($event)"
-      (save)="onFitSave()"
-      (dismiss)="endFit()"
+      (draftChange)="gridFit.setDraft($event)"
+      (modeChange)="gridFit.setMode($event)"
+      (boxCellsChange)="gridFit.setBoxCells($event)"
+      (save)="gridFit.save()"
+      (dismiss)="gridFit.end()"
     />
   }
+}
+@if (layersOpen()) {
+  <lib-dnd-vtt-layers-panel
+    class="dnd-vtt-layers"
+    [libVttPanel]="settings.panels()['layers']"
+    (libVttPanelChange)="settings.setPanel('layers', $event)"
+    [areas]="store.areas()"
+    [view]="settings.layers()"
+    [gm]="gm()"
+    (viewChange)="settings.setLayers($event)"
+    (areaMenu)="onAreaMenu($event.areaId, $event.client)"
+    (dismiss)="settings.setPanelOpen('layers', false)"
+  />
 }
 @if (tokenListOpen()) {
   <lib-vtt-token-list
@@ -116,14 +255,15 @@
     (libVttPanelChange)="settings.setPanel('token-list', $event)"
     [scene]="store.scene()"
     [tokens]="store.tableTokens()"
-    [selectedId]="store.selectedId()"
+    [selectedIds]="store.selectedIds()"
     (tokenSelect)="store.select($event)"
-    (tokenMove)="store.moveToken($event.tokenId, $event.cell)"
+    (tokensSelect)="store.selectMany($event.tokenIds, $event.mode)"
+    (tokensMove)="store.moveTokens($event)"
     (contextMenu)="onContextMenu($event)"
     (dismiss)="settings.setPanelOpen('token-list', false)"
   />
 }
-@if (store.encounter(); as fight) {
+@if (store.encounter() ?? store.fightsElsewhere()[0] ?? null; as fight) {
   <!-- hidden, not removed, so it still announces each turn -->
   <lib-dnd-vtt-initiative
     class="dnd-vtt-initiative"
@@ -133,16 +273,18 @@
     [encounter]="fight"
     [tokens]="store.tokens()"
     [gm]="gm()"
+    [elsewhere]="fight !== store.encounter()"
     [busy]="store.combatBusy()"
     (combatantSelect)="store.select($event)"
-    (roll)="store.rollInitiative($event)"
+    (roll)="store.rollInitiative($event, 'normal', fight)"
     (initiativeChange)="store.updateCombatant($event.combatantId, { initiative: $event.initiative })"
-    (next)="store.nextTurn()"
+    (next)="store.nextTurn(fight)"
     (previous)="store.previousTurn()"
     (sort)="store.sortInitiative()"
     (end)="store.endEncounter()"
     (move)="store.updateCombatant($event.combatantId, { before_combatant_id: $event.beforeId })"
     (remove)="store.leaveFight($event)"
+    (movedAwayChange)="store.updateCombatant($event.combatantId, { moved_away: $event.movedAway })"
   />
 }
 @if (store.selected(); as token) {
@@ -154,6 +296,7 @@
     [gm]="gm()"
     [busy]="store.busy()"
     [card]="cardFor(token)"
+    [sceneNames]="sceneNames()"
     [canCast]="store.mine().length > 0"
     [badgePick]="settings.badges().tokens[token.id] ?? null"
     [keptOpen]="store.frameLocked()"
@@ -196,11 +339,29 @@
       [characters]="store.characters()"
       [mine]="store.mine()"
       (add)="openAddEffect(token.id)"
-      (effectRemove)="store.removeEffect($event.target, $event.effectId)"
+      (effectRemove)="onRemoveEffects($event.target, [$event.effectId])"
       (effectsClear)="onClearEffects($event.target, $event.effects)"
       (dismiss)="statusOpen.set(false)"
     />
   }
+} @else if (store.selectedTokens().length > 1) {
+  <!-- in the frame's place, where the frame was moved to -->
+  <lib-dnd-vtt-selection-bar
+    class="dnd-vtt-token"
+    [libVttPanel]="settings.panels()['frame']"
+    (libVttPanelChange)="settings.setPanel('frame', $event)"
+    [tokens]="store.selectedTokens()"
+    [gm]="gm()"
+    [busy]="store.busy()"
+    [removable]="selection.removable().length"
+    [joinable]="selection.joinable().length"
+    [canAddStatus]="selection.canAddStatus()"
+    (remove)="selection.remove()"
+    (addStatus)="selection.addStatus()"
+    (join)="selection.join($event)"
+    (hide)="selection.hide($event)"
+    (dismiss)="store.select(null)"
+  />
 }
 @if (gm() && gmOpen()) {
   <lib-dnd-vtt-gm-panel
@@ -212,7 +373,7 @@
     [currentSceneId]="shown?.id ?? null"
     [following]="store.requestedSceneId() === null"
     [characters]="store.characters()"
-    [arrivalZone]="store.arrivalZone()"
+    [arrivalArea]="store.arrivalArea()"
     [tableSettings]="store.tableSettings()"
     [markerAt]="markerAt()"
     [openTab]="gmTab()"
@@ -221,23 +382,29 @@
     [recentlyDeleted]="store.recentlyDeleted()"
     [placed]="store.placed()"
     [busy]="store.busy()"
-    [hasMap]="mapSize() !== null"
+    [hasMap]="gridFit.mapSize() !== null"
     (fitGrid)="onFitGrid()"
-    (saveStart)="onSaveStart()"
-    (resetToStart)="onResetToStart()"
-    (openScene)="onOpenScene($event)"
+    (saveStart)="sceneActions.saveStart()"
+    (resetToStart)="sceneActions.resetToStart()"
+    (openScene)="sceneActions.open($event)"
     (activateScene)="store.activateScene($event)"
-    (createScene)="onCreateScene($event)"
+    (createScene)="sceneActions.create($event)"
     (addCharacter)="store.addCharacterToken($event)"
     (addMarker)="store.addMarker($event)"
     (moveMember)="store.moveMember($event.userId, $event.sceneId)"
     (updateScene)="store.updateScene($event.id, $event.fields)"
-    (deleteScene)="onDeleteScene($event)"
+    (deleteScene)="sceneActions.delete($event)"
     (openRecentlyDeleted)="store.loadRecentlyDeleted()"
     (restoreScene)="store.restoreScene($event)"
     (placeParty)="store.placeParty()"
+    [areas]="store.areas()"
+    [drawingArea]="!!tableAreas.drawing()"
+    (createArea)="onDrawArea($event)"
+    (changeArea)="store.updateArea($event.areaId, $event.fields)"
+    (redrawArea)="onDrawArea($event)"
+    (removeArea)="store.removeArea($event)"
     (drawArrivalZone)="onDrawZone()"
-    (clearArrivalZone)="store.setArrivalZone(null)"
+    (clearArrivalZone)="onClearArrival()"
     (clearMarkerAt)="markerAt.set(null)"
     (updateTableSettings)="store.updateTableSettings($event)"
     (dismiss)="gmOpen.set(false)"
@@ -253,6 +420,17 @@
       (queryChange)="store.searchMonsters($event)"
       (place)="store.placeMonsters($event)"
       (statBlockOpen)="store.openStatBlock($event)"
+      (clearPlaceAt)="markerAt.set(null)"
+    />
+    <lib-dnd-vtt-saved-markers
+      dndVttSavedMarkers
+      [markers]="store.savedMarkers()"
+      [busy]="store.savedMarkersBusy()"
+      [placeAt]="markerAt()"
+      (place)="store.placeSavedMarker($event.markerId, $event.count, markerAt())"
+      (markerCreate)="store.createSavedMarker($event)"
+      (markerUpdate)="store.updateSavedMarker($event.markerId, $event.changes)"
+      (markerRemove)="onRemoveSavedMarker($event)"
       (clearPlaceAt)="markerAt.set(null)"
     />
   </lib-dnd-vtt-gm-panel>
@@ -274,23 +452,33 @@
     [placeable]="store.placeable()"
     [mine]="store.mine()"
     [canSummon]="store.canSummon()"
-    [hasZone]="store.arrivalZone() !== null"
+    [hasZone]="store.arrivalArea() !== null"
     [summonAt]="summonAt()"
     [busy]="store.busy()"
-    (placeCharacter)="store.placeOwnCharacter($event)"
+    (placeCharacter)="store.placeOwnCharacter($event, store.arrivalArea()?.cells ?? null)"
     (summon)="store.summon($event.fields, $event.at)"
     (clearSummonAt)="summonAt.set(null)"
     (dismiss)="trayOpen.set(false)"
-  />
-}
-@if (drawingZone()) {
-  <div class="dnd-vtt-banner" role="status">
-    <span class="g-text-body">Drag over the cells where arriving characters go.</span>
-    <button mat-button type="button" (click)="endZone()">Cancel</button>
-  </div>
+  >
+    @if (tableAreas.spellCasters().length || tableAreas.ownSpellAreas().length) {
+      <lib-dnd-vtt-areas-panel
+        [kinds]="['spell']"
+        [areas]="tableAreas.ownSpellAreas()"
+        [casters]="tableAreas.spellCasters()"
+        [gm]="false"
+        [busy]="store.busy()"
+        [drawing]="!!tableAreas.drawing()"
+        (create)="onDrawArea($event)"
+        (areaChange)="store.updateArea($event.areaId, $event.fields)"
+        (redraw)="onDrawArea($event)"
+        (remove)="store.removeArea($event)"
+      />
+    }
+  </lib-dnd-vtt-player-tray>
 }
 @let open = menu();
 <div
+  #tableMenuTrigger="matMenuTrigger"
   class="dnd-vtt-menu-anchor"
   aria-hidden="true"
   [style.left.px]="open?.at?.client?.x ?? 0"
@@ -335,6 +523,21 @@
       <p class="g-text-body m-0">{{ store.goneReason() }}</p>
       <a mat-stroked-button routerLink="/dnd/campaigns">Campaigns</a>
     </div>
+  </div>
+} @else if (status === 'ready' && store.curtained()) {
+  <div class="dnd-vtt-message dnd-vtt-curtained">
+    <lib-dnd-vtt-curtain
+      [cards]="store.curtainCards()"
+      [characters]="store.characters()"
+      [userId]="store.userId()"
+      [busy]="store.busy()"
+      (healthChange)="store.updateHealth($event.target, $event.change)"
+      (undo)="store.undoHealth($event)"
+      (concentrationDrop)="store.dropConcentration($event)"
+      (statusAdd)="curtain.addStatus($event.token, $event.card)"
+      (effectRemove)="onRemoveEffects($event.target, [$event.effectId])"
+      (effectsClear)="onClearEffects($event.target, $event.effects)"
+    />
   </div>
 } @else if (status === 'ready' && !shown) {
   <div class="dnd-vtt-message" role="status">

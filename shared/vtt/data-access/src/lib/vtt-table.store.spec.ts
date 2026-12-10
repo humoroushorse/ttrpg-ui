@@ -189,6 +189,60 @@ describe('VttTableStore', () => {
     store.moveToken('a', { x: 3, y: 3 });
     expect(transport.sent).toHaveLength(0);
   });
+  it('moves several as one command, leaving out those it may not move', () => {
+    const { store, transport } = opened([token('a', 1, 1), token('b', 2, 1), token('c', 3, 1, { canMove: false })]);
+    store.moveTokens([
+      { tokenId: 'a', cell: { x: 1, y: 2 } },
+      { tokenId: 'b', cell: { x: 2, y: 2 } },
+      { tokenId: 'c', cell: { x: 3, y: 2 } },
+    ]);
+    expect(transport.sent).toHaveLength(1);
+    expect(transport.sent[0].command).toMatchObject({
+      type: 'tokens.move',
+      moves: [
+        { tokenId: 'a', cell: { x: 1, y: 2 } },
+        { tokenId: 'b', cell: { x: 2, y: 2 } },
+      ],
+    });
+    expect(store.tokens().get('b')?.cell).toEqual({ x: 2, y: 2 });
+    expect(store.tokens().get('c')?.cell).toEqual({ x: 3, y: 1 });
+  });
+  it('sends one token of a group as token.move', () => {
+    const { store, transport } = opened([token('a', 1, 1), token('c', 3, 1, { canMove: false })]);
+    store.moveTokens([
+      { tokenId: 'a', cell: { x: 1, y: 2 } },
+      { tokenId: 'c', cell: { x: 3, y: 2 } },
+    ]);
+    expect(transport.sent[0].command).toMatchObject({ type: 'token.move', tokenId: 'a' });
+  });
+  it('puts every token of a refused group move back, and says none moved', () => {
+    const { store, transport } = opened([token('a', 1, 1), token('b', 2, 1)]);
+    store.moveTokens([
+      { tokenId: 'a', cell: { x: 1, y: 2 } },
+      { tokenId: 'b', cell: { x: 2, y: 2 } },
+    ]);
+    transport.sent[0].reply.error({ status: 422, message: 'moves[1]: y must be between 0 and 14' });
+    expect(store.tokens().get('a')?.cell).toEqual({ x: 1, y: 1 });
+    expect(store.tokens().get('b')?.cell).toEqual({ x: 2, y: 1 });
+    expect(store.notice()?.text).toBe('None of them moved. b: y must be between 0 and 14');
+  });
+  it("says why a group move was refused when the server doesn't name a token", () => {
+    const { store, transport } = opened([token('a', 1, 1), token('b', 2, 1)]);
+    store.moveTokens([
+      { tokenId: 'a', cell: { x: 1, y: 2 } },
+      { tokenId: 'b', cell: { x: 2, y: 2 } },
+    ]);
+    transport.sent[0].reply.error({ status: 422, message: 'type must be one of ping, token.move' });
+    expect(store.notice()?.text).toBe('None of them moved: type must be one of ping, token.move');
+  });
+  it('refuses more than 50 at once, and says so', () => {
+    const many = Array.from({ length: 51 }, (_, i) => token(`t${i}`, i % 20, Math.floor(i / 20)));
+    const { store, transport } = opened(many);
+    store.moveTokens(many.map((t) => ({ tokenId: t.id, cell: { x: t.cell.x, y: t.cell.y + 1 } })));
+    expect(transport.sent).toHaveLength(0);
+    expect(store.moves().size).toBe(0);
+    expect(store.notice()?.text).toBe('Move at most 50 tokens at once.');
+  });
 
   it('follows the scene players are sent to', () => {
     const { store, transport } = opened();

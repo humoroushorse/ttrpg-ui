@@ -7,6 +7,9 @@ import {
   VttEvent,
   VttRoute,
   VttScene,
+  VttShapeOrigin,
+  VttPassage,
+  VttCoverRule,
   VttTableLoad,
   VttToken,
   VttTokenLook,
@@ -21,6 +24,33 @@ export interface VttSystem<TData = unknown> {
   distance(route: VttRoute, scene: VttScene): number;
   /** "30 ft" */
   label(distance: number, scene: VttScene): string;
+  /** What each step of a steps route costs, in the scene's units, the first step first: shown on its cell */
+  stepCosts?(route: VttRoute, scene: VttScene): number[];
+  /** Where shapes start on the grid unless the viewer picks; without it, the middle of a square */
+  shapeOrigin?: VttShapeOrigin;
+  /** Which squares a shape covers unless the viewer picks; without it, those whose middle is inside */
+  shapeCover?: VttCoverRule;
+  /**
+   * How far a square is, in moves, `across` and `down` squares from a shape's start (each counted from 1 for the
+   * squares touching a corner start, 0 for a middle start's own square): D&D's 5-10-5 makes circles round. Without
+   * it, the longer of the two
+   */
+  shapeMoves?(across: number, down: number): number;
+  /**
+   * What `other` is to a path past it: `mover` is the token on the path, or null for a path from an empty square.
+   * Without it, every token can be crossed but not stopped on
+   */
+  passage?(mover: VttToken<TData> | null, other: VttToken<TData>): VttPassage;
+  /**
+   * Why a path may cross `other` when the rules make an exception ("two sizes bigger"), for the viewer's learning
+   * notes; null when it's simply crossable (an ally)
+   */
+  passageNote?(mover: VttToken<TData> | null, other: VttToken<TData>): string | null;
+  /**
+   * What one step of a path costs, in squares, so the cheapest can be found; it should agree with `distance`.
+   * Without it, 1, and 2 onto difficult terrain
+   */
+  stepCost?(step: { diagonal: boolean; difficult: boolean }): number;
   /** How to draw a token: its ring, badges, whether it's faded */
   look(token: VttToken<TData>): VttTokenLook;
   /** The badge groups (VttBadge.group) the viewer can show or hide, in the table's settings */

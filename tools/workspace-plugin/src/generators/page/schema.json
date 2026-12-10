@@ -30,7 +30,7 @@
           { "value": "view-all", "label": "view-all: the list, a server-paged table (path '')" },
           {
             "value": "view",
-            "label": "view: one entity from route resources (path ':id', or ':source/:slug' for a catalog entity)"
+            "label": "view: one entity from route resources (path ':id', or ':slug' for a catalog entity)"
           },
           {
             "value": "create",
@@ -56,7 +56,7 @@
     "catalog": {
       "type": "boolean",
       "default": false,
-      "description": "The feature is a dnd catalog entity (generated with --catalog): view and edit live at :source/:slug, and view-all gets the source and edition columns."
+      "description": "The feature is a dnd catalog entity (generated with --catalog): view lives at :slug (?source= picks the version), edit at :source/:slug/edit, and view-all gets the source and edition columns."
     },
     "singular": {
       "type": "string",

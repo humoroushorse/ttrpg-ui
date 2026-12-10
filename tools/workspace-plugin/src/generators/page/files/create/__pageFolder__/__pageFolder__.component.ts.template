@@ -58,7 +58,12 @@ export class <%= pageClass %> {
     this.submitted.set(true);
     this.store.create({
       body: parsed.body,
-      onCreated: (<%= singularProp %>) => this.router.navigate(<%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>(<%= singularProp %>)),
+<% if (catalog) { %>      onCreated: (<%= singularProp %>) => {
+        const link = <%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>(<%= singularProp %>);
+        this.router.navigate([...link.commands], { queryParams: link.queryParams });
+      },
+<% } else { %>      onCreated: (<%= singularProp %>) => this.router.navigate(<%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>(<%= singularProp %>)),
+<% } %>
     });
   }
 }

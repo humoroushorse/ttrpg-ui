@@ -17,8 +17,8 @@ describe('PageDndSpellsViewComponent', () => {
     fixture = TestBed.createComponent(PageDndSpellsViewComponent);
     component = fixture.componentInstance;
     const idle = () => resourceFromSnapshots(() => ({ status: 'idle' as const, value: undefined }));
-    fixture.componentRef.setInput('spell', idle());
-    fixture.componentRef.setInput('printings', idle());
+    fixture.componentRef.setInput('lookup', idle());
+    fixture.componentRef.setInput('suggestions', idle());
     fixture.detectChanges();
   });
 

@@ -101,7 +101,8 @@ export class PageDndSpellsViewAllComponent implements OnInit {
       cellDataType: 'text',
       // the value stays the source object (the filter matches its slug); the cell shows "PHB (2024)"
       valueFormatter: ({ value, data }) => `${(value as Spell['source']).name_short} (${data.dnd_version_year})`,
-      sortable: false,
+      // the API sorts it by short name, then edition: PHB (2014) before PHB (2024)
+      sortable: true,
       filter: 'appApiSetColumnFilter',
       filterParams: { appValuesPage: (query) => this.spellApi.getSourceOptions(query) },
     },

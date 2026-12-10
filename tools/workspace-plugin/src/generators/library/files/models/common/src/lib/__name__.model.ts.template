@@ -1,9 +1,11 @@
 <% if (api) { %>import { EntityId, SelectEntityId } from '@ngrx/signals/entities';
-
+<% } %><% if (catalog) { %>import { SharedModels } from '@ttrpg-ui/shared/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+<% } %><% if (api || catalog) { %>
 <% } %><% if (catalog) { %>/** The source an entry is printed in, as entries carry it */
 export interface SourceRef {
   id: string;
-  /** phb_2024; the first part of the entry's URL */
+  /** phb_2024; the entry URL's ?source= */
   slug: string;
   name: string;
   /** PHB */
@@ -15,7 +17,7 @@ export interface <%= Singular %>Schema {
   id: string;
   source_id: string;
   source: SourceRef;
-  /** unique within its source; the second part of the entry's URL */
+  /** unique within its source; the last part of the entry's URL */
   slug: string;
   name: string;
   /** "2024" */
@@ -42,14 +44,9 @@ export const select<%= Singular %>Id: SelectEntityId<<%= Singular %>Schema> = (<
 
 export const select<%= Singular %>IdKey: EntityId = 'id' as keyof <%= Singular %>Schema;
 <% } %><% if (catalog) { %>
-/** The <%= singular %> page's URL: /<%= scope %>/<%= name %>/:source/:slug (phb_2024/...) */
-export const <%= routeFn %> = (<%= singularProp %>: Pick<<%= Singular %>Schema, 'slug' | 'source'>): string[] => [
-  '/',
-  '<%= scope %>',
-  '<%= name %>',
-  <%= singularProp %>.source.slug,
-  <%= singularProp %>.slug,
-];
+/** The <%= singular %> page's URL, to this version: /dnd/<%= name %>/:slug?source=:source */
+export const <%= routeFn %> = (<%= singularProp %>: Pick<<%= Singular %>Schema, 'slug' | 'source'>): SharedModels.Route.Link =>
+  DndCatalogModels.Catalog.catalogLink('<%= name %>', <%= singularProp %>);
 <% } else if (location === 'features') { %>
 /** The <%= singular %> page's URL: /<%= scope %>/<%= name %>/:id */
 export const <%= routeFn %> = (<%= singularProp %>: Pick<<%= Singular %>Schema, 'id'>): string[] => [

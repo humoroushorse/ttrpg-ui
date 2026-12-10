@@ -1,6 +1,6 @@
 import { VttToken } from '@ttrpg-ui/shared/vtt/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { describeToken, DND_VTT_SYSTEM } from './dnd-vtt.system';
+import { describeToken, DND_VTT_SYSTEM, healthBadges, tokenStatuses } from './dnd-vtt.system';
 
 type Data = DndVttModels.Vtt.DndTokenData;
 type Effect = DndVttModels.Vtt.VttEffectSchema;
@@ -27,6 +27,8 @@ const token = (data: Partial<Data> = {}, layer: VttToken['layer'] = 'tokens'): V
     playerDisposition: null,
     monsterId: null,
     seenBy: 'everyone',
+    away: false,
+    awayIn: [],
     health: null,
     combat: null,
     ...data,
@@ -85,5 +87,57 @@ describe('who sees a token', () => {
       'hostile, only its players see it',
     );
     expect(describeToken(token({}, 'gm'))).toBe('hostile, hidden from players');
+  });
+});
+
+describe('an away token', () => {
+  it('is faded, without the hidden mark, and says so', () => {
+    const away = token({ kind: 'character', characterId: 'c1', disposition: 'party', away: true });
+    const look = DND_VTT_SYSTEM.look(away);
+    expect([look.dim, look.hiddenMark]).toEqual([true, false]);
+    expect(describeToken(away)).toBe('party, away');
+  });
+});
+
+describe('the same status from several sources', () => {
+  const poisoned = (id: string, key = false): Effect => ({
+    ...effect('Poisoned', 'bad', key),
+    id,
+    condition: 'poisoned',
+  });
+  const spell = (id: string, name: string): Effect => ({ ...effect(name, 'good'), id, kind: 'spell' });
+  const health = (effects: Effect[]): DndVttModels.Vtt.VttTokenHealthSchema => ({
+    cue: 'healthy',
+    effects,
+    exhaustion: 0,
+  });
+  const effectTiles = (effects: Effect[]) => healthBadges(health(effects)).filter((b) => b.group === 'effects');
+
+  it('is one status: a condition by its code, a spell by its name whatever its case', () => {
+    const statuses = tokenStatuses([poisoned('p1'), spell('b1', 'Bless'), poisoned('p2'), spell('b2', 'bless ')]);
+    expect(statuses.map((s) => [s.first.name, s.effects.map((e) => e.id)])).toEqual([
+      ['Poisoned', ['p1', 'p2']],
+      ['Bless', ['b1', 'b2']],
+    ]);
+  });
+
+  it('is key, and first, when any of its sources is', () => {
+    const [first] = tokenStatuses([spell('b1', 'Bless'), poisoned('p1'), poisoned('p2', true)]);
+    expect([first.first.id, first.key, first.effects.length]).toEqual(['p2', true, 2]);
+  });
+
+  it('takes one tile on the token, and the "+n" counts statuses', () => {
+    expect(effectTiles([poisoned('p1'), poisoned('p2'), poisoned('p3')])).toHaveLength(1);
+    const many = ['Blinded', 'Charmed', 'Deafened', 'Frightened', 'Grappled', 'Prone'].map((name) =>
+      effect(name, 'bad'),
+    );
+    const tiles = effectTiles([...many, effect('Prone', 'bad')]);
+    expect(tiles.map((t) => t.value).slice(4)).toEqual(['+2']);
+  });
+
+  it('says how many sources to a screen reader', () => {
+    expect(describeToken(token({ health: health([poisoned('p1'), poisoned('p2')]) }))).toBe(
+      'hostile, healthy, Poisoned (2 sources)',
+    );
   });
 });

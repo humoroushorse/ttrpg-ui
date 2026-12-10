@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { catalogViewRoutes } from '@ttrpg-ui/features/dnd/catalog/data-access';
 import { DndSpeciesShellComponent } from './species-shell.component';
 import { PageDndSpeciesViewComponent } from './pages/page-dnd-species-view/page-dnd-species-view.component';
 import { speciesRouteResources } from '@ttrpg-ui/features/dnd/species/data-access';
@@ -11,7 +12,7 @@ export const dndSpeciesRoutes: Route[] = [
     component: DndSpeciesShellComponent,
     children: [
       { path: '', component: PageDndSpeciesViewAllComponent },
-      { path: ':source/:slug', component: PageDndSpeciesViewComponent, resources: speciesRouteResources },
+      ...catalogViewRoutes('species', PageDndSpeciesViewComponent, speciesRouteResources),
     ],
   },
 ];

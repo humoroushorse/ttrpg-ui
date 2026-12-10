@@ -1,0 +1,37 @@
+<div class="dnd-vtt-curtain">
+  <h2 class="g-text-h2 m-0">The DM is setting the scene</h2>
+  <p class="g-text-body m-0">The map comes back when the DM lifts the curtain. Your characters are here meanwhile.</p>
+  <div class="dnd-vtt-curtain-cards">
+    @for (entry of shown(); track entry.card.character_id) {
+      <div class="dnd-vtt-curtain-card">
+        <lib-dnd-vtt-token-card
+          [token]="entry.token"
+          [card]="entry.card"
+          [busy]="busy()"
+          [onMap]="false"
+          (healthChange)="healthChange.emit($event)"
+          (undo)="undo.emit($event)"
+          (concentrationDrop)="concentrationDrop.emit($event)"
+          (statusAdd)="statusAdd.emit({ token: entry.token, card: entry.card })"
+          (statusesOpen)="statusesOf.set(entry.card.character_id)"
+        />
+        @if (statusesOf() === entry.card.character_id) {
+          <lib-dnd-vtt-status-panel
+            [token]="entry.token"
+            [card]="entry.card"
+            [busy]="busy()"
+            [userId]="userId()"
+            [characters]="characters()"
+            [mine]="mine()"
+            (add)="statusAdd.emit({ token: entry.token, card: entry.card })"
+            (effectRemove)="effectRemove.emit($event)"
+            (effectsClear)="effectsClear.emit($event)"
+            (dismiss)="statusesOf.set(null)"
+          />
+        }
+      </div>
+    } @empty {
+      <p class="g-text-body-sm m-0">You have no characters in this campaign.</p>
+    }
+  </div>
+</div>

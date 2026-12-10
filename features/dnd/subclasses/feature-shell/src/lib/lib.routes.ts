@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { catalogViewRoutes } from '@ttrpg-ui/features/dnd/catalog/data-access';
 import { DndSubclassesShellComponent } from './subclasses-shell.component';
 import { PageDndSubclassesViewComponent } from './pages/page-dnd-subclasses-view/page-dnd-subclasses-view.component';
 import { subclassRouteResources } from '@ttrpg-ui/features/dnd/subclasses/data-access';
@@ -11,7 +12,7 @@ export const dndSubclassesRoutes: Route[] = [
     component: DndSubclassesShellComponent,
     children: [
       { path: '', component: PageDndSubclassesViewAllComponent },
-      { path: ':source/:slug', component: PageDndSubclassesViewComponent, resources: subclassRouteResources },
+      ...catalogViewRoutes('subclasses', PageDndSubclassesViewComponent, subclassRouteResources),
     ],
   },
 ];

@@ -1,0 +1,143 @@
+<div class="vtt-measure-bar" role="group" aria-label="Measure">
+  @for (k of kinds; track k.kind) {
+    <button
+      mat-icon-button
+      type="button"
+      [class.vtt-measure-current]="settings().kind === k.kind"
+      [attr.aria-pressed]="settings().kind === k.kind"
+      [attr.aria-label]="k.label"
+      [matTooltip]="k.label"
+      matTooltipPosition="right"
+      (click)="settingsChange.emit({ kind: k.kind })"
+    >
+      <mat-icon>{{ k.icon }}</mat-icon>
+    </button>
+  }
+  <div class="vtt-measure-divider" role="separator"></div>
+  <button
+    mat-icon-button
+    type="button"
+    [class.vtt-measure-current]="settings().sticky"
+    [attr.aria-pressed]="settings().sticky"
+    aria-label="Keep it after letting go"
+    [matTooltip]="settings().sticky ? 'Kept after letting go: on' : 'Kept after letting go: off'"
+    matTooltipPosition="right"
+    (click)="settingsChange.emit({ sticky: !settings().sticky })"
+  >
+    <mat-icon>push_pin</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    [class.vtt-measure-current]="settings().shared"
+    [attr.aria-pressed]="settings().shared"
+    aria-label="Show it to everyone"
+    [matTooltip]="settings().shared ? 'Shown to everyone: on' : 'Shown to everyone: off'"
+    matTooltipPosition="right"
+    (click)="settingsChange.emit({ shared: !settings().shared })"
+  >
+    <mat-icon>groups</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="Measure settings"
+    matTooltip="Measure settings"
+    matTooltipPosition="right"
+    [matMenuTriggerFor]="look"
+  >
+    <mat-icon>tune</mat-icon>
+  </button>
+  @if (others().length) {
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Clear measures"
+      matTooltip="Clear measures"
+      matTooltipPosition="right"
+      [matMenuTriggerFor]="clearMenu"
+    >
+      <mat-icon>backspace</mat-icon>
+    </button>
+  } @else {
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Clear the measure"
+      matTooltip="Clear the measure (Esc)"
+      matTooltipPosition="right"
+      (click)="measureClear.emit()"
+    >
+      <mat-icon>backspace</mat-icon>
+    </button>
+  }
+  <!-- the keyboard's way to measure: its own focus, so the arrows don't move tokens or the page -->
+  <div
+    class="vtt-measure-keys"
+    tabindex="0"
+    role="group"
+    aria-roledescription="cell cursor"
+    [attr.aria-label]="
+      'Measure with the keyboard: arrow keys move the cursor, Space starts a measure there and then adds a stop, Backspace takes the last stop away, Esc clears it. ' +
+      cursorLabel()
+    "
+    matTooltip="Measure with the keyboard"
+    matTooltipPosition="right"
+    (keydown)="onKey($event)"
+    (focus)="cursorFocus.emit()"
+    (blur)="cursorBlur.emit()"
+  >
+    <mat-icon aria-hidden="true">keyboard</mat-icon>
+    @if (cursorLabel()) {
+      <span class="vtt-measure-cursor g-text-body-sm">{{ cursorLabel() }}</span>
+    }
+  </div>
+</div>
+<mat-menu #clearMenu="matMenu">
+  <button mat-menu-item type="button" (click)="measureClear.emit()">Clear mine</button>
+  @for (other of others(); track other.userId) {
+    <button mat-menu-item type="button" (click)="otherClear.emit(other.userId)">Clear {{ other.name }}'s</button>
+  }
+  <button mat-menu-item type="button" (click)="everyoneClear.emit()">Clear everyone's</button>
+</mat-menu>
+<mat-menu #look="matMenu">
+  <p class="g-text-label-sm vtt-measure-heading" role="presentation">Shapes show</p>
+  @for (part of parts; track part.key) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="settings()[part.key]"
+      (click)="$event.stopPropagation(); toggle(part.key)"
+    >
+      <mat-icon>{{ settings()[part.key] ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+      <span>{{ part.label }}</span>
+    </button>
+  }
+  <p class="g-text-label-sm vtt-measure-heading" role="presentation">Shapes start at</p>
+  @for (option of origins; track option.value) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="rules().origin === option.value"
+      (click)="settingsChange.emit({ origin: option.value })"
+    >
+      <mat-icon>{{ rules().origin === option.value ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+      <span>{{ option.label }}</span>
+    </button>
+  }
+  <p class="g-text-label-sm vtt-measure-heading" role="presentation">A square is covered when</p>
+  @for (option of covers; track option.value) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="rules().cover === option.value"
+      (click)="settingsChange.emit({ cover: option.value })"
+    >
+      <mat-icon>{{ rules().cover === option.value ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+      <span>{{ option.label }}</span>
+    </button>
+  }
+</mat-menu>

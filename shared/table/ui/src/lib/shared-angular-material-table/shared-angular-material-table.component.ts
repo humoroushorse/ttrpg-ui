@@ -30,7 +30,7 @@ import { CdkDragDrop, CdkDrag, CdkDropList, CdkDragPlaceholder, moveItemInArray 
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { Clipboard } from '@angular/cdk/clipboard';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, UrlTree } from '@angular/router';
 import { SharedTableToolsColumnSettingsComponent } from '../shared-table-tools-column-settings/shared-table-tools-column-settings.component';
 import { SharedTableToolsDownloadComponent } from '../shared-table-tools-download/shared-table-tools-download.component';
 import { MatButtonModule } from '@angular/material/button';
@@ -117,7 +117,7 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
   rowDoubleClicked = output<T>();
 
   /** Where a row opens: its `rowLinkField` cell becomes a link, and a click on the row follows it */
-  rowLink = input<((row: T) => string[]) | null>(null);
+  rowLink = input<((row: T) => string[] | SharedModels.Route.Link) | null>(null);
 
   rowLinkField = input('name');
 
@@ -410,10 +410,16 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
     const target = event.target as HTMLElement;
     if (!link || target.closest('a, button, input, mat-checkbox') || window.getSelection()?.toString()) return;
     if (event.metaKey || event.ctrlKey) {
-      window.open(this.router.serializeUrl(this.router.createUrlTree(link(row))), '_blank', 'noopener');
+      window.open(this.router.serializeUrl(this.rowUrl(row)), '_blank', 'noopener');
     } else {
-      void this.router.navigate(link(row));
+      void this.router.navigateByUrl(this.rowUrl(row));
     }
+  }
+
+  protected rowUrl(row: T): UrlTree {
+    const link = this.rowLink()!(row);
+    if (Array.isArray(link)) return this.router.createUrlTree(link);
+    return this.router.createUrlTree([...link.commands], { queryParams: link.queryParams });
   }
 
   /** The cell's copy menu; Shift + right-click leaves the browser's own menu */

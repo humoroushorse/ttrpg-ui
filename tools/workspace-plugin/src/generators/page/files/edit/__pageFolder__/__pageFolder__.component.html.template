@@ -1,9 +1,12 @@
-@let resource = <%= singularProp %>();
+@let resource = <% if (catalog) { %>lookup<% } else { %><%= singularProp %><% } %>();
 
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-2">
   <div>
     @if (loaded(); as <%= singularProp %>) {
-      <a mat-button [routerLink]="viewRoute(<%= singularProp %>)"><mat-icon>arrow_back</mat-icon> {{ <%= singularProp %>.name }}</a>
+<% if (catalog) { %>      @let link = viewRoute(<%= singularProp %>);
+      <a mat-button [routerLink]="link.commands" [queryParams]="link.queryParams"><mat-icon>arrow_back</mat-icon> {{ <%= singularProp %>.name }}</a>
+<% } else { %>      <a mat-button [routerLink]="viewRoute(<%= singularProp %>)"><mat-icon>arrow_back</mat-icon> {{ <%= singularProp %>.name }}</a>
+<% } %>
     } @else {
       <a mat-button routerLink="/<%= scope %>/<%= name %>"><mat-icon>arrow_back</mat-icon> <%= PluralTitle %></a>
     }

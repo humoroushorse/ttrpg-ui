@@ -21,13 +21,15 @@ import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
   host: {
     '[class]': "'dnd-vtt-polarity-' + effect().polarity",
     '[attr.role]': "decorative() ? null : 'img'",
-    '[attr.aria-label]': 'decorative() ? null : effect().name',
+    '[attr.aria-label]': 'decorative() ? null : (name() ?? effect().name)',
     '[attr.aria-hidden]': 'decorative() || null',
   },
 })
 export class DndVttSwatchComponent {
   readonly effect = input.required<DndVttModels.Vtt.VttEffectSchema>();
   readonly decorative = input(false, { transform: booleanAttribute });
+  /** what a screen reader calls it, when not the effect's own name: "Poisoned (2 sources)" */
+  readonly name = input<string | null>(null);
 
   protected readonly icon = computed(() => {
     const code = this.effect().condition;

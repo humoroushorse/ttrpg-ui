@@ -1,9 +1,11 @@
 import { EntityId, SelectEntityId } from '@ngrx/signals/entities';
+import { SharedModels } from '@ttrpg-ui/shared/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 /** The source an entry is printed in, as entries carry it */
 export interface SourceRef {
   id: string;
-  /** phb_2024; the first part of the entry's URL */
+  /** phb_2024; the entry URL's ?source= */
   slug: string;
   name: string;
   /** PHB */
@@ -40,7 +42,7 @@ export interface FeatSchema {
   id: string;
   source_id: string;
   source: SourceRef;
-  /** unique within its source; the second part of the entry's URL */
+  /** unique within its source; the last part of the entry's URL */
   slug: string;
   name: string;
   /** "2024" */
@@ -67,11 +69,6 @@ export const selectFeatId: SelectEntityId<FeatSchema> = (feat) => feat.id;
 
 export const selectFeatIdKey: EntityId = 'id' as keyof FeatSchema;
 
-/** The feat page's URL: /dnd/feats/:source/:slug (phb_2024/...) */
-export const featRoute = (feat: Pick<FeatSchema, 'slug' | 'source'>): string[] => [
-  '/',
-  'dnd',
-  'feats',
-  feat.source.slug,
-  feat.slug,
-];
+/** The feat page's URL, to this version: /dnd/feats/:slug?source=:source */
+export const featRoute = (feat: Pick<FeatSchema, 'slug' | 'source'>): SharedModels.Route.Link =>
+  DndCatalogModels.Catalog.catalogLink('feats', feat);

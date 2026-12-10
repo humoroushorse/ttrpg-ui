@@ -62,18 +62,7 @@ export class DndVttTransport implements VttTransport<Data> {
   }
 
   send(campaignId: string, command: VttCommand): Observable<VttCommandResult> {
-    const body: DndVttModels.Vtt.VttCommandBody =
-      command.type === 'token.move'
-        ? {
-            type: 'token.move',
-            command_id: command.commandId,
-            scene_id: command.sceneId,
-            token_id: command.tokenId,
-            x: command.cell.x,
-            y: command.cell.y,
-          }
-        : { type: 'ping', scene_id: command.sceneId, x: command.at.x, y: command.at.y };
-    return this.command(campaignId, body).pipe(map(({ seq }) => ({ seq })));
+    return this.command(campaignId, commandBody(command)).pipe(map(({ seq }) => ({ seq })));
   }
 
   /** A D&D command; the token comes back for token.add, the tokens for monster.place */
@@ -142,6 +131,35 @@ export class DndVttTransport implements VttTransport<Data> {
   }
 
   /** The campaign's trashed scenes, newest first, and how long they're kept (DMs) */
+  /** The campaign's saved markers, in the DMs' order */
+  savedMarkers(campaignId: string): Observable<DndVttModels.Vtt.VttSavedMarkerListSchema> {
+    return this.http
+      .get<DndVttModels.Vtt.VttSavedMarkerListSchema>(`${this.campaign(campaignId)}/saved-markers`)
+      .pipe(catchError(fail));
+  }
+
+  createSavedMarker(
+    campaignId: string,
+    marker: DndVttModels.Vtt.VttSavedMarkerInput,
+  ): Observable<DndVttModels.Vtt.VttSavedMarkerSchema> {
+    return this.http
+      .post<DndVttModels.Vtt.VttSavedMarkerSchema>(`${this.campaign(campaignId)}/saved-markers`, marker)
+      .pipe(catchError(fail));
+  }
+
+  updateSavedMarker(
+    markerId: string,
+    changes: DndVttModels.Vtt.VttSavedMarkerInput,
+  ): Observable<DndVttModels.Vtt.VttSavedMarkerSchema> {
+    return this.http
+      .patch<DndVttModels.Vtt.VttSavedMarkerSchema>(this.savedMarker(markerId), changes)
+      .pipe(catchError(fail));
+  }
+
+  deleteSavedMarker(markerId: string): Observable<void> {
+    return this.http.delete<void>(this.savedMarker(markerId)).pipe(catchError(fail));
+  }
+
   trash(campaignId: string): Observable<DndVttModels.Vtt.VttTrashSchema> {
     return this.http.get<DndVttModels.Vtt.VttTrashSchema>(`${this.campaign(campaignId)}/trash`).pipe(catchError(fail));
   }
@@ -191,11 +209,19 @@ export class DndVttTransport implements VttTransport<Data> {
       .pipe(catchError(fail));
   }
 
+  /** The DM's curtain, whole: down for every player but those it's lifted for, or up */
+  setCurtain(campaignId: string, curtain: DndVttModels.Vtt.VttCurtainSchema): Observable<VttCommandResult> {
+    return this.http.put<VttCommandResult>(`${this.campaign(campaignId)}/curtain`, curtain).pipe(catchError(fail));
+  }
   /** Everyone to this scene (null takes the table down) */
   setActiveScene(campaignId: string, sceneId: string | null): Observable<VttCommandResult> {
     return this.http
       .put<VttCommandResult>(`${this.campaign(campaignId)}/active-scene`, { scene_id: sceneId })
       .pipe(catchError(fail));
+  }
+
+  private savedMarker(markerId: string): string {
+    return `${this.base()}/saved-markers/${encodeURIComponent(markerId)}`;
   }
 
   private campaign(campaignId: string): string {
@@ -209,4 +235,26 @@ export class DndVttTransport implements VttTransport<Data> {
 
 function fail(error: unknown): Observable<never> {
   return throwError(() => toVttError(error));
+}
+function commandBody(command: VttCommand): DndVttModels.Vtt.VttCommandBody {
+  switch (command.type) {
+    case 'token.move':
+      return {
+        type: 'token.move',
+        command_id: command.commandId,
+        scene_id: command.sceneId,
+        token_id: command.tokenId,
+        x: command.cell.x,
+        y: command.cell.y,
+      };
+    case 'tokens.move':
+      return {
+        type: 'tokens.move',
+        command_id: command.commandId,
+        scene_id: command.sceneId,
+        moves: command.moves.map((move) => ({ token_id: move.tokenId, x: move.cell.x, y: move.cell.y })),
+      };
+    case 'ping':
+      return { type: 'ping', scene_id: command.sceneId, x: command.at.x, y: command.at.y };
+  }
 }

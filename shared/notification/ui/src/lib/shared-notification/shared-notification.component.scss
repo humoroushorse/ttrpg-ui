@@ -1,19 +1,17 @@
-
-
 .primary-border {
-  border-color: var(--primary-color);
+  border-color: var(--g-color-primary);
 }
 
 .primary-background {
-  background-color: var(--primary-color);
-  color: var(--primary-color-on-background);
+  background-color: var(--g-color-primary);
+  color: var(--g-color-on-primary);
 }
 
 .error-border {
-  border-color: var(--error-color);
+  border-color: var(--g-color-error);
 }
 
 .error-background {
-  background-color: var(--error-color);
-  color: var(--error-color-on-background);
+  background-color: var(--g-color-error);
+  color: var(--g-color-on-error);
 }

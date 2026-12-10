@@ -3,20 +3,17 @@
     <mat-icon>more_vert</mat-icon>
   </button>
   <mat-menu #actionsMenu="matMenu">
-    <a mat-menu-item type="button" [routerLink]="spellRoute(data)"><mat-icon>open_in_browser</mat-icon> View</a>
+    @let link = spellRoute(data);
+    <a mat-menu-item [routerLink]="link.commands" [queryParams]="link.queryParams">
+      <mat-icon>open_in_browser</mat-icon> View
+    </a>
 
     @if (canDelete()) {
-      <button mat-menu-item type="button" class="error-color" (click)="onDeleteClicked(data)">
+      <button mat-menu-item type="button" class="g-color-error" (click)="onDeleteClicked(data)">
         <mat-icon>delete_forever</mat-icon> Delete
       </button>
     } @else {
-      <button
-        mat-menu-item
-        type="button"
-        class="error-color"
-        matTooltip="Sign in to delete spells"
-        disabled
-      >
+      <button mat-menu-item type="button" class="g-color-error" matTooltip="Sign in to delete spells" disabled>
         <mat-icon>delete_forever</mat-icon> Delete
       </button>
     }

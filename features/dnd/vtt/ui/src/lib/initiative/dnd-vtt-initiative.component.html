@@ -1,7 +1,12 @@
 @let fight = encounter();
-<section class="dnd-vtt-initiative" aria-label="Initiative">
+<section class="dnd-vtt-initiative" [attr.aria-label]="elsewhere() ? 'Initiative, on another scene' : 'Initiative'">
   <header class="dnd-vtt-initiative-header" libVttPanelHandle>
-    <p class="g-text-title m-0 grow">{{ roundLabel() }}</p>
+    <div class="grow">
+      <p class="g-text-title m-0">{{ roundLabel() }}</p>
+      @if (elsewhere()) {
+        <p class="g-text-body-sm m-0">On another scene</p>
+      }
+    </div>
     @if (gm() && fight.combatants.length > 1) {
       <button
         mat-icon-button
@@ -62,7 +67,7 @@
           type="button"
           class="dnd-vtt-initiative-combatant"
           [class.dnd-vtt-initiative-current]="row.current"
-          [class.dnd-vtt-initiative-hidden]="row.combatant.hidden"
+          [class.dnd-vtt-initiative-hidden]="row.combatant.hidden || row.away"
           [attr.aria-current]="row.current ? 'true' : null"
           (click)="combatantSelect.emit(row.combatant.token_id)"
         >
@@ -83,6 +88,16 @@
             @if (row.combatant.hidden) {
               <mat-icon inline aria-hidden="false" aria-label="Out of sight" matTooltip="Out of sight">
                 visibility_off
+              </mat-icon>
+            }
+            @if (row.away) {
+              <mat-icon
+                inline
+                aria-hidden="false"
+                aria-label="Away: its player is on another scene"
+                matTooltip="Away: its player is on another scene"
+              >
+                directions_walk
               </mat-icon>
             }
           </span>
@@ -140,6 +155,13 @@
             <button mat-menu-item type="button" [disabled]="i === rows().length - 1" (click)="moveBy(i, 1)">
               <mat-icon>arrow_downward</mat-icon><span>Move down</span>
             </button>
+            <button
+              mat-menu-item
+              type="button"
+              (click)="movedAwayChange.emit({ combatantId: row.combatant.id, movedAway: true })"
+            >
+              <mat-icon>exit_to_app</mat-icon><span>Move to Away</span>
+            </button>
             <button mat-menu-item type="button" (click)="remove.emit(row.combatant.id)">
               <mat-icon>person_remove</mat-icon><span>Remove from initiative</span>
             </button>
@@ -150,4 +172,42 @@
       <li class="g-text-body-sm">Nobody in the fight yet.</li>
     }
   </ol>
+  @if (awayRows().length) {
+    <!-- out of the order: turns skip them until they're back -->
+    <p id="dnd-vtt-initiative-away" class="g-text-label dnd-vtt-initiative-away-label m-0">Away</p>
+    <ul class="dnd-vtt-initiative-order" aria-labelledby="dnd-vtt-initiative-away">
+      @for (row of awayRows(); track row.combatant.id) {
+        <li class="dnd-vtt-initiative-item">
+          <button
+            type="button"
+            class="dnd-vtt-initiative-combatant dnd-vtt-initiative-hidden"
+            [class.dnd-vtt-initiative-current]="row.current"
+            [attr.aria-current]="row.current ? 'true' : null"
+            (click)="combatantSelect.emit(row.combatant.token_id)"
+          >
+            <span class="dnd-vtt-initiative-portrait" aria-hidden="true">
+              @if (row.imageUrl) {
+                <img [src]="row.imageUrl" alt="" referrerpolicy="no-referrer" />
+              } @else {
+                {{ (row.name || '?').charAt(0) }}
+              }
+            </span>
+            <span class="g-text-body dnd-vtt-initiative-name">{{ row.name || 'Unknown' }}</span>
+          </button>
+          @if (gm()) {
+            <button
+              mat-icon-button
+              type="button"
+              [matTooltip]="'Bring ' + (row.name || 'it') + ' back into the fight'"
+              [attr.aria-label]="'Bring ' + (row.name || 'it') + ' back into the fight'"
+              [disabled]="busy()"
+              (click)="movedAwayChange.emit({ combatantId: row.combatant.id, movedAway: false })"
+            >
+              <mat-icon>keyboard_return</mat-icon>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
 </section>

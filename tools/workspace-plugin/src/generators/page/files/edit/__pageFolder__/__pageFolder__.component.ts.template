@@ -9,7 +9,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
-import { <%= modelsNamespace %> } from '<%= modelsImport %>';
+<% if (catalog) { %>import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+<% } %>import { <%= modelsNamespace %> } from '<%= modelsImport %>';
 import { <%= storeName %> } from '<%= dataAccessImport %>';
 
 type <%= Singular %> = <%= modelsNamespace %>.<%= Plural %>.<%= Singular %>Schema;
@@ -41,11 +42,15 @@ export class <%= pageClass %> {
 
   protected readonly store = inject(<%= storeName %>);
 
-  /** Route resource (`<%= resourcesConst %>`) */
+<% if (catalog) { %>  /** Route resource (`<%= resourcesConst %>`): the URL's exact version (its source is in the path) */
+  readonly lookup = input.required<Resource<DndCatalogModels.Catalog.CatalogLookup<<%= Singular %>> | undefined>>();
+
+  protected readonly loaded = computed(() => valueOf(this.lookup())?.entry);
+<% } else { %>  /** Route resource (`<%= resourcesConst %>`) */
   readonly <%= singularProp %> = input.required<Resource<<%= Singular %> | undefined>>();
 
   protected readonly loaded = computed(() => valueOf(this.<%= singularProp %>()));
-
+<% } %>
   protected readonly viewRoute = <%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>;
 
   /** placeholder until this page gets a real form: the loaded <%= singularWords %> as JSON, then what the user types */
@@ -59,7 +64,7 @@ export class <%= pageClass %> {
   private readonly submitted = signal(false);
 
   protected readonly loadError = computed(() => {
-    const error = this.<%= singularProp %>().error();
+    const error = this.<% if (catalog) { %>lookup<% } else { %><%= singularProp %><% } %>().error();
     if (!error) return null;
     return error instanceof HttpErrorResponse && error.status === 404 ? '<%= SingularTitle %> not found.' : getErrorMessage(error);
   });
@@ -82,7 +87,12 @@ export class <%= pageClass %> {
     this.store.update({
       id: <%= singularProp %>.id,
       body: parsed.body,
-      onUpdated: (updated) => this.router.navigate(<%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>(updated)),
+<% if (catalog) { %>      onUpdated: (updated) => {
+        const link = <%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>(updated);
+        this.router.navigate([...link.commands], { queryParams: link.queryParams });
+      },
+<% } else { %>      onUpdated: (updated) => this.router.navigate(<%= modelsNamespace %>.<%= Plural %>.<%= routeFn %>(updated)),
+<% } %>
     });
   }
 }

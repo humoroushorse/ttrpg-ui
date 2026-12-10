@@ -44,6 +44,9 @@ export class VttSettingsMenuComponent {
   readonly badges = input<VttBadgeView>({ mode: 'all', hiddenGroups: [], tokens: {} });
   /** the game's badge groups (VttSystem.badgeGroups); none: the badge settings aren't shown */
   readonly badgeGroups = input<readonly VttBadgeGroup[]>([]);
+  /** a learning note: moves say why they may pass a creature */
+  readonly explainPassage = input(true);
+  readonly explainPassageChange = output<boolean>();
   readonly profileChange = output<VttProfileId>();
   readonly gridLinePxChange = output<VttGridLinePx>();
   readonly badgeModeChange = output<VttBadgeMode>();

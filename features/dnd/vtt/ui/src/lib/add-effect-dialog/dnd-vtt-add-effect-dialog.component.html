@@ -1,4 +1,4 @@
-<lib-shared-dialog-header title="Add a status" />
+<lib-shared-dialog-header [title]="data.title ?? 'Add a status'" />
 <mat-dialog-content>
   <lib-dnd-vtt-effect-form
     [casters]="data.casters"

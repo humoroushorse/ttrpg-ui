@@ -23,8 +23,9 @@ const MENU_SLOP_PX = 6;
  * The canvas's only pointer listeners, outside Angular and outside Pixi's event system (off). A left
  * press goes to the picked tool; right or middle drag pans; two fingers pinch and pan; the wheel
  * zooms around the pointer; a right-click that doesn't pan opens the page's menu; the page's own drags
- * (VTT_DRAG_TYPE) can be dropped. Nothing here sets a signal, so moves never run change detection.
- * Shift + right-click is left to the browser (its menu, Inspect).
+ * (VTT_DRAG_TYPE) can be dropped. Holding Space makes a left drag pan too (a trackpad has no right drag).
+ * Nothing here sets a signal, so moves never run change detection. Shift + right-click is left to the
+ * browser (its menu, Inspect).
  */
 export class VttPointerInput {
   private readonly pointers = new Map<number, VttPoint>();
@@ -33,6 +34,12 @@ export class VttPointerInput {
   private pinch: { distance: number; middle: VttPoint } | null = null;
   /** a right press, until it moves past MENU_SLOP_PX (then it's a pan) */
   private menuFrom: VttPoint | null = null;
+  /** Space is held down, with nothing on the page to type in */
+  private spaceHeld = false;
+  /** the right button, pressed during a left drag (a chord: it comes as a move, not a press) */
+  private rightHeld = false;
+  /** the tool's pointer when it last moved, for a key that acts where it is (S: a stop) */
+  private toolPointer: VttToolPointer | null = null;
   private bounds: DOMRect;
 
   constructor(
@@ -53,6 +60,10 @@ export class VttPointerInput {
     this.element.addEventListener('dragleave', this.dragLeave);
     this.element.addEventListener('drop', this.drop);
     window.addEventListener('keydown', this.key);
+    // first, before the page's own keys: Backspace mid-drag is a stop dropped, not the selection removed
+    window.addEventListener('keydown', this.keyFirst, true);
+    window.addEventListener('keyup', this.keyUp);
+    window.addEventListener('blur', this.release);
   }
 
   detach(): void {
@@ -66,6 +77,9 @@ export class VttPointerInput {
     this.element.removeEventListener('dragleave', this.dragLeave);
     this.element.removeEventListener('drop', this.drop);
     window.removeEventListener('keydown', this.key);
+    window.removeEventListener('keydown', this.keyFirst, true);
+    window.removeEventListener('keyup', this.keyUp);
+    window.removeEventListener('blur', this.release);
   }
 
   /** After a resize, or anything else that moves the canvas on the page */
@@ -78,6 +92,7 @@ export class VttPointerInput {
     if (this.mode === 'tool') this.target.tool()?.cancel();
     this.mode = null;
     this.menuFrom = null;
+    this.rightHeld = false;
   }
 
   private screen(event: { clientX: number; clientY: number }): VttPoint {
@@ -110,20 +125,23 @@ export class VttPointerInput {
     }
     if (this.pointers.size > 2) return;
     const pointer = this.target.pointer(screen, event);
-    if (event.button === 1 || event.button === 2 || !pointer) {
+    if (event.button === 1 || event.button === 2 || (event.button === 0 && this.spaceHeld) || !pointer) {
       this.mode = 'pan';
       this.last = screen;
       this.menuFrom = event.button === 2 && pointer ? screen : null;
       return;
     }
     this.mode = 'tool';
+    this.rightHeld = false;
+    this.toolPointer = pointer;
     this.target.tool()?.down(pointer);
   };
 
   private readonly move = (event: PointerEvent) => {
     const screen = this.screen(event);
     if (!this.pointers.has(event.pointerId)) {
-      if (this.mode === null && event.pointerType === 'mouse') {
+      // while Space is held the cursor is the pan's grab, not the tool's
+      if (this.mode === null && event.pointerType === 'mouse' && !this.spaceHeld) {
         const pointer = this.target.pointer(screen, event);
         if (pointer) this.target.tool()?.hover?.(pointer);
       }
@@ -144,9 +162,26 @@ export class VttPointerInput {
       if (from && Math.hypot(screen.x - from.x, screen.y - from.y) > MENU_SLOP_PX) this.menuFrom = null;
     } else if (this.mode === 'tool') {
       const pointer = this.target.pointer(screen, event);
-      if (pointer) this.target.tool()?.move(pointer);
+      if (pointer) this.toolPointer = pointer;
+      if (pointer) this.chord(event, pointer);
+      if (pointer && this.mode === 'tool') this.target.tool()?.move(pointer);
     }
   };
+
+  /**
+   * A mouse's other buttons during a left drag come as moves: the right pressed adds a stop; the left let go with
+   * the right still down ends the drag there (the pointer's own up waits for every button)
+   */
+  private chord(event: PointerEvent, pointer: VttToolPointer): void {
+    if (event.pointerType !== 'mouse') return;
+    const right = (event.buttons & 2) !== 0;
+    if (right && !this.rightHeld) this.target.tool()?.addStop?.(pointer);
+    this.rightHeld = right;
+    if ((event.buttons & 1) === 0) {
+      this.target.tool()?.up(pointer);
+      this.mode = null;
+    }
+  }
 
   private readonly up = (event: PointerEvent) => {
     if (!this.pointers.delete(event.pointerId)) return;
@@ -213,6 +248,36 @@ export class VttPointerInput {
 
   private readonly key = (event: KeyboardEvent) => {
     if (event.key === 'Escape') this.reset();
+    if (event.key === ' ' && !typing(event.target) && !this.spaceHeld) {
+      this.spaceHeld = true;
+      this.element.style.cursor = 'grab';
+    }
+  };
+
+  /** mid-drag keys, before the page's own: S adds a stop (a trackpad can't right-click mid-drag), Backspace drops it */
+  private readonly keyFirst = (event: KeyboardEvent) => {
+    if (this.mode !== 'tool' || typingText(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+    const tool = this.target.tool();
+    const pointer = this.toolPointer;
+    if (event.key === 's' || event.key === 'S') {
+      if (!tool?.addStop || !pointer || event.repeat) return;
+      tool.addStop(pointer);
+    } else if (event.key !== 'Backspace' || !tool?.removeStop?.()) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  private readonly keyUp = (event: KeyboardEvent) => {
+    if (event.key === ' ') this.release();
+  };
+
+  /** Space let go, or the window lost focus while it was held */
+  private readonly release = () => {
+    if (!this.spaceHeld) return;
+    this.spaceHeld = false;
+    this.element.style.cursor = '';
   };
 }
 
@@ -222,4 +287,22 @@ export class VttPointerInput {
  */
 function browserMenu(event: MouseEvent): boolean {
   return event.button === 2 && event.shiftKey;
+}
+
+/**
+ * A field that takes letters and Backspace. A focused button doesn't: it keeps focus after a click (a measure picked
+ * in the bar), and the drag's keys must still work
+ */
+function typingText(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || !!target.closest('input, textarea, select');
+}
+
+/** Space there types, presses a button or picks a row: it isn't held for panning */
+function typing(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    !!target.closest('input, textarea, select, button, a, [role="button"], [role="option"], [role^="menuitem"]')
+  );
 }

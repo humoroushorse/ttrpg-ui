@@ -13,7 +13,7 @@
 }
 
 .dnd-vtt-status-header,
-.dnd-vtt-status-item {
+.dnd-vtt-status-row {
   display: flex;
   align-items: center;
   gap: var(--g-spacing-xs);
@@ -22,7 +22,9 @@
 .dnd-vtt-status-header {
   // stays put while the rest scrolls under it; the negative margins reach the container's padding
   position: sticky;
-  z-index: 1;
+
+  // above Material's button labels (z-index 1), which would draw over it as they scroll under
+  z-index: 2;
   top: calc(-1 * var(--g-spacing-sm));
   padding: var(--g-spacing-sm) var(--g-spacing-md) var(--g-spacing-xs);
   margin: calc(-1 * var(--g-spacing-sm)) calc(-1 * var(--g-spacing-md)) 0;
@@ -46,4 +48,21 @@
 
 .dnd-vtt-status-meta {
   display: block;
+}
+
+.dnd-vtt-status-sources {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 0 var(--g-spacing-xs);
+  border-left: thin solid var(--g-color-outline-variant);
+
+  // under the status's name: past its swatch (1.75rem) and the gap
+  margin: 0 0 var(--g-spacing-xs) calc(1.75rem + var(--g-spacing-xs));
+  list-style: none;
+}
+
+.dnd-vtt-status-source {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
 }

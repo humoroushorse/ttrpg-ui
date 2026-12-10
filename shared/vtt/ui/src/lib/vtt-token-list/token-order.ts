@@ -10,12 +10,18 @@ export function placeOf(cell: Cell): string {
   return `row ${Math.floor(cell.y) + 1}, column ${Math.floor(cell.x) + 1}`;
 }
 
-const STEPS: Readonly<Record<string, Cell>> = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
+const STEPS: Readonly<Record<string, Cell & { direction: string }>> = {
+  ArrowUp: { x: 0, y: -1, direction: 'up' },
+  ArrowDown: { x: 0, y: 1, direction: 'down' },
+  ArrowLeft: { x: -1, y: 0, direction: 'left' },
+  ArrowRight: { x: 1, y: 0, direction: 'right' },
 };
+
+/** The cell an arrow key steps, and its direction as said ("right"); null for another key */
+export function stepOf(key: string): { step: Cell; direction: string } | null {
+  const entry = STEPS[key];
+  return entry ? { step: { x: entry.x, y: entry.y }, direction: entry.direction } : null;
+}
 
 /** One cell that way from the token's spot, kept on the scene; null at the edge or for another key */
 export function stepFrom(token: VttToken, key: string, scene: VttScene): Cell | null {

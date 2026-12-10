@@ -5,7 +5,14 @@ import { isVttError, VttRole, VttScene, VttSystemFeed, VttToken } from '@ttrpg-u
 import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { applyEncounterEvent, diceNotice, ENCOUNTER_EVENTS, endedNotice, withCombat } from './dnd-vtt-combat';
+import {
+  applyEncounterEvent,
+  diceNotice,
+  ENCOUNTER_EVENTS,
+  endedNotice,
+  followFight,
+  withCombat,
+} from './dnd-vtt-combat';
 import { DndTableSystem } from './dnd-vtt.mapping';
 import { DndVttTransport } from './dnd-vtt.transport';
 
@@ -30,8 +37,12 @@ type CombatBody = DistributiveOmit<
   'scene_id' | 'command_id'
 >;
 
+type Encounter = DndVttModels.Vtt.VttEncounterSchema;
+
 interface CombatState {
-  encounter: DndVttModels.Vtt.VttEncounterSchema | null;
+  encounter: Encounter | null;
+  /** players: fights on other scenes they play a combatant in, followed from here */
+  fightsElsewhere: Encounter[];
   /** markers that dropped to 0, for the DMs' prompt */
   downed: DndVttModels.Vtt.VttCombatantDownPayload[];
   combatBusy: boolean;
@@ -47,7 +58,7 @@ export function withDndCombat() {
         tokens: Signal<ReadonlyMap<string, VttToken<Data>>>;
       }>(),
     },
-    withState<CombatState>({ encounter: null, downed: [], combatBusy: false }),
+    withState<CombatState>({ encounter: null, fightsElsewhere: [], downed: [], combatBusy: false }),
     withComputed((store) => ({
       /** what the canvas draws: the tokens with their turn ring and reaction */
       tableTokens: computed(() => withCombat(store.tokens(), store.encounter())),
@@ -65,12 +76,12 @@ export function withDndCombat() {
       }),
     })),
     withMethods((store, transport = inject(DndVttTransport), notifications = inject(SharedNotificationService)) => {
-      const send = (body: CombatBody, failed: string): void => {
+      /** on the scene shown, or a followed fight's scene */
+      const send = (body: CombatBody, failed: string, sceneId = store.scene()?.id): void => {
         const tableId = store.tableId();
-        const scene = store.scene();
-        if (!tableId || !scene) return;
+        if (!tableId || !sceneId) return;
         patchState(store, { combatBusy: true });
-        const command = { ...body, command_id: newId(), scene_id: scene.id } as DndVttModels.Vtt.VttCommandBody;
+        const command = { ...body, command_id: newId(), scene_id: sceneId } as DndVttModels.Vtt.VttCommandBody;
         transport.command(tableId, command).subscribe({
           next: () => patchState(store, { combatBusy: false }),
           error: (error: unknown) => {
@@ -80,7 +91,7 @@ export function withDndCombat() {
           },
         });
       };
-      const from = () => store.encounter()?.turn_seq ?? 0;
+
       return {
         startEncounter(): void {
           send({ type: 'encounter.start' }, "Couldn't start the fight");
@@ -95,9 +106,14 @@ export function withDndCombat() {
         leaveFight(combatantId: string): void {
           send({ type: 'combatant.remove', combatant_id: combatantId }, "Couldn't remove it from initiative");
         },
-        rollInitiative(combatantIds: string[], mode: DndVttModels.Vtt.DndRollMode = 'normal'): void {
+        /** fight: the one shown, or one followed from another scene */
+        rollInitiative(
+          combatantIds: string[],
+          mode: DndVttModels.Vtt.DndRollMode = 'normal',
+          fight = store.encounter(),
+        ): void {
           if (combatantIds.length)
-            send({ type: 'initiative.roll', combatant_ids: combatantIds, mode }, "Couldn't roll");
+            send({ type: 'initiative.roll', combatant_ids: combatantIds, mode }, "Couldn't roll", fight?.scene_id);
         },
         sortInitiative(): void {
           send({ type: 'initiative.sort' }, "Couldn't sort the order");
@@ -105,11 +121,11 @@ export function withDndCombat() {
         updateCombatant(combatantId: string, change: DndVttModels.Vtt.DndCombatantChange): void {
           send({ type: 'combatant.update', combatant_id: combatantId, ...change }, "Couldn't change it");
         },
-        nextTurn(): void {
-          send({ type: 'turn.next', from: from() }, "Couldn't end the turn");
+        nextTurn(fight = store.encounter()): void {
+          send({ type: 'turn.next', from: fight?.turn_seq ?? 0 }, "Couldn't end the turn", fight?.scene_id);
         },
         previousTurn(): void {
-          send({ type: 'turn.previous', from: from() }, "Couldn't go back a turn");
+          send({ type: 'turn.previous', from: store.encounter()?.turn_seq ?? 0 }, "Couldn't go back a turn");
         },
         dismissDown(combatantId: string): void {
           patchState(store, { downed: store.downed().filter((d) => d.combatant_id !== combatantId) });
@@ -121,12 +137,21 @@ export function withDndCombat() {
         const notifications = inject(SharedNotificationService);
         const subscription = store.systemFeed.subscribe((event) => {
           if (event.type === 'load') {
-            const encounter = (event.system as DndTableSystem | null)?.encounter ?? null;
-            patchState(store, { encounter, downed: [] });
+            const system = event.system as DndTableSystem | null;
+            patchState(store, {
+              encounter: system?.encounter ?? null,
+              fightsElsewhere: system?.fightsElsewhere ?? [],
+              downed: [],
+            });
             return;
           }
-          // DMs are sent every scene's events
-          if (event.sceneId !== store.scene()?.id) return;
+          // DMs are sent every scene's events; a player, those of the fights they're in elsewhere
+          if (event.sceneId !== store.scene()?.id) {
+            if (store.role() === 'player' && ENCOUNTER_EVENTS.has(event.name)) {
+              patchState(store, { fightsElsewhere: followFight(store.fightsElsewhere(), event.name, event.payload) });
+            }
+            return;
+          }
           if (event.name === 'combatant.down') {
             const down = event.payload as DndVttModels.Vtt.VttCombatantDownPayload;
             const others = store.downed().filter((d) => d.combatant_id !== down.combatant_id);

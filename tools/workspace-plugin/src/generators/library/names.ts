@@ -47,7 +47,7 @@ export interface LibraryNames {
   /** @ttrpg-ui/features/dnd/characters/models */
   importPath: string;
   api: boolean;
-  /** a dnd catalog entity: source + slug URLs, the shared catalog fields */
+  /** a dnd catalog entity: :slug URLs with ?source=, the shared catalog fields */
   catalog: boolean;
   /** EJS substitutions for the starter files */
   vars: Record<string, string | boolean>;

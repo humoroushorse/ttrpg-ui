@@ -1,0 +1,44 @@
+@use 'shared/scss/tokens/elevation';
+
+.vtt-areas-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--g-spacing-xs);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+// the mode picked: filled, as the toolbar's current tool is
+.vtt-areas-current {
+  --mat-icon-button-icon-color: var(--g-color-on-primary-container, var(--g-color-primary));
+
+  background: var(--g-color-primary-container, color-mix(in srgb, var(--g-color-primary) 20%, transparent));
+}
+
+.vtt-areas-keys {
+  position: relative;
+  display: flex;
+  padding: var(--g-spacing-xs);
+  border: thin dashed var(--g-color-outline);
+  border-radius: 0.5rem;
+
+  &:focus-visible {
+    outline: medium solid var(--g-color-primary);
+  }
+}
+
+// what's picked, beside the bar rather than widening it
+.vtt-areas-picked {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--g-spacing-sm));
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border-radius: 0.5rem;
+  background: var(--g-color-surface);
+  translate: 0 -50%;
+  white-space: nowrap;
+  @include elevation.raised;
+}

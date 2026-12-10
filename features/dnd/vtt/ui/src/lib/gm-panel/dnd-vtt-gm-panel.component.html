@@ -247,18 +247,18 @@
         </button>
         <h4 class="g-text-h4 m-0">Arrival zone</h4>
         <p class="g-text-body-sm m-0">
-          @if (arrivalZone(); as zone) {
-            {{ zone.width }} × {{ zone.height }} cells. Arriving characters go here, and players place theirs here when
-            the table lets them.
+          @if (arrivalArea()) {
+            {{ arrivalCells() === 1 ? '1 cell' : arrivalCells() + ' cells' }}, any shape. Arriving characters go here,
+            and players place theirs here when the table lets them (they see it then).
           } @else {
             None: arriving characters go to the middle of the scene.
           }
         </p>
         <div class="dnd-vtt-gm-panel-row">
           <button mat-stroked-button type="button" [disabled]="busy()" (click)="drawArrivalZone.emit()">
-            <mat-icon>highlight_alt</mat-icon> {{ arrivalZone() ? 'Redraw' : 'Draw' }}
+            <mat-icon>highlight_alt</mat-icon> {{ arrivalArea() ? 'Redraw' : 'Draw' }}
           </button>
-          @if (arrivalZone()) {
+          @if (arrivalArea()) {
             <button mat-stroked-button type="button" [disabled]="busy()" (click)="clearArrivalZone.emit()">
               <mat-icon>clear</mat-icon> Clear
             </button>
@@ -319,6 +319,26 @@
         <ng-content />
       </div>
     </mat-tab>
+    <mat-tab label="Saved" [disabled]="currentSceneId() === null">
+      <div class="dnd-vtt-gm-panel-body">
+        <!-- the page's saved markers: their list comes from the table's store -->
+        <ng-content select="[dndVttSavedMarkers]" />
+      </div>
+    </mat-tab>
+    <mat-tab label="Areas" [disabled]="currentSceneId() === null">
+      <div class="dnd-vtt-gm-panel-body">
+        <lib-dnd-vtt-areas-panel
+          [areas]="areas()"
+          [casters]="casters()"
+          [busy]="busy()"
+          [drawing]="drawingArea()"
+          (create)="createArea.emit($event)"
+          (areaChange)="changeArea.emit($event)"
+          (redraw)="redrawArea.emit($event)"
+          (remove)="removeArea.emit($event)"
+        />
+      </div>
+    </mat-tab>
     <mat-tab label="Players">
       <div class="dnd-vtt-gm-panel-body">
         <h4 class="g-text-h4 m-0">At this table</h4>
@@ -364,6 +384,18 @@
             <mat-option value="hidden">Not at all: a locked bar</mat-option>
           </mat-select>
           <mat-hint>Only the DMs, and whoever plays a summon, see a marker's numbers</mat-hint>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Spell areas</mat-label>
+          <mat-select
+            [value]="tableSettings().spell_areas"
+            [disabled]="busy()"
+            (valueChange)="updateTableSettings.emit({ spell_areas: $event })"
+          >
+            <mat-option value="dms">The DMs draw them</mat-option>
+            <mat-option value="players">Players draw them for their characters</mat-option>
+          </mat-select>
+          <mat-hint>Web, Spike Growth, Fog Cloud: in Your tokens, for a character they play</mat-hint>
         </mat-form-field>
         <h4 class="g-text-h4 m-0">Who's where</h4>
         <p class="g-text-body-sm m-0">

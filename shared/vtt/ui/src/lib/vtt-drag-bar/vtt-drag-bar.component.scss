@@ -1,0 +1,18 @@
+@use 'shared/scss/tokens/elevation';
+
+.vtt-drag-bar {
+  display: flex;
+  flex-direction: column;
+  padding: var(--g-spacing-xs);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+// the path picked: filled, as the toolbar's current tool is
+.vtt-drag-current {
+  --mat-icon-button-icon-color: var(--g-color-on-primary-container, var(--g-color-primary));
+
+  background: var(--g-color-primary-container, color-mix(in srgb, var(--g-color-primary) 20%, transparent));
+}

@@ -1,0 +1,117 @@
+<div class="dnd-vtt-saved">
+  <p class="g-text-body-sm m-0">
+    Markers set up once and placed again in any scene, as copies. Save one from a marker's menu (right-click it), or
+    below. Drag one onto the map, or Place it.
+  </p>
+  <mat-form-field class="g-form-field-inline dnd-vtt-saved-count" subscriptSizing="dynamic">
+    <mat-label>How many</mat-label>
+    <input matInput type="number" aria-label="How many to place" [formField]="countForm.count" />
+    <mat-error>A whole number, 1 to 20</mat-error>
+  </mat-form-field>
+  @if (placeAt(); as at) {
+    <p class="g-text-body-sm m-0">
+      Goes at the spot picked on the map ({{ at.x }}, {{ at.y }}).
+      <button mat-button type="button" (click)="clearPlaceAt.emit()">Anywhere</button>
+    </p>
+  }
+  <ul class="dnd-vtt-saved-list">
+    @for (marker of markers(); track marker.id) {
+      <li class="dnd-vtt-saved-item" draggable="true" (dragstart)="onDragStart($event, marker)">
+        <mat-icon class="dnd-vtt-saved-grip" aria-hidden="true">drag_indicator</mat-icon>
+        <span class="grow">
+          <span class="g-text-body">{{ marker.name }}</span>
+          <span class="g-text-body-sm dnd-vtt-saved-meta">
+            {{ marker.disposition | titlecase }} · {{ sizeLabel(marker.size_cells) }}
+            @if (marker.hp_max !== null) {
+              · HP {{ marker.hp_max }}
+            }
+            @if (marker.armor_class !== null) {
+              · AC {{ marker.armor_class }}
+            }
+            @if (marker.layer === 'dm') {
+              · Hidden from players
+            }
+          </span>
+        </span>
+        <button
+          mat-icon-button
+          type="button"
+          [matTooltip]="'Change ' + marker.name"
+          [attr.aria-label]="'Change ' + marker.name"
+          (click)="onEdit(marker)"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [matTooltip]="'Delete ' + marker.name"
+          [attr.aria-label]="'Delete ' + marker.name"
+          (click)="markerRemove.emit(marker)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="busy()"
+          [attr.aria-label]="'Place ' + marker.name"
+          (click)="onPlace(marker)"
+        >
+          Place
+        </button>
+      </li>
+    } @empty {
+      <li class="g-text-body-sm">No saved markers yet.</li>
+    }
+  </ul>
+  <form class="dnd-vtt-saved-form" [attr.aria-label]="formTitle()" [formRoot]="markerForm">
+    <h4 class="g-text-h4 m-0">{{ formTitle() }}</h4>
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput [formField]="markerForm.name" />
+      <mat-error>Give it a name</mat-error>
+    </mat-form-field>
+    <div class="dnd-vtt-saved-row">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Disposition</mat-label>
+        <mat-select [formField]="markerForm.disposition">
+          @for (d of dispositions; track d) {
+            <mat-option [value]="d">{{ d | titlecase }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Size</mat-label>
+        <mat-select [formField]="markerForm.sizeCells">
+          @for (s of sizes; track s.cells) {
+            <mat-option [value]="s.cells">{{ s.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="dnd-vtt-saved-row">
+      <mat-form-field>
+        <mat-label>Hit points</mat-label>
+        <input matInput type="number" [formField]="markerForm.hpMax" />
+        <mat-error>A whole number, 1 to 10,000</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Armor class</mat-label>
+        <input matInput type="number" [formField]="markerForm.armorClass" />
+        <mat-error>A whole number, 0 to 50</mat-error>
+      </mat-form-field>
+    </div>
+    <mat-checkbox [formField]="markerForm.hidden">Hidden from players (DM layer)</mat-checkbox>
+    <div class="dnd-vtt-saved-actions">
+      @if (editing()) {
+        <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
+      }
+      <button mat-flat-button type="submit" [showProgress]="busy()">
+        <mat-icon>{{ editing() ? 'save' : 'bookmark_add' }}</mat-icon>
+        {{ editing() ? 'Save changes' : 'Save the marker' }}
+        <mat-spinner progressIndicator diameter="18" [attr.aria-label]="'Saving the marker'" />
+      </button>
+    </div>
+  </form>
+</div>

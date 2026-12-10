@@ -110,7 +110,18 @@ export interface VttTokenLook {
 
 /** On a grid, the cells crossed (ends included) and the straight and diagonal steps; gridless, its length */
 export type VttRoute =
-  | { kind: 'steps'; cells: Cell[]; straight: number; diagonal: number }
+  /**
+   * difficult: how many steps end on difficult terrain (each costs one step more in D&D), and onDifficult which
+   * (one a step, the first step first)
+   */
+  | {
+      kind: 'steps';
+      cells: Cell[];
+      straight: number;
+      diagonal: number;
+      difficult?: number;
+      onDifficult?: readonly boolean[];
+    }
   | { kind: 'line'; waypoints: Cell[]; length: number };
 
 export interface VttTableLoad<TData = unknown> {
@@ -130,6 +141,12 @@ export interface VttTableLoad<TData = unknown> {
   system?: unknown;
 }
 
+export interface VttTokenMove {
+  tokenId: string;
+  cell: Cell;
+}
+/** The most tokens one group move takes (go_dnd's tokens.move) */
+export const VTT_MAX_GROUP_MOVE = 50;
 /** What the core sends. A game sends its own commands through its own transport */
 export type VttCommand =
   | {
@@ -140,6 +157,8 @@ export type VttCommand =
       tokenId: string;
       cell: Cell;
     }
+  /** Several at once (a group drag): all of them or none */
+  | { type: 'tokens.move'; commandId: string; sceneId: string; moves: VttTokenMove[] }
   /** At a point in cells (fractions allowed); not saved */
   | { type: 'ping'; sceneId: string; at: Cell };
 
@@ -231,11 +250,30 @@ export interface VttCellRect {
 }
 
 /** A marked area the canvas draws over the grid: an arrival zone; later a spell's area */
+/** How a pick changes the selection: replaces it, adds to it, or flips each one */
+export type VttSelectMode = 'replace' | 'add' | 'toggle';
+
+/** A row's cells from one column to another, both included: [y, xFrom, xTo] */
+export type VttCellRun = readonly [number, number, number];
+
+/** Marked cells on the map (an arrival zone, a game's areas): runs per row, sorted and merged */
 export interface VttArea {
   id: string;
-  rect: VttCellRect;
+  runs: readonly VttCellRun[];
   tone: VttTone;
+  /** off (DMs only): faded, with a dashed outline */
+  muted?: boolean;
+  /** what hovering it says: its name, then its description */
+  name?: string;
+  description?: string | null;
+  /** picked with the Areas tool: drawn stronger */
+  selected?: boolean;
+  /** the viewer may slide it with the Areas tool */
+  canMove?: boolean;
 }
+
+/** What the Areas tool does with a press: pick an area (again: the next one under it), or drag one to slide it */
+export type VttAreaMode = 'select' | 'move';
 
 /** For something from the page dragged onto the canvas; the data comes back on the drop */
 export const VTT_DRAG_TYPE = 'application/x-vtt-token+json';
@@ -281,6 +319,77 @@ export interface VttPing {
 }
 
 /** A game adds its own ids */
-export type VttBuiltInTool = 'select' | 'measure' | 'ping' | 'pan' | 'grid-box' | 'grid-move' | 'cells-box';
+export type VttBuiltInTool = 'select' | 'measure' | 'areas' | 'ping' | 'pan' | 'grid-box' | 'grid-move' | 'cells-draw';
 // the intersection keeps editor completion for the built-in names
 export type VttToolId = VttBuiltInTool | (string & Record<never, never>);
+
+/** A shape on the grid, in cells (fractions kept), from its origin toward the pointer */
+export interface VttShape {
+  kind: 'line' | 'circle' | 'cone' | 'square';
+  from: Cell;
+  to: Cell;
+}
+
+/**
+ * How the cells tool draws: a brush (click, drag, Shift-drag a line; a stroke's first cell decides whether it marks
+ * or unmarks) or a shape, which marks or unmarks every cell it covers (`mark`)
+ */
+export interface VttCellsPen {
+  shape: 'brush' | VttShape['kind'];
+  mark: boolean;
+}
+
+/**
+ * Which cells a shape covers: those whose middle is inside it, those half inside, or those within its size counted
+ * in moves from its start (the game's `VttSystem.shapeMoves`: D&D's 5-10-5), a cone's also inside its angle
+ */
+export type VttCoverRule = 'center' | 'half' | 'moves';
+export const VTT_COVER_RULES: readonly VttCoverRule[] = ['center', 'half', 'moves'];
+/** Where a shape snapped to the grid starts: a grid corner (D&D's rule) or the middle of a square */
+export type VttShapeOrigin = 'corner' | 'middle';
+export const VTT_SHAPE_ORIGINS: readonly VttShapeOrigin[] = ['corner', 'middle'];
+
+/**
+ * The measure tools: steps over squares (5-5-5), the same with difficult terrain, the cheapest path around what's in
+ * the way, a straight ruler, and the shapes spells use
+ */
+export type VttMeasureKind = 'squares' | 'terrain' | 'path' | 'ruler' | 'circle' | 'cone' | 'square';
+
+/** A measure as it's drawn and shared: what, and from where to where (cells) */
+export interface VttMeasure {
+  kind: VttMeasureKind;
+  from: Cell;
+  to: Cell;
+  /** where it turns on the way, in order, as snapped as `to` (steps, a ruler, a path); shapes have none */
+  stops?: Cell[];
+  /**
+   * A path's squares, from and to included, as whoever drew it found them (they may know of tokens others don't);
+   * empty: there's no way there
+   */
+  via?: Cell[];
+  /** a path's footprint in cells (a Large token's 2) */
+  size?: number;
+  /**
+   * Squares a move can't rightly take, lit red: through an enemy's space, or ending in anyone's (as whoever drew it
+   * found them). Shown, never refused: the DM may allow it
+   */
+  blocked?: Cell[];
+  /** why, for the label: "through Goblin #2; ends on Mira" */
+  warning?: string;
+  /** a learning note: why it may pass a creature ("past Ogre: two sizes bigger") */
+  note?: string;
+}
+
+/**
+ * What a token is to a path going past it: open (cross it and stop on it), through (cross it, don't stop: an ally),
+ * blocked (go around: an enemy)
+ */
+export type VttPassage = 'open' | 'through' | 'blocked';
+
+/** Someone else's measure shown to everyone, with who drew it */
+export interface VttSharedMeasure extends VttMeasure {
+  userId: string;
+  name: string;
+  /** still being dragged (not kept yet) */
+  live?: boolean;
+}

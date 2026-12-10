@@ -6,13 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { SharedTableService } from '@ttrpg-ui/shared/table/data-access';
-import {
-  getErrorMessage,
-  withFilters,
-  withPagination,
-  withServerList,
-  withSort,
-} from '@ttrpg-ui/shared/store/util';
+import { getErrorMessage, withFilters, withPagination, withServerList, withSort } from '@ttrpg-ui/shared/store/util';
 import { concatMap } from 'rxjs/operators';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
@@ -24,8 +18,8 @@ export type StoreState = SharedModels.Store.BaseState<StoreSchema>;
 
 export const SpellsStore = signalStore(
   { providedIn: 'root' },
-  // base state also defines entityMap/ids, so withEntities has to come after it
-  withState<StoreState>(SharedModels.Store.getBaseStateDefault<StoreSchema>()),
+  // entityMap and ids come from withEntities alone: defined twice, NgRx warns that they're overridden
+  withState<SharedModels.Store.BaseStateWithoutEntities>(SharedModels.Store.getBaseStateWithoutEntitiesDefault()),
   withEntities({ entity: type<StoreSchema>() }),
   withState({
     entitySelectId: DndSpellModels.Spells.selectSpellId,
@@ -52,7 +46,11 @@ export const SpellsStore = signalStore(
       router = inject(Router),
     ) => {
       const failed = (summary: string) => (error: HttpErrorResponse) => {
-        patchState(store, SharedModels.Store.setError(getErrorMessage(error), summary), SharedModels.Store.setLoading(false));
+        patchState(
+          store,
+          SharedModels.Store.setError(getErrorMessage(error), summary),
+          SharedModels.Store.setLoading(false),
+        );
         notifications.openSnackBar(summary, 'close');
       };
       return {
@@ -67,7 +65,10 @@ export const SpellsStore = signalStore(
                   notifications.openSnackBar(`Created ${store.entityNameSingle()} '${spell.name}'`, 'close');
                   // the new spell may land on any page, so refetch instead of adding it here
                   store.reload();
-                  if (routeOnCreate) router.navigate(DndSpellModels.Spells.spellRoute(spell));
+                  if (routeOnCreate) {
+                    const link = DndSpellModels.Spells.spellRoute(spell);
+                    router.navigate([...link.commands], { queryParams: link.queryParams });
+                  }
                 },
                 error: failed(`Error creating ${store.entityNameSingle()}`),
               }),

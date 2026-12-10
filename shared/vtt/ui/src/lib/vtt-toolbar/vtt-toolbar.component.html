@@ -1,17 +1,24 @@
 <div class="vtt-toolbar" role="toolbar" aria-label="Table tools" aria-orientation="vertical">
   @for (t of tools(); track t.id) {
-    <button
-      mat-icon-button
-      type="button"
-      [class.g-color-primary]="tool() === t.id"
-      [attr.aria-pressed]="tool() === t.id"
-      [attr.aria-label]="t.label"
-      [matTooltip]="t.label"
-      matTooltipPosition="right"
-      (click)="toolChange.emit(t.id)"
-    >
-      <mat-icon>{{ t.icon }}</mat-icon>
-    </button>
+    <div class="vtt-toolbar-slot">
+      <button
+        mat-icon-button
+        type="button"
+        [class.vtt-toolbar-current]="tool() === t.id"
+        [attr.aria-pressed]="tool() === t.id"
+        [attr.aria-label]="t.label"
+        [matTooltip]="t.label"
+        matTooltipPosition="right"
+        (click)="toolChange.emit(t.id)"
+      >
+        <mat-icon>{{ t.icon }}</mat-icon>
+      </button>
+      @if (tool() === t.id && flyout(); as template) {
+        <div class="vtt-toolbar-flyout">
+          <ng-container [ngTemplateOutlet]="template" />
+        </div>
+      }
+    </div>
   }
   <div class="vtt-toolbar-divider" role="separator"></div>
   <button

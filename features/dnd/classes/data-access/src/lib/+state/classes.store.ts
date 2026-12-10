@@ -14,8 +14,8 @@ type StoreSchema = DndClassModels.Classes.ClassSchema;
 /** The classes list: one server page at a time, with the shared table's sort and filters. Read only. */
 export const DndClassesStore = signalStore(
   { providedIn: 'root' },
-  // the base state also defines entityMap/ids, so withEntities comes after it
-  withState<SharedModels.Store.BaseState<StoreSchema>>(SharedModels.Store.getBaseStateDefault<StoreSchema>()),
+  // entityMap and ids come from withEntities alone: defined twice, NgRx warns that they're overridden
+  withState<SharedModels.Store.BaseStateWithoutEntities>(SharedModels.Store.getBaseStateWithoutEntitiesDefault()),
   withEntities({ entity: type<StoreSchema>() }),
   withState({
     entitySelectId: DndClassModels.Classes.selectClassId,

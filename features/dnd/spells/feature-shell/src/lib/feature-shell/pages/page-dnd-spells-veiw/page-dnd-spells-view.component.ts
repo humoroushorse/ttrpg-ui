@@ -1,26 +1,16 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  linkedSignal,
-  Resource,
-} from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, Resource } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatExpansionModule } from '@angular/material/expansion';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { SharedCoreService } from '@ttrpg-ui/shared/core/data-access';
-import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+import { catalogPage } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DndCatalogNotFoundComponent, DndCatalogVersionsComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
 import { DndSpellModels } from '@ttrpg-ui/features/dnd/spells/models';
 
 type Spell = DndSpellModels.Spells.SpellSchema;
@@ -29,10 +19,6 @@ type Stat = { label: string; value: string };
 
 /** Search results cut descriptions off around here */
 const META_DESCRIPTION_LENGTH = 155;
-
-/** `value()` throws while a resource is in error, so read it through this */
-const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
-  resource.hasValue() ? resource.value() : undefined;
 
 const words = (value: string): string => value.replaceAll('_', ' ');
 
@@ -81,11 +67,6 @@ const sourceLine = (spell: Spell): string =>
   ]
     .filter(Boolean)
     .join(', ');
-
-const printingLabel = (spell: Spell): string =>
-  [`${spell.source.name_short} (${spell.dnd_version_year})`, spell.is_homebrew && 'Homebrew']
-    .filter(Boolean)
-    .join(' · ');
 
 const components = (spell: Spell): string =>
   [
@@ -151,15 +132,15 @@ const metaDescription = (spell: Spell): string => {
 @Component({
   selector: 'lib-page-dnd-spells-view',
   imports: [
+    DndCatalogNotFoundComponent,
+    DndCatalogVersionsComponent,
     RouterLink,
     MatButtonModule,
     MatCardModule,
     MatDividerModule,
     MatExpansionModule,
-    MatFormFieldModule,
     MatIconModule,
     MatProgressBarModule,
-    MatSelectModule,
   ],
   templateUrl: './page-dnd-spells-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -170,24 +151,17 @@ export class PageDndSpellsViewComponent {
 
   private readonly title = inject(Title);
 
-  private readonly router = inject(Router);
-
   private readonly appTitle = inject(SharedCoreService).appTitle;
 
-  /** Route resource (`spellRouteResources`) */
-  readonly spell = input.required<Resource<Spell | undefined>>();
+  /** Route resource (`spellRouteResources`): the spell to show and its versions */
+  readonly lookup = input.required<Resource<DndCatalogModels.Catalog.CatalogLookup<Spell> | undefined>>();
+  /** Route resource: what the URL might have meant, after a 404 */
+  readonly suggestions = input.required<Resource<DndCatalogModels.Catalog.CatalogVersion[] | undefined>>();
 
-  /** Route resource: every printing, this one included */
-  readonly printings = input.required<Resource<Spell[] | undefined>>();
-
-  /** Keeps the last spell on screen while the next one loads, e.g. when switching printings */
-  private readonly shown = linkedSignal<Spell | undefined, Spell | undefined>({
-    source: () => valueOf(this.spell()),
-    computation: (spell, previous) => spell ?? previous?.value,
-  });
+  protected readonly page = catalogPage(this.lookup, this.suggestions);
 
   protected readonly view = computed(() => {
-    const spell = this.shown();
+    const spell = this.page.shown();
     if (!spell) return undefined;
     return {
       spell,
@@ -199,42 +173,13 @@ export class PageDndSpellsViewComponent {
     };
   });
 
-  protected readonly errorMessage = computed(() => {
-    const error = this.spell().error();
-    if (!error) return null;
-    return error instanceof HttpErrorResponse && error.status === 404 ? 'Spell not found.' : getErrorMessage(error);
-  });
-
-  /** Same idea as `shown`: the printings don't blink while the next spell's list loads */
-  private readonly lastPrintings = linkedSignal<Spell[] | undefined, Spell[]>({
-    source: () => valueOf(this.printings()),
-    computation: (printings, previous) => printings ?? previous?.value ?? [],
-  });
-
-  /** Every printing of the shown spell, newest first; empty while the kept list belongs to another spell */
-  protected readonly printingOptions = computed(() => {
-    const id = this.shown()?.id;
-    const printings = this.lastPrintings();
-    if (!printings.some((p) => p.id === id)) return [];
-    return [...printings]
-      .sort((a, b) => b.dnd_version_year - a.dnd_version_year)
-      .map((spell) => ({ spell, label: printingLabel(spell) }));
-  });
-
   constructor() {
     // the document head lives outside Angular's templates, so it needs an effect
     effect(() => {
-      const spell = this.shown();
+      const spell = this.page.shown();
       const name = spell ? `${spell.name} (${spell.source.name_short} ${spell.dnd_version_year})` : 'Spell';
       this.title.setTitle(`${name} | D&D Spells | ${this.appTitle}`);
       this.meta.updateTag({ name: 'description', content: spell ? metaDescription(spell) : 'View a D&D spell.' });
     });
-  }
-
-  /** The kept spell and the list's copy are different objects */
-  protected readonly sameSpell = (option: Spell | null, selected: Spell | null): boolean => option?.id === selected?.id;
-
-  onPrintingSelected(spell: Spell): void {
-    this.router.navigate(DndSpellModels.Spells.spellRoute(spell));
   }
 }

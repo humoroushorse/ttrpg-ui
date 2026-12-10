@@ -10,16 +10,26 @@
     <mat-form-field>
       <mat-label>Condition</mat-label>
       <mat-select [formField]="effectForm.condition">
+        <!-- the condition alone; the option's "on it already" mark is for the list, the hint says it once picked -->
+        <mat-select-trigger>{{ effectForm.condition().value() | titlecase }}</mat-select-trigger>
         @for (condition of conditions; track condition) {
-          <mat-option [value]="condition" [disabled]="had.has(condition)">
+          <mat-option [value]="condition">
             <mat-icon>{{ icons[condition] }}</mat-icon> {{ condition | titlecase }}
             @if (had.has(condition)) {
-              (on it already)
+              <!-- one root, so the mark stays after the name instead of going to the option's leading icon slot -->
+              <ng-container>
+                <mat-icon class="g-color-warning" matTooltip="On it already from this source. Adding it gives it two."
+                  >warning</mat-icon
+                >
+                <span class="sr-only">, on it already</span>
+              </ng-container>
             }
           </mat-option>
         }
       </mat-select>
-      <mat-error>{{ repeat() }}</mat-error>
+      @if (repeat(); as same) {
+        <mat-hint class="g-color-warning">{{ same }}: this adds another</mat-hint>
+      }
     </mat-form-field>
   } @else {
     <mat-form-field>
@@ -29,10 +39,15 @@
         [formField]="effectForm.name"
         [placeholder]="kind === 'spell' ? 'Bless, Hex, Faerie Fire' : 'Cursed, Inspired, Marked'"
       />
+      @if (repeat(); as same) {
+        @if (!heldTwice()) {
+          <mat-hint class="g-color-warning">{{ same }}: this adds another</mat-hint>
+        }
+      }
       @if (effectForm.name().getError('maxLength')) {
         <mat-error>60 characters at most</mat-error>
       } @else if (effectForm.name().getError('repeated')) {
-        <mat-error>{{ repeat() }}</mat-error>
+        <mat-error>{{ repeat() }}, kept up by the caster's concentration</mat-error>
       } @else {
         <mat-error>{{ kind === 'spell' ? 'Name the spell' : 'Give it a name' }}</mat-error>
       }

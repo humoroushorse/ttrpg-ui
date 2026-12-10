@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, Resource } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, input, Resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -7,19 +6,19 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
-import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+import { catalogPage } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DndCatalogNotFoundComponent, DndCatalogVersionsComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
 import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
 import { DndMonsterStatBlockComponent } from '@ttrpg-ui/features/dnd/monsters/ui';
 
 type Monster = DndMonsterModels.Monsters.MonsterSchema;
 
-/** `value()` throws while a resource is in error, so read it through this */
-const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
-  resource.hasValue() ? resource.value() : undefined;
-
 @Component({
   selector: 'lib-page-dnd-monsters-view',
   imports: [
+    DndCatalogNotFoundComponent,
+    DndCatalogVersionsComponent,
     DndMonsterStatBlockComponent,
     MatButtonModule,
     MatCardModule,
@@ -32,18 +31,16 @@ const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageDndMonstersViewComponent {
-  /** Route resource (`monsterRouteResources`) */
-  readonly monster = input.required<Resource<Monster | undefined>>();
+  /** Route resource (`monsterRouteResources`): the monster to show and its versions */
+  readonly lookup = input.required<Resource<DndCatalogModels.Catalog.CatalogLookup<Monster> | undefined>>();
+  /** Route resource: what the URL might have meant, after a 404 */
+  readonly suggestions = input.required<Resource<DndCatalogModels.Catalog.CatalogVersion[] | undefined>>();
 
-  /** Keeps the last monster on screen while the next one loads */
-  protected readonly shown = linkedSignal<Monster | undefined, Monster | undefined>({
-    source: () => valueOf(this.monster()),
-    computation: (value, previous) => value ?? previous?.value,
-  });
+  protected readonly page = catalogPage(this.lookup, this.suggestions);
 
   /** "Monster Manual (2024), p. 142": the year tells the 2014 and 2024 books apart */
   protected readonly sourceLine = computed(() => {
-    const monster = this.shown();
+    const monster = this.page.shown();
     if (!monster) return '';
     const page = monster.stat_block.source_page;
     return [
@@ -54,15 +51,9 @@ export class PageDndMonstersViewComponent {
       .filter(Boolean)
       .join(', ');
   });
-  protected readonly errorMessage = computed(() => {
-    const error = this.monster().error();
-    if (!error) return null;
-    return error instanceof HttpErrorResponse && error.status === 404 ? 'Monster not found.' : getErrorMessage(error);
-  });
-
   constructor() {
     pageMeta(() => {
-      const monster = this.shown();
+      const monster = this.page.shown();
       // the 2014 and 2024 printings share a name, so the title says which
       return {
         title: [

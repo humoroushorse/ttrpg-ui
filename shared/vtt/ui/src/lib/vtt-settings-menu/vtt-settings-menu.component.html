@@ -65,6 +65,18 @@
     }
   }
   <mat-divider />
+  <p class="g-text-label-sm vtt-settings-heading" role="presentation">Learning notes</p>
+  <button
+    mat-menu-item
+    type="button"
+    role="menuitemcheckbox"
+    [attr.aria-checked]="explainPassage()"
+    (click)="$event.stopPropagation(); explainPassageChange.emit(!explainPassage())"
+  >
+    <mat-icon>{{ explainPassage() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+    <span>Say why a move may pass a creature</span>
+  </button>
+  <mat-divider />
   <button mat-menu-item type="button" (click)="resetPanels.emit()">
     <mat-icon>dashboard_customize</mat-icon>
     <span>Reset panel positions</span>
