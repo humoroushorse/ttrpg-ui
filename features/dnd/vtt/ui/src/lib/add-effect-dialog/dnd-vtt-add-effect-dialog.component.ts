@@ -14,6 +14,8 @@ export interface DndVttAddEffectData {
   combatants: readonly { id: string; name: string }[];
   /** what's on it already, as the viewer sees it */
   existing: readonly DndVttModels.Vtt.VttEffectSchema[];
+  /** default "Add a status"; "Add a status to 4 tokens" for several */
+  title?: string;
 }
 
 /**

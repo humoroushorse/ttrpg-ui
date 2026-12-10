@@ -18,7 +18,7 @@ npm exec nx -- g @ttrpg-ui/workspace-plugin:feature classes --scope=dnd --catalo
 - `--pages` (default: all four with a feature-shell and the API pieces; view-all and view with `--readOnly`): `view-all,view,create,edit`
 - `--readOnly`: the API service gets list and get, the store has no writes
 - `--requiresLogin`: private data. The auth guard goes on the feature's shell route (so every page needs a login), the nav entries show only when logged in, and there's no sitemap entry
-- `--catalog`: a dnd catalog entity (classes, species, backgrounds, feats, subclasses, items, conditions, glossary). Pages live at `:source/:slug` (`/dnd/classes/phb_2024/wizard`); the models get the shared catalog fields and `SourceRef`; the API service gets `getBySlugs` and sends `?fields=` on the list (classes: 11 KB a page instead of 1.5 MB); view-all gets the source and edition columns
+- `--catalog`: a dnd catalog entity (classes, species, backgrounds, feats, subclasses, items, conditions, glossary). Views live at `:slug` (`/dnd/classes/wizard`, `?source=` / `?edition=` for a version; the old `:source/:slug` redirects) through `@ttrpg-ui/features/dnd/catalog` (route resources, version switcher, 404 with "did you mean"); the models' route function links with `?source=`; the API service gets `getVersions` and `findByName` and sends `?fields=` on the list (classes: 11 KB a page instead of 1.5 MB); view-all gets the source and edition columns
 - `--api` (default: on for features, off for shared), `--apiPath` (default `/<name>`), `--apiBasePathKey` (default `APP_TTRPG_<SCOPE>__API_BASE_PATH`)
 - `--app` (default: the app named like the scope), `--skipApp`, `--navGroup` (default: the app's first sidenav group)
 - `--singular` when the plural's ending doesn't give it (species, people)
@@ -63,13 +63,13 @@ npm exec nx -- g @ttrpg-ui/workspace-plugin:page classes --scope=dnd --type=view
 npm exec nx -- g @ttrpg-ui/workspace-plugin:page characters --scope=dnd --type=blank --page=builder --no-interactive
 ```
 
-| Type     | Path                                     | What it is                                                                                                   |
-| -------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| view-all | `''`                                     | shared table with server paging, saved column layout; double-click opens the view page                       |
-| view     | `:id` (`:source/:slug` with `--catalog`) | route resources, keeps the last value while the next loads, 404 message, the entity as JSON, Edit and Delete |
-| create   | `create`                                 | login required; a JSON body textarea through the store's `create`                                            |
-| edit     | `:id/edit` (`:source/:slug/edit`)        | login required; route resources, the loaded entity as JSON, through the store's `update`                     |
-| blank    | `<page>`                                 | a titled empty page                                                                                          |
+| Type     | Path                              | What it is                                                                                                   |
+| -------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| view-all | `''`                              | shared table with server paging, saved column layout; double-click opens the view page                       |
+| view     | `:id` (`:slug` with `--catalog`)  | route resources, keeps the last value while the next loads, 404 message, the entity as JSON, Edit and Delete |
+| create   | `create`                          | login required; a JSON body textarea through the store's `create`                                            |
+| edit     | `:id/edit` (`:source/:slug/edit`) | login required; route resources, the loaded entity as JSON, through the store's `update`                     |
+| blank    | `<page>`                          | a titled empty page                                                                                          |
 
 Every page sets its title and description with `pageMeta` (`@ttrpg-ui/shared/core/util`); catalog pages say "D&D" ("Barbarian (PHB 2024) \| D&D Classes \| TTRPG"). Pages link to what exists when they're generated: view-all's Create button and view's Edit need those pages (the feature generator makes create and edit first), and view's Delete needs a store with `delete`. create and edit fail on a read-only store. Pass `--catalog` for a catalog feature's pages.
 

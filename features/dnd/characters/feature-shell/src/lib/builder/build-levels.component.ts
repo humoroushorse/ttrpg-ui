@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
-import { applyWhen, form, FormField, required, submit } from '@angular/forms/signals';
+import { applyWhen, form, FormField, max, required, submit } from '@angular/forms/signals';
 import { switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -77,14 +77,15 @@ export class DndBuildLevelsComponent {
    * validated too; only manual levels are. A whole number from 1 to the hit die.
    */
   protected readonly manualForm = form(this.manualValues, (values) => {
-    const die = this.die();
+    // form() runs this in the constructor, before later fields exist: read them only inside rules
     for (let level = 2; level <= 20; level++) {
       applyWhen(
         values[level],
         () => this.manualLevels().includes(level),
         (path) => {
           required(path);
-          SharedFormRules.wholeNumber(path, { min: 1, max: die || undefined });
+          SharedFormRules.wholeNumber(path, { min: 1 });
+          max(path, () => this.die() || undefined);
         },
       );
     }

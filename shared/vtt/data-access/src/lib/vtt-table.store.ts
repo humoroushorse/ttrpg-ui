@@ -14,20 +14,44 @@ import {
   Cell,
   isVttError,
   VTT_TRANSPORT,
-  VttCommand,
   VttEvent,
   VttPing,
   VttRole,
   VttScene,
+  VttSelectMode,
   VttSystemEvent,
   VttSystemFeed,
   VttTableLoad,
   VttToken,
+  VttTokenMove,
   VttToolId,
   VttTransport,
 } from '@ttrpg-ui/shared/vtt/models';
-import { newId, sameCell } from '@ttrpg-ui/shared/vtt/util';
 import { VTT_FRAME } from './frame';
+import {
+  answeredMoves,
+  failedMoves,
+  moveCommand,
+  moveError,
+  movesToSend,
+  retryable,
+  startMoves,
+  tooManyToMove,
+  VttPendingMove,
+} from './vtt-moves';
+import { keepSelected, pick } from './vtt-selection';
+
+export type { VttPendingMove } from './vtt-moves';
+
+function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V): ReadonlyMap<K, V> {
+  return new Map(map).set(key, value);
+}
+
+function without<K, V>(map: ReadonlyMap<K, V>, key: K): ReadonlyMap<K, V> {
+  const next = new Map(map);
+  next.delete(key);
+  return next;
+}
 
 /** idle: nothing opened; loading: the first load; ready: showing (also while reloading); gone: ended */
 export type VttTableStatus = 'idle' | 'loading' | 'ready' | 'gone';
@@ -36,15 +60,6 @@ export interface VttNotice {
   /** increasing, so the same text twice still shows twice */
   id: number;
   text: string;
-}
-
-/** A move shown before the server confirmed it */
-export interface VttPendingMove {
-  cell: Cell;
-  /** which of this tab's moves of the token it is; only the newest counts */
-  ticket: number;
-  /** the event's seq once the server answered; the move is dropped when the stream reaches it */
-  seq: number | null;
 }
 
 export interface VttTableState<TData = unknown> {
@@ -65,7 +80,8 @@ export interface VttTableState<TData = unknown> {
   seq: number;
   /** Whether the stream is up; false while a reconnect waits */
   live: boolean;
-  selectedId: string | null;
+  /** the tokens picked, in the order picked (withVttSelection) */
+  selectedIds: readonly string[];
   tool: VttToolId;
   /** The last few pings, newest last */
   pings: readonly VttPing[];
@@ -96,35 +112,11 @@ function initialState<TData>(): VttTableState<TData> {
     moves: new Map(),
     seq: 0,
     live: false,
-    selectedId: null,
+    selectedIds: [],
     tool: 'select',
     pings: [],
     notice: null,
   };
-}
-
-function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V): ReadonlyMap<K, V> {
-  return new Map(map).set(key, value);
-}
-
-function without<K, V>(map: ReadonlyMap<K, V>, key: K): ReadonlyMap<K, V> {
-  const next = new Map(map);
-  next.delete(key);
-  return next;
-}
-
-/** Network failures and an overloaded or restarting server are worth another try; the rest aren't */
-function retryable(error: unknown): boolean {
-  return (
-    !isVttError(error) || error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504
-  );
-}
-
-function moveError(error: unknown): string {
-  if (!isVttError(error) || error.status === 0 || error.status >= 500)
-    return "The move didn't reach the table. Try again.";
-  if (error.status === 404) return 'That token is no longer on this scene.';
-  return error.message || "That token can't go there.";
 }
 
 /**
@@ -154,13 +146,24 @@ export function withVttTable<TData = unknown>() {
         }
         return shown;
       });
+      // one token picked is the frame's; several, a game's bulk actions
+      const selectedId = computed(() => (store.selectedIds().length === 1 ? store.selectedIds()[0] : null));
       return {
         /** What to draw: the server's tokens, with this tab's moves still in flight */
         tokens,
+        /** the token picked, when exactly one is */
+        selectedId,
         selected: computed(() => {
-          const id = store.selectedId();
+          const id = selectedId();
           return id === null ? null : (tokens().get(id) ?? null);
         }),
+        /** every token picked, in the order picked */
+        selectedTokens: computed(() =>
+          store
+            .selectedIds()
+            .map((id) => tokens().get(id))
+            .filter((token): token is VttToken<TData> => !!token),
+        ),
       };
     }),
     withMethods((store) => {
@@ -180,6 +183,45 @@ export function withVttTable<TData = unknown>() {
       let lastPingAt = -Infinity;
 
       const say = (text: string) => patchState(store, { notice: { id: ++noticeIds, text } });
+
+      const moveTokens = (wanted: readonly VttTokenMove[]): void => {
+        const tableId = store.tableId();
+        const scene = store.scene();
+        const moves = movesToSend(store.tokens(), wanted);
+        if (!tableId || !scene || !moves.length) return;
+        const tooMany = tooManyToMove(moves);
+        if (tooMany) {
+          say(tooMany);
+          return;
+        }
+        const ids = moves.map((move) => move.tokenId);
+        const ticket = ++tickets;
+        patchState(store, { moves: startMoves(store.moves(), moves, ticket) });
+        // made once, so a retry carries the same command id
+        const command = moveCommand(scene.id, moves);
+        const sent = transport
+          .send(tableId, command)
+          .pipe(
+            retry({
+              count: 3,
+              delay: (error: unknown, n) => (retryable(error) ? timer(250 * 2 ** n) : throwError(() => error)),
+            }),
+          )
+          .subscribe({
+            next: ({ seq }) =>
+              patchState(store, { moves: answeredMoves(store.moves(), ids, ticket, seq, store.seq()) }),
+            error: (error: unknown) => {
+              patchState(store, { moves: failedMoves(store.moves(), ids, ticket) });
+              say(
+                moveError(
+                  error,
+                  moves.map((move) => store.tokens().get(move.tokenId)?.name ?? ''),
+                ),
+              );
+            },
+          });
+        commands.add(sent);
+      };
 
       const stop = () => {
         loading?.unsubscribe();
@@ -212,7 +254,6 @@ export function withVttTable<TData = unknown>() {
           [...store.moves()].filter(([id, m]) => serverTokens.has(id) && (m.seq === null || m.seq > table.seq)),
         );
         const sameScene = store.scene()?.id === table.scene?.id;
-        const selectedId = store.selectedId();
         patchState(store, {
           status: 'ready',
           userId: table.userId,
@@ -223,7 +264,7 @@ export function withVttTable<TData = unknown>() {
           serverTokens,
           moves,
           seq: table.seq,
-          selectedId: selectedId !== null && serverTokens.has(selectedId) ? selectedId : null,
+          selectedIds: keepSelected(store.selectedIds(), serverTokens),
           pings: sameScene ? store.pings() : [],
         });
         store._feed.next({ type: 'load', seq: table.seq, system: table.system ?? null });
@@ -323,7 +364,6 @@ export function withVttTable<TData = unknown>() {
         const moves = new Map(
           [...store.moves()].filter(([id, m]) => serverTokens.has(id) && (m.seq === null || m.seq > seq)),
         );
-        const selectedId = store.selectedId();
         patchState(store, {
           scene,
           serverTokens,
@@ -332,7 +372,7 @@ export function withVttTable<TData = unknown>() {
           activeSceneId,
           memberScenes,
           requestedSceneId,
-          selectedId: selectedId !== null && serverTokens.has(selectedId) ? selectedId : null,
+          selectedIds: keepSelected(store.selectedIds(), serverTokens),
           pings: pings.length ? [...store.pings(), ...pings].slice(-KEEP_PINGS) : store.pings(),
         });
         if (notice) say(notice);
@@ -435,41 +475,10 @@ export function withVttTable<TData = unknown>() {
           if (store.status() === 'ready') load();
         },
         moveToken(tokenId: string, cell: Cell): void {
-          const tableId = store.tableId();
-          const scene = store.scene();
-          const token = store.tokens().get(tokenId);
-          if (!tableId || !scene || !token?.canMove || sameCell(token.cell, cell)) return;
-          const ticket = ++tickets;
-          patchState(store, { moves: withEntry(store.moves(), tokenId, { cell, ticket, seq: null }) });
-          const command: VttCommand = { type: 'token.move', commandId: newId(), sceneId: scene.id, tokenId, cell };
-          const sent = transport
-            .send(tableId, command)
-            .pipe(
-              retry({
-                count: 3,
-                delay: (error: unknown, n) => (retryable(error) ? timer(250 * 2 ** n) : throwError(() => error)),
-              }),
-            )
-            .subscribe({
-              next: ({ seq }) => {
-                const move = store.moves().get(tokenId);
-                if (move?.ticket !== ticket) return; // a newer move of it is on its way
-                patchState(store, {
-                  moves:
-                    seq === null || seq <= store.seq()
-                      ? without(store.moves(), tokenId)
-                      : withEntry(store.moves(), tokenId, { ...move, seq }),
-                });
-              },
-              error: (error: unknown) => {
-                if (store.moves().get(tokenId)?.ticket === ticket) {
-                  patchState(store, { moves: without(store.moves(), tokenId) });
-                }
-                say(moveError(error));
-              },
-            });
-          commands.add(sent);
+          moveTokens([{ tokenId, cell }]);
         },
+        /** Several at once (a group drag): shown at once, and all of them go back if the server refuses one */
+        moveTokens,
         /** Ping a point in cells; drawn here at once */
         ping(at: Cell): void {
           const tableId = store.tableId();
@@ -488,8 +497,13 @@ export function withVttTable<TData = unknown>() {
             }),
           );
         },
+        /** One token, or none */
         select(tokenId: string | null): void {
-          patchState(store, { selectedId: tokenId });
+          patchState(store, { selectedIds: tokenId === null ? [] : [tokenId] });
+        },
+        /** Several: a box, or Shift / Cmd (Ctrl) with a click */
+        selectMany(ids: readonly string[], mode: VttSelectMode = 'replace'): void {
+          patchState(store, { selectedIds: pick(store.selectedIds(), ids, mode) });
         },
         setTool(tool: VttToolId): void {
           patchState(store, { tool });

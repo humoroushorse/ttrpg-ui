@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
@@ -45,6 +46,7 @@ interface NewEffect {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    MatTooltipModule,
     TitleCasePipe,
   ],
   templateUrl: './dnd-vtt-effect-form.component.html',
@@ -91,11 +93,9 @@ export class DndVttEffectFormComponent {
       // blank counts as missing
       pattern(fields.name, /\S/, { when: ({ valueOf }) => valueOf(fields.kind) !== 'condition' });
       maxLength(fields.name, 60);
-      validate(fields.condition, ({ valueOf }) =>
-        valueOf(fields.kind) === 'condition' && this.repeat() ? { kind: 'repeated' } : undefined,
-      );
+      // the same concentration spell from the same caster is the same casting: the server refuses it
       validate(fields.name, ({ valueOf }) =>
-        valueOf(fields.kind) !== 'condition' && this.repeat() ? { kind: 'repeated' } : undefined,
+        valueOf(fields.kind) !== 'condition' && this.heldTwice() ? { kind: 'repeated' } : undefined,
       );
       SharedFormRules.wholeNumber(fields.duration, { min: 1, max: 999 });
       // concentration needs its caster; so does an effect a player puts on someone else's token
@@ -117,20 +117,30 @@ export class DndVttEffectFormComponent {
 
   /** the source it's sent with */
   private readonly sentSource = computed(() => (this.sendsSource() ? this.newEffect().source : null));
-  /** the conditions it has from the source picked, not offered again */
+  /** the conditions it has from the source picked: marked, and still offered (two of one is allowed for now) */
   protected readonly conditionsHad = computed(() => {
     const had = this.existing().filter((e) => e.kind === 'condition' && this.fromSource(e));
     return new Set(had.map((e) => e.condition));
   });
-  /** the effect on it this one would repeat, with who it's from, for the field's error */
-  protected readonly repeat = computed(() => {
+  /** the effect on it this one would repeat */
+  private readonly repeated = computed(() => {
     const { kind, condition, name } = this.newEffect();
     const typed = name.trim().toLowerCase();
-    const same = this.existing().find((e) =>
-      kind === 'condition'
-        ? e.kind === 'condition' && e.condition === condition && this.fromSource(e)
-        : e.kind !== 'condition' && e.name.toLowerCase() === typed && this.fromSource(e),
+    return (
+      this.existing().find((e) =>
+        kind === 'condition'
+          ? e.kind === 'condition' && e.condition === condition && this.fromSource(e)
+          : e.kind !== 'condition' && e.name.toLowerCase() === typed && this.fromSource(e),
+      ) ?? null
     );
+  });
+
+  /** a repeat of a spell its caster keeps up: refused, as it's the same casting */
+  protected readonly heldTwice = computed(() => this.newEffect().concentration && !!this.repeated()?.concentration);
+
+  /** the repeat, with who it's from, for the field's warning (or error, when held twice) */
+  protected readonly repeat = computed(() => {
+    const same = this.repeated();
     if (!same) return null;
     const from = this.casters().find((c) => c.id === same.source_character_id)?.name;
     return from ? `${same.name} from ${from} is on it already` : `${same.name} is on it already`;

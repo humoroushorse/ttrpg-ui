@@ -66,7 +66,7 @@
     "catalog": {
       "type": "boolean",
       "default": false,
-      "description": "A dnd catalog entity (classes, species, feats, items...): the shared catalog fields and source, /:source/:slug URLs, get by slugs, and ?fields= on the list so it skips the big JSON columns."
+      "description": "A dnd catalog entity (classes, species, feats, items...): the shared catalog fields and source, /:slug URLs (?source= picks the version) with a version switcher, and ?fields= on the list so it skips the big JSON columns."
     },
     "requiresLogin": {
       "type": "boolean",

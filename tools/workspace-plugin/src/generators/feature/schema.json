@@ -42,7 +42,7 @@
     "catalog": {
       "type": "boolean",
       "default": false,
-      "description": "A dnd catalog entity (classes, species, feats, items...): the shared catalog fields and source, /:source/:slug URLs, get by slugs, list ?fields=, and source and edition columns."
+      "description": "A dnd catalog entity (classes, species, feats, items...): the shared catalog fields and source, /:slug URLs (?source= picks the version) with a version switcher, list ?fields=, and source and edition columns."
     },
     "requiresLogin": {
       "type": "boolean",

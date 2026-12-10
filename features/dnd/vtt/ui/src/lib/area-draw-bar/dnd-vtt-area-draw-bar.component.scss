@@ -1,0 +1,46 @@
+.dnd-vtt-area-draw {
+  display: flex;
+  max-width: 28rem;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-area-draw-keys {
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border: thin dashed var(--g-color-outline);
+  border-radius: 0.5rem;
+
+  &:focus-visible {
+    outline: medium solid var(--g-color-primary);
+  }
+}
+
+.dnd-vtt-area-draw-actions {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-area-draw-pens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-area-draw-divider {
+  align-self: stretch;
+  border-left: thin solid var(--g-color-outline-variant);
+  margin: 0 var(--g-spacing-xs);
+}
+
+// the pen picked: filled, as the toolbar's current tool is
+.dnd-vtt-area-draw-current {
+  --mat-icon-button-icon-color: var(--g-color-on-primary-container, var(--g-color-primary));
+  --mat-button-text-label-text-color: var(--g-color-on-primary-container, var(--g-color-primary));
+
+  background: var(--g-color-primary-container, color-mix(in srgb, var(--g-color-primary) 20%, transparent));
+}

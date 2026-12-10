@@ -34,6 +34,16 @@ export type BaseState<T> = EntityState<T> & {
 export const getBaseStateDefault = <T>(): BaseState<T> => ({
   entityMap: {},
   ids: [],
+  ...getBaseStateWithoutEntitiesDefault(),
+});
+
+/**
+ * The base state for a store that adds `withEntities()`, which brings entityMap and ids itself: defining them twice
+ * makes NgRx warn that the store overrides them
+ */
+export type BaseStateWithoutEntities = Omit<BaseState<unknown>, 'entityMap' | 'ids'>;
+
+export const getBaseStateWithoutEntitiesDefault = (): BaseStateWithoutEntities => ({
   loading: false,
   loaded: false,
   error: null,
@@ -88,14 +98,7 @@ export type Sort = {
 };
 
 export type TextFilterType =
-  | 'contains'
-  | 'notContains'
-  | 'equals'
-  | 'notEqual'
-  | 'startsWith'
-  | 'endsWith'
-  | 'blank'
-  | 'notBlank';
+  'contains' | 'notContains' | 'equals' | 'notEqual' | 'startsWith' | 'endsWith' | 'blank' | 'notBlank';
 
 export type NumberFilterType =
   | 'equals'

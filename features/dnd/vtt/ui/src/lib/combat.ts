@@ -13,7 +13,7 @@ export interface CombatantFace {
 export function combatantFace(combatant: Combatant, tokens: ReadonlyMap<string, Token>): CombatantFace {
   const token = tokens.get(combatant.token_id);
   if (token) return { name: token.name, imageUrl: token.imageUrl };
-  const look = combatant.look;
+  const look = combatant.look ?? combatant.face;
   if (!look) return { name: '', imageUrl: null };
   const name = look.name.trim();
   const numbered = look.number === null ? name : name ? `${name} #${look.number}` : `#${look.number}`;

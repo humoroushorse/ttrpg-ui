@@ -111,7 +111,10 @@
       "@ttrpg-ui/features/dnd/monsters/models": ["./features/dnd/monsters/models/src/index.ts"],
       "@ttrpg-ui/features/dnd/monsters/data-access": ["./features/dnd/monsters/data-access/src/index.ts"],
       "@ttrpg-ui/features/dnd/monsters/ui": ["./features/dnd/monsters/ui/src/index.ts"],
-      "@ttrpg-ui/features/dnd/monsters/feature-shell": ["./features/dnd/monsters/feature-shell/src/index.ts"]
+      "@ttrpg-ui/features/dnd/monsters/feature-shell": ["./features/dnd/monsters/feature-shell/src/index.ts"],
+      "@ttrpg-ui/features/dnd/catalog/models": ["./features/dnd/catalog/models/src/index.ts"],
+      "@ttrpg-ui/features/dnd/catalog/data-access": ["./features/dnd/catalog/data-access/src/index.ts"],
+      "@ttrpg-ui/features/dnd/catalog/ui": ["./features/dnd/catalog/ui/src/index.ts"]
     },
     "strict": false,
     "noUncheckedSideEffectImports": false,

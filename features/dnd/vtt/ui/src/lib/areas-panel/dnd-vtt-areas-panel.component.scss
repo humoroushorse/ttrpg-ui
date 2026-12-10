@@ -1,0 +1,45 @@
+.dnd-vtt-areas,
+.dnd-vtt-areas-group,
+.dnd-vtt-areas-form,
+.dnd-vtt-areas-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-areas {
+  gap: var(--g-spacing-md);
+}
+
+.dnd-vtt-areas-heading,
+.dnd-vtt-areas-title,
+.dnd-vtt-areas-actions {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-areas-actions {
+  justify-content: flex-end;
+}
+
+.dnd-vtt-areas-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-areas-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-sm);
+  list-style: none;
+}
+
+.dnd-vtt-areas-item {
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border: thin solid var(--g-color-outline-variant);
+  border-radius: 0.5rem;
+}

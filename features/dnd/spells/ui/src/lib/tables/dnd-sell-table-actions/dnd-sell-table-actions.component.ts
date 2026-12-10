@@ -14,7 +14,6 @@ import { DndSpellModels } from '@ttrpg-ui/features/dnd/spells/models';
   imports: [RouterModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   templateUrl: './dnd-sell-table-actions.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './dnd-sell-table-actions.component.scss',
 })
 export class DndSpellTableActionsComponent {
   private readonly authService = inject(AuthService);

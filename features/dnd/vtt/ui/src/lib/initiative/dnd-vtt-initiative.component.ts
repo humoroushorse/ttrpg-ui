@@ -35,6 +35,8 @@ interface Row {
   name: string;
   imageUrl: string | null;
   current: boolean;
+  /** its player is on another scene */
+  away: boolean;
 }
 
 /** The fight's order along the top: the round, whose turn it is, and the turn and initiative controls */
@@ -63,6 +65,8 @@ export class DndVttInitiativeComponent {
   readonly tokens = input.required<ReadonlyMap<string, VttToken<DndVttModels.Vtt.DndTokenData>>>();
   readonly gm = input(false);
   readonly busy = input(false);
+  /** a player's fight on another scene, followed from here: its order and turns, not its map */
+  readonly elsewhere = input(false);
   readonly combatantSelect = output<string>();
   readonly roll = output<string[]>();
   /** DMs: a total set by hand, any round */
@@ -74,6 +78,8 @@ export class DndVttInitiativeComponent {
   readonly end = output<void>();
   readonly move = output<{ combatantId: string; beforeId: string | null }>();
   readonly remove = output<string>();
+  /** DMs: Move to Away, and back into the fight */
+  readonly movedAwayChange = output<{ combatantId: string; movedAway: boolean }>();
 
   private readonly announcer = inject(LiveAnnouncer);
   private readonly confirm = inject(SharedConfirmService);
@@ -91,22 +97,27 @@ export class DndVttInitiativeComponent {
     { submission: { action: async () => this.saveInitiative() } },
   );
 
-  protected readonly rows = computed<Row[]>(() => {
+  private readonly allRows = computed<Row[]>(() => {
     const encounter = this.encounter();
     return encounter.combatants.map((combatant) => ({
       combatant,
       ...combatantFace(combatant, this.tokens()),
       current: combatant.id === encounter.turn_combatant_id,
+      away: this.tokens().get(combatant.token_id)?.data.away ?? false,
     }));
   });
-  protected readonly current = computed(() => this.rows().find((r) => r.current) ?? null);
+  /** the order turns go round */
+  protected readonly rows = computed(() => this.allRows().filter((row) => !row.combatant.moved_away));
+  /** the Away section: out of the order until they're back */
+  protected readonly awayRows = computed(() => this.allRows().filter((row) => row.combatant.moved_away));
+  protected readonly current = computed(() => this.allRows().find((r) => r.current) ?? null);
   protected readonly myTurn = computed(
     () => !this.gm() && this.encounter().round > 0 && !!this.current()?.combatant.can_act,
   );
   /** a DM's markers nobody controls, a player's own, not rolled yet */
   protected readonly unrolled = computed(() =>
     this.encounter()
-      .combatants.filter((c) => !c.rolled && c.can_act && (!this.gm() || this.nobodyPlays(c)))
+      .combatants.filter((c) => !c.rolled && !c.moved_away && c.can_act && (!this.gm() || this.nobodyPlays(c)))
       .map((c) => c.id),
   );
 

@@ -1,0 +1,38 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-layers {
+  display: flex;
+  overflow: auto;
+  max-height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.dnd-vtt-layers-header {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-layers-group {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.dnd-vtt-layers-items {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 0 var(--g-spacing-lg);
+  margin: 0;
+  list-style: none;
+}
+
+// under its checkbox's label
+.dnd-vtt-layers-description {
+  padding-left: 2.5rem;
+}

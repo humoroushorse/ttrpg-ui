@@ -1,9 +1,11 @@
 import { EntityId, SelectEntityId } from '@ngrx/signals/entities';
+import { SharedModels } from '@ttrpg-ui/shared/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 /** The source an entry is printed in, as entries carry it */
 export interface SourceRef {
   id: string;
-  /** phb_2024; the first part of the entry's URL */
+  /** phb_2024; the entry URL's ?source= */
   slug: string;
   name: string;
   /** PHB */
@@ -15,7 +17,7 @@ export interface BackgroundSchema {
   id: string;
   source_id: string;
   source: SourceRef;
-  /** unique within its source; the second part of the entry's URL */
+  /** unique within its source; the last part of the entry's URL */
   slug: string;
   name: string;
   /** "2024" */
@@ -47,11 +49,6 @@ export const selectBackgroundId: SelectEntityId<BackgroundSchema> = (background)
 
 export const selectBackgroundIdKey: EntityId = 'id' as keyof BackgroundSchema;
 
-/** The background page's URL: /dnd/backgrounds/:source/:slug (phb_2024/...) */
-export const backgroundRoute = (background: Pick<BackgroundSchema, 'slug' | 'source'>): string[] => [
-  '/',
-  'dnd',
-  'backgrounds',
-  background.source.slug,
-  background.slug,
-];
+/** The background page's URL, to this version: /dnd/backgrounds/:slug?source=:source */
+export const backgroundRoute = (background: Pick<BackgroundSchema, 'slug' | 'source'>): SharedModels.Route.Link =>
+  DndCatalogModels.Catalog.catalogLink('backgrounds', background);

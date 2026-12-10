@@ -2,7 +2,7 @@
 @let playState = health();
 @let details = card();
 @let bar = hpBar();
-<section class="dnd-vtt-frame" aria-label="Selected token">
+<section class="dnd-vtt-frame" [attr.aria-label]="onMap() ? 'Selected token' : selected.name">
   <header class="dnd-vtt-frame-header" libVttPanelHandle>
     <div class="dnd-vtt-frame-portrait" aria-hidden="true">
       @if (selected.imageUrl) {
@@ -18,29 +18,36 @@
         @if (visibilityWords(); as words) {
           · {{ words }}
         }
+        @if (awayWords(); as words) {
+          · {{ words }}
+        }
       </p>
     </div>
-    <lib-vtt-panel-move />
-    <button
-      mat-icon-button
-      type="button"
-      [class.g-color-primary]="keptOpen()"
-      [attr.aria-pressed]="keptOpen()"
-      [matTooltip]="keptOpen() ? 'Unlock: clicking the map closes this' : 'Lock: keep this open while you use the map'"
-      aria-label="Keep open while using the map"
-      (click)="keptOpenChange.emit(!keptOpen())"
-    >
-      <mat-icon>{{ keptOpen() ? 'lock' : 'lock_open' }}</mat-icon>
-    </button>
-    <button
-      mat-icon-button
-      type="button"
-      matTooltip="Close the token's details"
-      aria-label="Close the token's details"
-      (click)="dismiss.emit()"
-    >
-      <mat-icon>close</mat-icon>
-    </button>
+    @if (onMap()) {
+      <lib-vtt-panel-move />
+      <button
+        mat-icon-button
+        type="button"
+        [class.g-color-primary]="keptOpen()"
+        [attr.aria-pressed]="keptOpen()"
+        [matTooltip]="
+          keptOpen() ? 'Unlock: clicking the map closes this' : 'Lock: keep this open while you use the map'
+        "
+        aria-label="Keep open while using the map"
+        (click)="keptOpenChange.emit(!keptOpen())"
+      >
+        <mat-icon>{{ keptOpen() ? 'lock' : 'lock_open' }}</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        matTooltip="Close the token's details"
+        aria-label="Close the token's details"
+        (click)="dismiss.emit()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    }
   </header>
 
   @if (shownAs(); as shown) {
@@ -188,8 +195,9 @@
   }
 
   <div class="dnd-vtt-frame-statuses">
-    @for (effect of effects(); track effect.id) {
-      <lib-dnd-vtt-swatch [effect]="effect" [matTooltip]="effect.name" />
+    @for (status of statuses(); track status.id) {
+      @let name = statusName(status);
+      <lib-dnd-vtt-swatch [effect]="status.first" [name]="name" [matTooltip]="name" />
     }
     @if (canEdit() || canCast()) {
       <button mat-stroked-button type="button" (click)="statusAdd.emit()"><mat-icon>add</mat-icon> Add status</button>
@@ -204,14 +212,16 @@
   }
   <ng-content />
   <div class="dnd-vtt-frame-actions">
-    <mat-form-field class="dnd-vtt-frame-pick" subscriptSizing="dynamic">
-      <mat-label>On the map</mat-label>
-      <mat-select [value]="badgePick() ?? 'default'" (valueChange)="onBadgePick($event)">
-        <mat-option value="default">As the settings say</mat-option>
-        <mat-option value="show">Always show its stats</mat-option>
-        <mat-option value="hide">Never show its stats</mat-option>
-      </mat-select>
-    </mat-form-field>
+    @if (onMap()) {
+      <mat-form-field class="dnd-vtt-frame-pick" subscriptSizing="dynamic">
+        <mat-label>On the map</mat-label>
+        <mat-select [value]="badgePick() ?? 'default'" (valueChange)="onBadgePick($event)">
+          <mat-option value="default">As the settings say</mat-option>
+          <mat-option value="show">Always show its stats</mat-option>
+          <mat-option value="hide">Never show its stats</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
     @if (sheet(); as link) {
       <a mat-stroked-button [routerLink]="link" target="_blank" rel="noopener">
         <mat-icon>open_in_new</mat-icon> Sheet

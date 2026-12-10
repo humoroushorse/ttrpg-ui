@@ -26,41 +26,59 @@
   @for (section of sections(); track section.label) {
     <h4 class="g-text-h4 m-0">{{ section.label }}</h4>
     <ul class="dnd-vtt-status-list">
-      @for (effect of section.effects; track effect.id) {
+      @for (status of section.statuses; track status.id) {
+        @let several = status.effects.length > 1;
         <li class="dnd-vtt-status-item">
-          <lib-dnd-vtt-swatch decorative [effect]="effect" />
-          <span class="grow">
-            <span class="g-text-body">{{ effect.name }}</span>
-            <span class="g-text-body-sm dnd-vtt-status-meta">
-              @if (effect.concentration) {
-                <mat-icon inline matTooltip="Concentration">self_improvement</mat-icon>
-              }
-              @if (sourceName(effect.source_character_id); as from) {
-                from {{ from }}
-              }
-              @if (effect.deadline && deadlineText(effect.deadline); as left) {
-                · {{ left }}
-              } @else if (effect.duration; as duration) {
-                · {{ duration.amount }} {{ duration.unit }}
-              }
-              @if (effect.visibility === 'dms') {
-                · <mat-icon inline matTooltip="Only the DMs see it">visibility_off</mat-icon>
-              } @else if (effect.visibility === 'owner') {
-                · <mat-icon inline matTooltip="Only its player and the DM see it">person</mat-icon>
-              }
+          <div class="dnd-vtt-status-row">
+            <lib-dnd-vtt-swatch decorative [effect]="status.first" />
+            <span class="grow">
+              <span class="g-text-body">{{ status.first.name }}</span>
+              <span class="g-text-body-sm dnd-vtt-status-meta">
+                @if (several) {
+                  {{ status.effects.length }} sources
+                } @else {
+                  <ng-container *ngTemplateOutlet="meta; context: { $implicit: status.first, withSource: true }" />
+                }
+              </span>
             </span>
-          </span>
-          @if (canRemove(effect)) {
-            <button
-              mat-icon-button
-              type="button"
-              [matTooltip]="'Remove ' + effect.name"
-              [attr.aria-label]="'Remove ' + effect.name"
-              [disabled]="busy()"
-              (click)="onRemove(effect)"
-            >
-              <mat-icon>close</mat-icon>
-            </button>
+            @if (!several) {
+              <ng-container
+                *ngTemplateOutlet="
+                  remove;
+                  context: { $implicit: status.first, label: removeLabel(status, status.first, 0) }
+                "
+              />
+            } @else {
+              @let removable = removableIn(status);
+              @if (removable.length) {
+                @let label = removeAllLabel(status, removable.length);
+                <button
+                  mat-icon-button
+                  type="button"
+                  [matTooltip]="label"
+                  [attr.aria-label]="label"
+                  [disabled]="busy()"
+                  (click)="onRemoveAll(removable)"
+                >
+                  <mat-icon>clear_all</mat-icon>
+                </button>
+              }
+            }
+          </div>
+          @if (several) {
+            <ul class="dnd-vtt-status-sources" [attr.aria-label]="status.first.name + ', its sources'">
+              @for (source of status.effects; track source.id; let i = $index) {
+                <li class="dnd-vtt-status-source">
+                  <span class="g-text-body-sm grow">
+                    {{ sourceLabel(source) }}
+                    <ng-container *ngTemplateOutlet="meta; context: { $implicit: source, withSource: false }" />
+                  </span>
+                  <ng-container
+                    *ngTemplateOutlet="remove; context: { $implicit: source, label: removeLabel(status, source, i) }"
+                  />
+                </li>
+              }
+            </ul>
           }
         </li>
       }
@@ -69,3 +87,38 @@
     <p class="g-text-body-sm m-0">None that you can see.</p>
   }
 </section>
+
+<!-- how long it lasts, who sees it, and (withSource) who it's from -->
+<ng-template #meta let-effect let-withSource="withSource">
+  @if (effect.concentration) {
+    <mat-icon inline matTooltip="Concentration">self_improvement</mat-icon>
+  }
+  @if (withSource && sourceName(effect.source_character_id); as from) {
+    from {{ from }}
+  }
+  @if (effect.deadline && deadlineText(effect.deadline); as left) {
+    · {{ left }}
+  } @else if (effect.duration; as duration) {
+    · {{ duration.amount }} {{ duration.unit }}
+  }
+  @if (effect.visibility === 'dms') {
+    · <mat-icon inline matTooltip="Only the DMs see it">visibility_off</mat-icon>
+  } @else if (effect.visibility === 'owner') {
+    · <mat-icon inline matTooltip="Only its player and the DM see it">person</mat-icon>
+  }
+</ng-template>
+
+<ng-template #remove let-effect let-label="label">
+  @if (canRemove(effect)) {
+    <button
+      mat-icon-button
+      type="button"
+      [matTooltip]="label"
+      [attr.aria-label]="label"
+      [disabled]="busy()"
+      (click)="onRemove(effect)"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  }
+</ng-template>

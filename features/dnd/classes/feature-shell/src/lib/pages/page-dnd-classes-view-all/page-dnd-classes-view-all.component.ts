@@ -35,7 +35,8 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
     cellDataType: 'text',
     // the value stays the source object; the cell shows "PHB (2024)"
     valueFormatter: ({ value, data }) => `${(value as Class['source']).name_short} (${data.dnd_version_year})`,
-    sortable: false,
+    // the API sorts it by short name, then edition: PHB (2014) before PHB (2024)
+    sortable: true,
   },
   {
     field: 'dnd_version_year',

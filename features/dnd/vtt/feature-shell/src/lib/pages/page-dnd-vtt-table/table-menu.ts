@@ -1,4 +1,5 @@
 import { Cell, VttContextMenu, VttToken } from '@ttrpg-ui/shared/vtt/models';
+import { floorCell, runsContain } from '@ttrpg-ui/shared/vtt/util';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
@@ -15,14 +16,62 @@ export interface TableMenuActions {
   /** its details and status list, open */
   viewStatuses(tokenId: string): void;
   removeToken(tokenId: string): void;
-  /** DM tools at a tab (1 tokens, 2 monsters), with the spot picked for the next one */
+  /** DM tools at a tab (1 tokens, 2 monsters, 3 saved markers), with the spot picked for the next one */
   openGmTab(cell: Cell, tab: number): void;
   /** a player's tray, with the spot picked for their next summon */
   summonAt(cell: Cell): void;
+  redrawArea(areaId: string): void;
+  /** asks first */
+  removeArea(area: DndVttModels.Areas.VttAreaSchema): void;
 }
 
-/** A right-click on the map: what can be done on the token there, or the empty spot */
+/** A right-click on the map: what can be done on the token there, or the empty spot, then the areas there */
 export function tableMenuItems(
+  at: VttContextMenu,
+  store: InstanceType<typeof DndVttTableStore>,
+  gm: boolean,
+  actions: TableMenuActions,
+): MenuItem[] {
+  const here = floorCell(at.cell);
+  const areas = store.areas().filter((area) => runsContain(area.cells, here));
+  return [...spotItems(at, store, gm, actions), ...areas.flatMap((area) => areaItem(area, store, gm, actions) ?? [])];
+}
+
+/**
+ * Areas here: a submenu per area the viewer may change (DMs any; a player their own spell areas). Shift + F10 on
+ * an area in Layers opens the same.
+ */
+export function areaItem(
+  area: DndVttModels.Areas.VttAreaSchema,
+  store: InstanceType<typeof DndVttTableStore>,
+  gm: boolean,
+  actions: TableMenuActions,
+): MenuItem | null {
+  const theirs = area.kind === 'spell' && store.mine().some((c) => c.id === area.caster_character_id);
+  if (!gm && !theirs) return null;
+  const change = (fields: DndVttModels.Areas.DndAreaFields) => () => store.updateArea(area.id, fields);
+  return {
+    label: `${area.name} (${DndVttModels.Areas.AREA_KINDS[area.kind].label})`,
+    icon: 'texture',
+    items: [
+      area.active
+        ? { label: 'Switch off', icon: 'toggle_off', run: change({ active: false }) }
+        : { label: 'Switch on', icon: 'toggle_on', run: change({ active: true }) },
+      area.shown
+        ? {
+            label: gm ? 'Hide from players' : 'Hide from the others',
+            icon: 'visibility_off',
+            run: change({ shown: false }),
+          }
+        : { label: gm ? 'Show to players' : 'Show to the others', icon: 'visibility', run: change({ shown: true }) },
+      { label: 'Redraw', icon: 'draw', run: () => actions.redrawArea(area.id) },
+      { label: 'Delete…', icon: 'delete', run: () => actions.removeArea(area) },
+    ],
+  };
+}
+
+/** The token at the spot, or the empty spot */
+function spotItems(
   at: VttContextMenu,
   store: InstanceType<typeof DndVttTableStore>,
   gm: boolean,
@@ -48,6 +97,15 @@ export function tableMenuItems(
       items.push(whoSeesIt(token, store));
       if (token.data.monsterId) {
         items.push({ label: 'Stat block', icon: 'menu_book', run: () => store.openStatBlockOf(token.id) });
+      }
+      if (token.data.kind === 'marker') {
+        // its settings, to place again in any scene (DM tools → Saved)
+        const health = token.data.health;
+        items.push({
+          label: 'Save as marker',
+          icon: 'bookmark_add',
+          run: () => store.saveTokenAsMarker(token, health),
+        });
       }
     }
     const joinable = !store.combatantsByToken().has(token.id) && (gm || token.canMove);
@@ -87,6 +145,7 @@ export function tableMenuItems(
     }
     items.push({ label: 'Place a marker here…', icon: 'add_location', run: () => actions.openGmTab(cell, 1) });
     items.push({ label: 'Place a monster here…', icon: 'pets', run: () => actions.openGmTab(cell, 2) });
+    items.push({ label: 'Place a saved marker here…', icon: 'bookmarks', run: () => actions.openGmTab(cell, 3) });
     return items;
   }
   for (const c of store.placeable()) items.push(place(c));

@@ -38,8 +38,12 @@ export interface VttCombatantSchema {
   /** on the DM layer */
   hidden: boolean;
   look?: VttCombatantLookSchema;
+  /** players: its token as they see it, for a fight followed from another scene (look is a hidden one's) */
+  face?: VttCombatantLookSchema;
   /** may roll for it, mark its reaction and end its turn */
   can_act: boolean;
+  /** the DM moved it to the tracker's Away section: turns skip it; back, it's asked for initiative again */
+  moved_away?: boolean;
 }
 
 export interface VttEncounterSchema {
@@ -103,6 +107,8 @@ export interface DndCombatantChange {
   reaction_used?: boolean;
   /** null: last */
   before_combatant_id?: string | null;
+  /** DMs: into the tracker's Away section, or back (asked for initiative again) */
+  moved_away?: boolean;
 }
 
 /** As go_dnd's clock counts it (clock.go, roundsLeft); null for another fight's deadline */

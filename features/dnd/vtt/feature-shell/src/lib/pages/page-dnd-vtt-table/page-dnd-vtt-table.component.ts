@@ -24,61 +24,60 @@ import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { SharedThemeService } from '@ttrpg-ui/shared/theme/data-access';
 import { SharedThemePickerComponent } from '@ttrpg-ui/shared/theme/ui';
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
+import { Cell, VTT_SYSTEM, VttArea, VttContextMenu, VttDrop, VttToken } from '@ttrpg-ui/shared/vtt/models';
 import {
-  Cell,
-  VTT_SYSTEM,
-  VttArea,
-  VttCellRect,
-  VttContextMenu,
-  VttDrop,
-  VttGridDraft,
-  VttRect,
-  VttSize,
-  VttToken,
-} from '@ttrpg-ui/shared/vtt/models';
-import {
+  VttAreasBarComponent,
   VttCanvasComponent,
+  VttDragBarComponent,
   VttGridFitComponent,
-  VttGridFitMode,
+  VttMeasureBarComponent,
   VttPanelDirective,
   VttPanelToggle,
   VttSettingsMenuComponent,
+  VTT_TOOL_BUTTONS,
   VttToolAction,
+  VttToolButton,
   VttToolbarComponent,
   VttTokenListComponent,
   VttZoom,
 } from '@ttrpg-ui/shared/vtt/ui';
-import { fitGridToArea, fitGridToBox, gridCellsFor, gridOnMap } from '@ttrpg-ui/shared/vtt/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import {
   DndVttAddEffectService,
+  DndVttAreaDrawBarComponent,
+  DndVttAreasPanelComponent,
+  DndVttCurtainComponent,
+  DndVttLayersPanelComponent,
   DndVttDownDialogService,
   DndVttFrameCombatComponent,
   DndVttGmPanelComponent,
   DndVttInitiativeComponent,
   DndVttMonsterPickerComponent,
+  DndVttSavedMarkersComponent,
   DndVttStatBlockComponent,
   DndVttPlayerTrayComponent,
+  DndVttSelectionBarComponent,
   DndVttStatusPanelComponent,
   DndVttTokenCardComponent,
+  DndVttNewArea,
+  sceneTree,
   sheetLink,
 } from '@ttrpg-ui/features/dnd/vtt/ui';
 import { promptDownedMarkers } from './downed-markers';
-import { MenuItem, tableMenuItems } from './table-menu';
+import { TableAreaPicker } from './table-area-picker';
+import { TableAreas } from './table-areas';
+import { TableCurtain } from './table-curtain';
+import { endsLastInvisible } from './invisible-prompt';
+import { areaItem, MenuItem, TableMenuActions, tableMenuItems } from './table-menu';
+import { TableGridFit } from './table-grid-fit';
+import { TableMeasure } from './table-measure';
+import { TableSceneActions } from './table-scene-actions';
+import { TableSelection } from './table-selection';
 
 /** each zoom button step */
 const ZOOM_STEP = 1.25;
-
-/** The DM fitting the scene's grid to its map */
-interface GridFit {
-  draft: VttGridDraft;
-  mode: VttGridFitMode;
-  /** how many cells the box goes around */
-  across: number;
-  down: number;
-}
 
 /**
  * The campaign's table, the whole tab (the route hides the app's toolbar and sidenav). Players see the
@@ -91,8 +90,14 @@ interface GridFit {
     DndVttGmPanelComponent,
     DndVttInitiativeComponent,
     DndVttMonsterPickerComponent,
+    DndVttSavedMarkersComponent,
     DndVttStatBlockComponent,
     DndVttPlayerTrayComponent,
+    DndVttSelectionBarComponent,
+    DndVttCurtainComponent,
+    DndVttAreaDrawBarComponent,
+    DndVttAreasPanelComponent,
+    DndVttLayersPanelComponent,
     DndVttStatusPanelComponent,
     DndVttTokenCardComponent,
     MatButtonModule,
@@ -103,8 +108,11 @@ interface GridFit {
     MatTooltipModule,
     RouterLink,
     SharedThemePickerComponent,
+    VttAreasBarComponent,
     VttCanvasComponent,
+    VttDragBarComponent,
     VttGridFitComponent,
+    VttMeasureBarComponent,
     VttPanelDirective,
     VttSettingsMenuComponent,
     VttToolbarComponent,
@@ -113,7 +121,17 @@ interface GridFit {
   templateUrl: './page-dnd-vtt-table.component.html',
   styleUrl: './page-dnd-vtt-table.component.scss',
   // one table per tab, gone with the page
-  providers: [DndVttTableStore],
+  providers: [
+    DndVttTableStore,
+    TableGridFit,
+    TableSceneActions,
+    TableSelection,
+    TableCurtain,
+    TableAreas,
+    TableAreaPicker,
+    TableMeasure,
+  ],
+  host: { '(window:keydown)': 'selection.onKey($event); tableMeasure.onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageDndVttTableComponent {
@@ -123,6 +141,13 @@ export class PageDndVttTableComponent {
   readonly scene = input<string | undefined>();
 
   protected readonly store = inject(DndVttTableStore);
+  protected readonly gridFit = inject(TableGridFit);
+  protected readonly sceneActions = inject(TableSceneActions);
+  protected readonly selection = inject(TableSelection);
+  protected readonly curtain = inject(TableCurtain);
+  protected readonly tableAreas = inject(TableAreas);
+  protected readonly tableMeasure = inject(TableMeasure);
+  protected readonly areaPicker = inject(TableAreaPicker);
   protected readonly settings = inject(VttSettingsService);
   /** the theme once its stylesheet has loaded, so the canvas reads the new colors, not the old */
   protected readonly appliedTheme = inject(SharedThemeService).getAppliedTheme();
@@ -132,40 +157,30 @@ export class PageDndVttTableComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly canvas = viewChild(VttCanvasComponent);
-  private readonly menuTrigger = viewChild(MatMenuTrigger);
+  // by name: the DMs' scene picker is a menu trigger too
+  private readonly menuTrigger = viewChild<MatMenuTrigger>('tableMenuTrigger');
   private readonly injector = inject(Injector);
 
   protected readonly gm = computed(() => this.store.role() === 'gm');
+  /** DMs: the scene picker on the scene's name, in the tree's order */
+  protected readonly sceneRows = computed(() => (this.gm() ? sceneTree(this.store.scenes()) : []));
+  /** DMs: where an away token's players are */
+  protected readonly sceneNames = computed(() => new Map(this.store.scenes().map((scene) => [scene.id, scene.name])));
   /** what the settings menu lets the viewer show or hide on tokens */
   protected readonly badgeGroups = inject(VTT_SYSTEM).badgeGroups ?? [];
-  /** the map image's own size, once it loads */
-  protected readonly mapSize = signal<VttSize | null>(null);
-  protected readonly fitting = signal<GridFit | null>(null);
-  /** while fitting, the grid covers the whole map, whatever its offset */
-  protected readonly gridCover = computed(() => {
-    const map = this.mapSize();
-    return this.fitting() && map ? { x: 0, y: 0, width: map.width, height: map.height } : null;
-  });
-  /** what the canvas draws: the scene, or while fitting, the scene with the draft grid over the whole map */
-  protected readonly canvasScene = computed(() => {
-    const scene = this.store.scene();
-    const fit = this.fitting();
-    const map = this.mapSize();
-    if (!scene || !fit || !map) return scene;
-    // tokens keep their cells from the draft's origin, so they move with the grid as it's slid
-    const cells = fit.draft.cells
-      ? { widthCells: fit.draft.cells.x, heightCells: fit.draft.cells.y }
-      : gridCellsFor(map, fit.draft);
-    return { ...scene, cellPx: fit.draft.cellPx, gridOffset: fit.draft.gridOffset, ...cells };
-  });
   protected readonly gmOpen = signal(false);
   protected readonly trackerShown = computed(() => !this.settings.hiddenPanels().includes('initiative'));
   /** the toolbar's show/hide buttons: the turn tracker, while there's a fight */
   /** the keyboard's and screen readers' way onto the map; closed until asked for */
   protected readonly tokenListOpen = computed(() => this.settings.openPanels().includes('token-list'));
+  /** each viewer's own: hidden until asked for, and offered only when the scene has areas they see */
+  protected readonly layersOpen = computed(
+    () => this.store.areas().length > 0 && this.settings.openPanels().includes('layers'),
+  );
   protected readonly panelToggles = computed<VttPanelToggle[]>(() => [
     { id: 'token-list', label: 'Token list', icon: 'format_list_bulleted', shown: this.tokenListOpen() },
-    ...(this.store.encounter()
+    ...(this.store.areas().length ? [{ id: 'layers', label: 'Layers', icon: 'layers', shown: this.layersOpen() }] : []),
+    ...(this.store.encounter() || this.store.fightsElsewhere().length
       ? [{ id: 'initiative', label: 'Turn tracker', icon: 'format_list_numbered', shown: this.trackerShown() }]
       : []),
   ]);
@@ -174,8 +189,6 @@ export class PageDndVttTableComponent {
   protected readonly campaignLink = computed(() =>
     DndCampaignModels.Campaigns.campaignRoute({ id: this.campaignId() }),
   );
-  /** the DM is picking the arrival zone's cells on the map */
-  protected readonly drawingZone = signal(false);
   /** a spot picked on the map for the DM's next marker, or a player's next summon */
   protected readonly markerAt = signal<Cell | null>(null);
   protected readonly summonAt = signal<Cell | null>(null);
@@ -187,14 +200,25 @@ export class PageDndVttTableComponent {
   /** whether this player has anything to place */
   protected readonly hasTray = computed(() => {
     const summons = this.store.canSummon() && this.store.mine().length > 0;
-    return !this.gm() && (this.store.placeable().length > 0 || summons);
+    const spells = this.tableAreas.spellCasters().length > 0 || this.tableAreas.ownSpellAreas().length > 0;
+    return !this.gm() && (this.store.placeable().length > 0 || summons || spells);
   });
-  /** the arrival zone, for DMs always, for players when they place their own characters there */
+  /** the areas the viewer sees, a drawing, and the measure bar's keyboard cursor */
   protected readonly areas = computed<VttArea[]>(() => {
-    const zone = this.store.arrivalZone();
-    const shown = this.gm() || this.store.tableSettings().arrival === 'players';
-    return zone && shown && !this.drawingZone() ? [{ id: 'arrival', rect: zone, tone: 'info' }] : [];
+    const cursor = this.tableMeasure.cursorArea();
+    return cursor ? [...this.tableAreas.mapAreas(), cursor] : this.tableAreas.mapAreas();
   });
+  /** the toolbar's tools: the built-in ones, and Areas after Measure for whoever may move an area */
+  protected readonly toolButtons = computed<readonly VttToolButton[]>(() => {
+    if (!this.areaPicker.offered()) return VTT_TOOL_BUTTONS;
+    const at = VTT_TOOL_BUTTONS.findIndex((t) => t.id === 'measure') + 1;
+    const areas: VttToolButton = { id: 'areas', label: 'Areas: pick and move', icon: 'texture' };
+    return [...VTT_TOOL_BUTTONS.slice(0, at), areas, ...VTT_TOOL_BUTTONS.slice(at)];
+  });
+  /** DMs: the measures others keep on the scene, which they may clear */
+  protected readonly clearableMeasures = computed(() =>
+    this.gm() ? this.store.measures().filter((m) => !m.live) : [],
+  );
   /** the right-click menu: where it opened and what it offers */
   protected readonly menu = signal<{ at: VttContextMenu; items: MenuItem[] } | null>(null);
 
@@ -225,21 +249,12 @@ export class PageDndVttTableComponent {
         this.store.dismissNotice();
       });
     });
-    // another scene (opened, switched to, deleted) ends a fit in progress
-    let fittedScene: string | null = null;
-    effect(() => {
-      const id = this.store.scene()?.id ?? null;
-      untracked(() => {
-        if (id !== fittedScene) this.endFit();
-        fittedScene = id;
-      });
-    });
     // the scene asked for with ?scene= is gone (deleted, or never there) and the table fell back to the
     // current one: the URL follows, so a reload doesn't ask for it again
     effect(() => {
       // after a load, so the first one (asked for by the URL) isn't mistaken for a fallback
       const fellBack = this.store.status() === 'ready' && this.store.requestedSceneId() === null;
-      if (fellBack && untracked(this.scene) !== undefined) untracked(() => this.onOpenScene(null));
+      if (fellBack && untracked(this.scene) !== undefined) untracked(() => this.sceneActions.open(null));
     });
     // nothing selected (closed, removed, reset): no status panel either, until asked for again
     effect(() => {
@@ -260,7 +275,11 @@ export class PageDndVttTableComponent {
     effect(() => {
       if (this.store.status() !== 'ready' || charactersLoaded) return;
       charactersLoaded = true;
-      untracked(() => this.store.loadCharacters());
+      untracked(() => {
+        this.store.loadCharacters();
+        // DMs: names for where an away token's players are
+        if (this.gm()) this.store.loadScenes();
+      });
     });
     // the DM's lists, fresh each time the panel opens
     effect(() => {
@@ -269,6 +288,7 @@ export class PageDndVttTableComponent {
         this.store.loadScenes();
         this.store.loadCharacters();
         this.store.loadMembers();
+        this.store.loadSavedMarkers();
       });
     });
   }
@@ -280,70 +300,6 @@ export class PageDndVttTableComponent {
     else canvas.zoomBy(zoom === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP);
   }
 
-  /** Opens a scene in this tab only (DMs); null follows the table again */
-  protected onOpenScene(sceneId: string | null): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { scene: sceneId },
-      queryParamsHandling: 'merge',
-    });
-  }
-
-  protected onCreateScene(fields: DndVttModels.Vtt.VttSceneFields): void {
-    this.store.createScene(fields, (scene) => this.onOpenScene(scene.id));
-  }
-
-  /** The scene shown, as the DM's scene list has it (with its start layout's date) */
-  private shownSchema(): DndVttModels.Vtt.VttSceneSchema | null {
-    const id = this.store.scene()?.id;
-    return this.store.scenes().find((s) => s.id === id) ?? null;
-  }
-
-  protected onSaveStart(): void {
-    const savedAt = this.shownSchema()?.start_saved_at;
-    if (!savedAt) {
-      this.store.saveSceneStart();
-      return;
-    }
-    this.confirm
-      .ask({
-        title: 'Replace the start?',
-        message: `The start saved ${new Date(savedAt).toLocaleString()} becomes where the tokens are now.`,
-        confirm: 'Replace',
-        danger: true,
-      })
-      .subscribe((yes) => yes && this.store.saveSceneStart());
-  }
-
-  protected onResetToStart(): void {
-    const name = this.store.scene()?.name ?? 'this scene';
-    this.confirm
-      .ask({
-        title: `Reset ${name} to its start?`,
-        message:
-          'For everyone on it: tokens placed since go, removed ones come back, and every token goes back to its spot.',
-        confirm: 'Reset',
-        danger: true,
-      })
-      .subscribe((yes) => {
-        if (!yes) return;
-        this.store.select(null);
-        this.store.resetSceneToStart();
-      });
-  }
-
-  protected onDeleteScene(scene: DndVttModels.Vtt.VttSceneSchema): void {
-    const inside = this.store.scenes().some((s) => s.parent_id === scene.id) ? ' and the scenes inside it' : '';
-    this.confirm
-      .ask({
-        title: `Delete ${scene.name}${inside}?`,
-        message: 'It stays in Recently deleted for a while, so it can be restored.',
-        confirm: 'Delete',
-        danger: true,
-      })
-      .subscribe((yes) => yes && this.store.deleteScene(scene.id));
-  }
-
   /** the selected character's card, once loaded (a marker has none) */
   protected cardFor(token: VttToken<DndVttModels.Vtt.DndTokenData>): DndVttModels.Vtt.VttCharacterCardSchema | null {
     const card = this.store.card();
@@ -352,7 +308,26 @@ export class PageDndVttTableComponent {
 
   /** Clear all in the status list (it asked first): one remove each, as its own Remove does */
   protected onClearEffects(target: DndVttModels.Vtt.DndPlayTarget, effects: readonly { id: string }[]): void {
-    for (const effect of effects) this.store.removeEffect(target, effect.id);
+    this.onRemoveEffects(
+      target,
+      effects.map((effect) => effect.id),
+    );
+  }
+
+  /** Remove in the status list; the last Invisible off a monster only the DMs see asks whether to show it */
+  protected onRemoveEffects(target: DndVttModels.Vtt.DndPlayTarget, effectIds: readonly string[]): void {
+    const token = 'token_id' in target ? this.store.tokens().get(target.token_id) : undefined;
+    const ask = this.gm() && !!token && endsLastInvisible(token, effectIds);
+    for (const id of effectIds) this.store.removeEffect(target, id);
+    if (!ask || !token) return;
+    this.confirm
+      .ask({
+        title: `Show ${token.name || 'it'} to the players?`,
+        message: "It's no longer invisible, but it stays hidden from the players until you show it.",
+        confirm: 'Show',
+        cancel: 'Keep hidden',
+      })
+      .subscribe((yes) => yes && this.store.setVisibility(token.id, 'everyone'));
   }
 
   protected onRemoveToken(tokenId: string): void {
@@ -360,96 +335,80 @@ export class PageDndVttTableComponent {
     this.store.removeToken(tokenId);
   }
 
-  protected onFitGrid(): void {
-    const scene = this.store.scene();
-    if (!scene || !this.mapSize()) return;
-    this.gmOpen.set(false);
-    this.fitting.set({
-      draft: { cellPx: scene.cellPx, gridOffset: { ...scene.gridOffset } },
-      mode: 'box',
-      across: 3,
-      down: 3,
-    });
-    this.store.setTool('grid-box');
-  }
-
   protected onToolAction(action: VttToolAction): void {
-    if (action.name === 'cells.box' && this.drawingZone()) {
-      this.store.setArrivalZone(action.payload as VttCellRect);
-      this.endZone();
+    if (action.name === 'cells.stroke' && this.tableAreas.drawing()) {
+      this.tableAreas.onStroke(action.payload as Cell[]);
       return;
     }
-    const fit = this.fitting();
-    if (!fit) return;
-    if (action.name === 'grid.box' && fit.mode === 'area') {
-      // the grid's whole area: a first guess at its squares from the cell size so far, typed over after
-      const box = action.payload as VttRect;
-      const across = Math.max(1, Math.round(box.width / fit.draft.cellPx));
-      this.fitting.set({ ...fit, draft: fitGridToArea(box, across) });
-    } else if (action.name === 'grid.box') {
-      // the box sets the cell size and where the grid starts; then the grid is slid to sit on the map's
-      this.fitting.set({ ...fit, draft: fitGridToBox(action.payload as VttRect, fit.across, fit.down), mode: 'move' });
-      this.store.setTool('grid-move');
-    } else if (action.name === 'grid.move') {
-      this.fitting.set({ ...fit, draft: action.payload as VttGridDraft });
+    if (action.name === 'areas.select') {
+      this.areaPicker.pick(action.payload as string | null);
+      return;
     }
+    if (action.name === 'areas.move') {
+      const { areaId, dx, dy } = action.payload as { areaId: string; dx: number; dy: number };
+      this.areaPicker.move(areaId, dx, dy);
+      return;
+    }
+    if (action.name === 'cells.shape' && this.tableAreas.drawing()) {
+      const { cells, mark } = action.payload as { cells: Cell[]; mark: boolean };
+      this.tableAreas.onShape(cells, mark);
+      return;
+    }
+    this.gridFit.onToolAction(action);
   }
 
-  protected onFitMode(mode: VttGridFitMode): void {
-    const fit = this.fitting();
-    if (!fit) return;
-    this.fitting.set({ ...fit, mode });
-    this.store.setTool(mode === 'move' ? 'grid-move' : 'grid-box');
+  protected onFitGrid(): void {
+    if (this.gridFit.start()) this.gmOpen.set(false);
   }
 
-  protected onFitDraft(draft: VttGridDraft): void {
-    const fit = this.fitting();
-    if (fit) this.fitting.set({ ...fit, draft });
-  }
-
-  protected onFitBoxCells(cells: { across: number; down: number }): void {
-    const fit = this.fitting();
-    if (fit) this.fitting.set({ ...fit, ...cells });
-  }
-
-  protected onFitSave(): void {
-    const fit = this.fitting();
-    const map = this.mapSize();
-    if (!fit || !map) return;
-    // only the whole squares on the map (and in the drawn area), cell (0, 0) the first of them; tokens
-    // keep their cell numbers
-    const grid = gridOnMap(map, fit.draft);
-    const { widthCells, heightCells } = grid;
-    this.store.saveGrid(
-      {
-        cell_px: grid.cellPx,
-        grid_offset_x: grid.gridOffset.x,
-        grid_offset_y: grid.gridOffset.y,
-        width_cells: widthCells,
-        height_cells: heightCells,
-      },
-      () => this.endFit(),
-    );
-  }
-
-  protected endFit(): void {
-    if (!this.fitting()) return;
-    this.fitting.set(null);
-    this.store.setTool('select');
-  }
-
-  protected onDrawZone(): void {
+  /** a new area, or one redrawn: DM tools closes, so the map is free to draw on */
+  protected onDrawArea(area: DndVttNewArea | string): void {
     this.gmOpen.set(false);
-    this.drawingZone.set(true);
-    this.store.setTool('cells-box');
+    if (typeof area === 'string') this.tableAreas.redraw(area);
+    else this.tableAreas.start(area);
   }
-
-  protected endZone(): void {
-    if (!this.drawingZone()) return;
-    this.drawingZone.set(false);
-    this.store.setTool('select');
+  /** The arrival zone drawn, or redrawn: an area of its own kind */
+  protected onDrawZone(): void {
+    const zone = this.store.areas().find((area) => area.kind === 'arrival');
+    this.onDrawArea(zone ? zone.id : { kind: 'arrival', name: 'Arrival zone', description: null });
   }
-
+  protected onRemoveArea(area: DndVttModels.Areas.VttAreaSchema): void {
+    this.confirm
+      .ask({
+        title: `Delete ${area.name}?`,
+        message: 'Its cells are no longer marked, for anyone.',
+        confirm: 'Delete',
+        danger: true,
+      })
+      .subscribe((yes) => yes && this.store.removeArea(area.id));
+  }
+  /** the Areas bar's Enter, Delete and Shift + F10 on the area picked */
+  protected onRedrawPicked(): void {
+    const area = this.areaPicker.picked();
+    if (area && this.areaPicker.movable().has(area.id)) this.onDrawArea(area.id);
+  }
+  protected onRemovePicked(): void {
+    const area = this.areaPicker.picked();
+    if (area && this.areaPicker.movable().has(area.id)) this.onRemoveArea(area);
+  }
+  protected onPickedMenu(client: { x: number; y: number }): void {
+    const area = this.areaPicker.picked();
+    if (area) this.onAreaMenu(area.id, client);
+  }
+  protected onRemoveSavedMarker(marker: DndVttModels.Vtt.VttSavedMarkerSchema): void {
+    this.confirm
+      .ask({
+        title: `Delete ${marker.name}?`,
+        message: 'It goes from the saved markers. Those already placed stay.',
+        confirm: 'Delete',
+        danger: true,
+      })
+      .subscribe((yes) => yes && this.store.deleteSavedMarker(marker.id));
+  }
+  protected onClearArrival(): void {
+    const zone = this.store.areas().find((area) => area.kind === 'arrival');
+    if (zone) this.store.removeArea(zone.id);
+  }
   /** A character from a tray dropped on the map */
   protected onDrop(drop: VttDrop): void {
     let drag: DndVttModels.Vtt.DndTrayDrag;
@@ -462,12 +421,14 @@ export class PageDndVttTableComponent {
       this.store.placeCharacterAt(drag.characterId, drop.cell);
     } else if (drag?.kind === 'monster' && typeof drag.monsterId === 'string' && this.gm()) {
       this.store.placeMonsters({ ...drag, at: drop.cell });
+    } else if (drag?.kind === 'saved' && typeof drag.savedMarkerId === 'string' && this.gm()) {
+      this.store.placeSavedMarker(drag.savedMarkerId, drag.count, drop.cell);
     }
   }
 
   /** A right-click on the map: what can be done there, in a menu at the pointer */
   protected onPanelShown(id: string, shown: boolean): void {
-    if (id === 'token-list') this.settings.setPanelOpen(id, shown);
+    if (id === 'token-list' || id === 'layers') this.settings.setPanelOpen(id, shown);
     else this.settings.setPanelShown(id, shown);
   }
 
@@ -481,9 +442,28 @@ export class PageDndVttTableComponent {
     });
   }
 
+  /** An area's menu from Layers (Shift + F10): what Areas here offers for it */
+  protected onAreaMenu(areaId: string, client: { x: number; y: number }): void {
+    const area = this.store.areas().find((a) => a.id === areaId);
+    const [y, x] = area?.cells[0] ?? [0, 0];
+    const item = area && areaItem(area, this.store, this.gm(), this.menuActions());
+    if (!item) return;
+    this.menuOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.menu.set({ at: { cell: { x, y }, tokenId: null, client }, items: [item] });
+    afterNextRender(() => this.menuTrigger()?.openMenu(), { injector: this.injector });
+  }
+
   protected onContextMenu(at: VttContextMenu): void {
     this.menuOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const items = tableMenuItems(at, this.store, this.gm(), {
+    const items = tableMenuItems(at, this.store, this.gm(), this.menuActions());
+    if (!items.length) return;
+    this.menu.set({ at, items });
+    // once the anchor has moved to the pointer
+    afterNextRender(() => this.menuTrigger()?.openMenu(), { injector: this.injector });
+  }
+
+  private menuActions(): TableMenuActions {
+    return {
       addStatus: (tokenId) => this.openAddEffect(tokenId),
       sheetOf: (token) => sheetLink(token, this.gm(), this.cardFor(token)),
       openSheet: (link) => {
@@ -504,11 +484,9 @@ export class PageDndVttTableComponent {
         this.summonAt.set(cell);
         this.trayOpen.set(true);
       },
-    });
-    if (!items.length) return;
-    this.menu.set({ at, items });
-    // once the anchor has moved to the pointer
-    afterNextRender(() => this.menuTrigger()?.openMenu(), { injector: this.injector });
+      redrawArea: (areaId) => this.onDrawArea(areaId),
+      removeArea: (area) => this.onRemoveArea(area),
+    };
   }
 
   /**

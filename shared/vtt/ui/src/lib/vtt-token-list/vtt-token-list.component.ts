@@ -16,16 +16,28 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Cell, VTT_SYSTEM, VttContextMenu, VttScene, VttToken } from '@ttrpg-ui/shared/vtt/models';
+import {
+  VTT_MAX_GROUP_MOVE,
+  VTT_SYSTEM,
+  VttContextMenu,
+  VttScene,
+  VttSelectMode,
+  VttToken,
+  VttTokenMove,
+} from '@ttrpg-ui/shared/vtt/models';
+import { groupMove } from '@ttrpg-ui/shared/vtt/util';
 import { VttPanelHandleDirective, VttPanelMoveComponent } from '../vtt-panel/vtt-panel.directive';
-import { placeOf, readingOrder, stepFrom } from './token-order';
+import { placeOf, readingOrder, stepFrom, stepOf } from './token-order';
 
 /**
  * The scene's tokens as a list: the keyboard's and screen readers' way onto the map, which they can't
  * see. One Tab stop (a listbox), in reading order; each says what it is and where.
  *  - Up, Down, Home, End: another token
- *  - Enter or Space: select it (its details open, as a click on it does)
- *  - Shift + arrow keys: move it a cell (tokens you may move), as a drag does
+ *  - Enter: select it alone (its details open, as a click on it does)
+ *  - Space: add it to the selection, or take it out (the page's bulk actions); Shift-click and Cmd-click
+ *    (Ctrl) do the same with a mouse
+ *  - Shift + arrow keys: move it a cell (tokens you may move), as a drag does; on one of several selected,
+ *    all of them you may move, or none at an edge
  *  - Shift + F10 or the menu key: its right-click menu
  *  - Esc: deselect
  */
@@ -39,9 +51,12 @@ import { placeOf, readingOrder, stepFrom } from './token-order';
 export class VttTokenListComponent {
   readonly scene = input<VttScene | null>(null);
   readonly tokens = input<ReadonlyMap<string, VttToken>>(new Map());
-  readonly selectedId = input<string | null>(null);
+  readonly selectedIds = input<readonly string[]>([]);
   readonly tokenSelect = output<string | null>();
-  readonly tokenMove = output<{ tokenId: string; cell: Cell }>();
+  /** Several: Space, Shift-click, Cmd-click (Ctrl) */
+  readonly tokensSelect = output<{ tokenIds: string[]; mode: VttSelectMode }>();
+  /** One token, or the selection moved together */
+  readonly tokensMove = output<VttTokenMove[]>();
   readonly contextMenu = output<VttContextMenu>();
   readonly dismiss = output<void>();
 
@@ -56,6 +71,7 @@ export class VttTokenListComponent {
   protected readonly rows = computed(() =>
     readingOrder(this.tokens().values()).map((token) => ({ token, label: this.label(token) })),
   );
+  protected readonly selectedSet = computed(() => new Set(this.selectedIds()));
   protected readonly tabStopId = computed(() => {
     const rows = this.rows();
     const focused = this.focusedId();
@@ -65,13 +81,21 @@ export class VttTokenListComponent {
   constructor() {
     // selected on the map (or anywhere): the list's Tab stop and scroll follow, focus stays where it is
     effect(() => {
-      const selected = this.selectedId();
+      const ids = this.selectedIds();
+      const selected = ids[ids.length - 1];
       if (!selected) return;
       untracked(() => {
         this.focusedId.set(selected);
         afterNextRender(() => this.row(selected)?.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
       });
     });
+  }
+
+  /** A click: alone, or with Shift added, with Cmd (Ctrl) flipped */
+  protected onClick(event: MouseEvent, tokenId: string): void {
+    if (event.metaKey || event.ctrlKey) this.tokensSelect.emit({ tokenIds: [tokenId], mode: 'toggle' });
+    else if (event.shiftKey) this.tokensSelect.emit({ tokenIds: [tokenId], mode: 'add' });
+    else this.tokenSelect.emit(tokenId);
   }
 
   protected onFocus(tokenId: string): void {
@@ -101,8 +125,10 @@ export class VttTokenListComponent {
         go(rows.length - 1);
         break;
       case 'Enter':
-      case ' ':
         this.tokenSelect.emit(token.id);
+        break;
+      case ' ':
+        this.tokensSelect.emit({ tokenIds: [token.id], mode: 'toggle' });
         break;
       case 'Escape':
         this.tokenSelect.emit(null);
@@ -137,6 +163,11 @@ export class VttTokenListComponent {
 
   private move(token: VttToken, key: string): void {
     const scene = this.scene();
+    const selected = this.selectedSet();
+    if (selected.has(token.id) && selected.size > 1) {
+      this.moveSelection(token, key, scene);
+      return;
+    }
     if (!token.canMove) {
       void this.announcer.announce(`You can't move ${token.name || 'this token'}`, 'assertive');
       return;
@@ -146,10 +177,37 @@ export class VttTokenListComponent {
       void this.announcer.announce('At the edge of the scene', 'assertive');
       return;
     }
-    this.tokenMove.emit({ tokenId: token.id, cell });
+    this.tokensMove.emit([{ tokenId: token.id, cell }]);
     void this.announcer.announce(`${token.name || 'Token'} to ${placeOf(cell)}`, 'polite');
-    // a new place can re-sort the list, and moving a focused row can drop its focus
-    afterNextRender(() => this.focusRow(token.id), { injector: this.injector });
+    this.keepFocus(token.id);
+  }
+
+  /** Every selected token the viewer may move, one cell; none when one of them is at the edge */
+  private moveSelection(focused: VttToken, key: string, scene: VttScene | null): void {
+    const tokens = this.tokens();
+    const selected = this.selectedIds().flatMap((id) => tokens.get(id) ?? []);
+    const movable = selected.filter((token) => token.canMove);
+    const way = stepOf(key);
+    const moves = scene && way ? groupMove(movable, way.step, scene) : [];
+    let refused: string | null = null;
+    if (!movable.length) refused = "You can't move any of these tokens";
+    else if (movable.length > VTT_MAX_GROUP_MOVE) refused = `Move at most ${VTT_MAX_GROUP_MOVE} tokens at once`;
+    else if (!way || !moves.length) refused = 'At the edge of the scene';
+    if (refused || !way) {
+      void this.announcer.announce(refused ?? 'At the edge of the scene', 'assertive');
+      return;
+    }
+    this.tokensMove.emit(moves);
+    const stayed = selected.length - movable.length;
+    const count = movable.length === 1 ? '1 token' : `${movable.length} tokens`;
+    const skipped = stayed ? `; ${stayed} you can't move stayed` : '';
+    void this.announcer.announce(`${count} moved ${way.direction}${skipped}`, 'polite');
+    this.keepFocus(focused.id);
+  }
+
+  // a new place can re-sort the list, and moving a focused row can drop its focus
+  private keepFocus(tokenId: string): void {
+    afterNextRender(() => this.focusRow(tokenId), { injector: this.injector });
   }
 
   private focusRow(tokenId: string | undefined): void {

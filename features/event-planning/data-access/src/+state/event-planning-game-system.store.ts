@@ -25,8 +25,8 @@ const getErrorMessage = (error: HttpErrorResponse): string => {
 
 export const EventPlanningGameSystemStore = signalStore(
   { providedIn: 'root' },
-  // base state also defines entityMap/ids, so withEntities has to come after it
-  withState<StoreState>(SharedModels.Store.getBaseStateDefault<StoreSchema>()),
+  // entityMap and ids come from withEntities alone: defined twice, NgRx warns that they're overridden
+  withState<SharedModels.Store.BaseStateWithoutEntities>(SharedModels.Store.getBaseStateWithoutEntitiesDefault()),
   withEntities({ entity: type<StoreSchema>() }),
   withState({
     entitySelectId: EventPlanningModels.GameSystem.selectGameSystemId,

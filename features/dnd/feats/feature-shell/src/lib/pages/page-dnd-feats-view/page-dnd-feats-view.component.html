@@ -1,26 +1,26 @@
-@let resource = feat();
-
+@let resource = lookup();
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-2">
   <div>
     <a mat-button routerLink="/dnd/feats"><mat-icon>arrow_back</mat-icon> Feats</a>
   </div>
-
   @if (resource.isLoading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading feat" />
   }
-
   @if (resource.status() === 'error') {
-    <mat-card>
-      <mat-card-content>
-        <p class="g-text-body g-color-error m-0">{{ errorMessage() }}</p>
-      </mat-card-content>
-    </mat-card>
-  } @else if (shown(); as feat) {
+    <lib-dnd-catalog-not-found
+      path="feats"
+      entityName="feat"
+      [notFound]="page.notFound()"
+      [message]="page.errorMessage()"
+      [suggestions]="page.suggestions()"
+    />
+  } @else if (page.shown(); as feat) {
     <mat-card>
       <mat-card-content>
         <div class="flex flex-col gap-4">
           <header class="flex flex-row flex-wrap items-center gap-2">
             <h1 class="g-text-h1 m-0 grow">{{ feat.name }}</h1>
+            <lib-dnd-catalog-versions path="feats" [versions]="page.versions()" [current]="feat" />
           </header>
           <p class="g-text-body m-0">Source: {{ feat.source.name }} ({{ feat.dnd_version_year }})</p>
           <!-- placeholder: the API's JSON until this page lays the fields out -->

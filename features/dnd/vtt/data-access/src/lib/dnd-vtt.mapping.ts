@@ -10,6 +10,17 @@ type TableEvent = VttEvent<Data>;
 export interface DndTableSystem {
   settings: DndVttModels.Vtt.VttTableSettingsSchema;
   encounter: DndVttModels.Vtt.VttEncounterSchema | null;
+  /** players: fights on other scenes they're in */
+  fightsElsewhere: DndVttModels.Vtt.VttEncounterSchema[];
+  /** the scene's areas the viewer may see */
+  areas: DndVttModels.Areas.VttAreaSchema[];
+  /** the scene's shared measures, one a user */
+  measures: DndVttModels.Vtt.VttSharedMeasureSchema[];
+  /** DMs: the curtain as it is */
+  curtain: DndVttModels.Vtt.VttCurtainSchema | null;
+  /** a player behind the curtain, and the characters they may change (their cards) */
+  curtained: boolean;
+  characterIds: string[];
 }
 
 export function toScene(scene: DndVttModels.Vtt.VttSceneSchema): VttScene {
@@ -26,12 +37,7 @@ export function toScene(scene: DndVttModels.Vtt.VttSceneSchema): VttScene {
     gridUnits: scene.grid_units,
     gridColor: scene.settings.grid_color,
     gridOpacity: scene.settings.grid_opacity,
-    data: { arrivalZone: scene.settings.arrival_zone ?? null } satisfies DndVttModels.Vtt.DndSceneData,
   };
-}
-
-export function sceneData(scene: VttScene | null): DndVttModels.Vtt.DndSceneData {
-  return (scene?.data as DndVttModels.Vtt.DndSceneData | undefined) ?? { arrivalZone: null };
 }
 
 /** "Goblin #3", "#3" (a name kept from players), or the name */
@@ -62,6 +68,8 @@ export function toToken(token: DndVttModels.Vtt.VttTokenSchema): Token {
       monsterId: token.monster_id ?? null,
       seenBy: token.seen_by ?? 'everyone',
       health: token.health ?? null,
+      away: token.away ?? false,
+      awayIn: token.away_in ?? [],
       combat: null,
     },
   };
@@ -79,6 +87,12 @@ export function toLoad(state: DndVttModels.Vtt.VttStateSchema): VttTableLoad<Dat
     system: {
       settings: state.settings ?? DndVttModels.Vtt.DND_TABLE_SETTINGS_DEFAULT,
       encounter: state.encounter ?? null,
+      fightsElsewhere: state.fights_elsewhere ?? [],
+      areas: state.areas ?? [],
+      measures: state.measures ?? [],
+      curtain: state.curtain ?? null,
+      curtained: state.curtained ?? false,
+      characterIds: state.character_ids ?? [],
     } satisfies DndTableSystem,
   };
 }

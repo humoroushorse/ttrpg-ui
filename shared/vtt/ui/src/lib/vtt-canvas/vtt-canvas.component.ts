@@ -13,19 +13,29 @@ import {
 } from '@angular/core';
 import {
   Cell,
+  VTT_DEFAULT_VIEW_SETTINGS,
   VTT_PROFILES,
   VTT_SYSTEM,
   VttArea,
+  VttAreaMode,
+  VttCellRun,
+  VttCellsPen,
   VttBadgeView,
   VttContextMenu,
+  VttDragPath,
   VttDrop,
+  VttMeasure,
+  VttMeasureSettings,
   VttPing,
   VttPoint,
   VttProfile,
   VttRect,
   VttScene,
+  VttSelectMode,
+  VttSharedMeasure,
   VttSize,
   VttToken,
+  VttTokenMove,
   VttToolId,
 } from '@ttrpg-ui/shared/vtt/models';
 import { VttCamera } from '@ttrpg-ui/shared/vtt/util';
@@ -40,13 +50,15 @@ import { VttStage } from '../render/stage';
 @Component({
   selector: 'lib-vtt-canvas',
   template: '',
+  // the areas' hover text goes with the pointer
+  host: { '(pointerleave)': 'areasHover.emit(null)' },
   styleUrl: './vtt-canvas.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VttCanvasComponent {
   readonly scene = input<VttScene | null>(null);
   readonly tokens = input<ReadonlyMap<string, VttToken>>(new Map());
-  readonly selectedId = input<string | null>(null);
+  readonly selectedIds = input<readonly string[]>([]);
   readonly tool = input<VttToolId>('select');
   readonly profile = input<VttProfile>(VTT_PROFILES.desktop);
   readonly pings = input<readonly VttPing[]>([]);
@@ -58,6 +70,20 @@ export class VttCanvasComponent {
   readonly gridCover = input<VttRect | null>(null);
   /** Marked areas over the grid (an arrival zone) */
   readonly areas = input<readonly VttArea[]>([]);
+  /** Difficult terrain's cells, which the measure and a drag's path price higher (shown or not) */
+  readonly terrain = input<readonly VttCellRun[]>([]);
+  /** The viewer's own measure: what the measure tool drew (measureChange), or the page's (the keyboard's) */
+  readonly measure = input<VttMeasure | null>(null);
+  /** Others' measures on the scene, with who drew them */
+  readonly sharedMeasures = input<readonly VttSharedMeasure[]>([]);
+  /** The measure tool picked, whether a measure stays, how shapes show */
+  readonly measureSettings = input<VttMeasureSettings>(VTT_DEFAULT_VIEW_SETTINGS.measure);
+  /** A dragged token's path: straight, warning of what's in the way, or smart, round it */
+  readonly dragPath = input<VttDragPath>('straight');
+  /** How the cells tool draws: a brush, or a shape that marks or unmarks */
+  readonly cellsPen = input<VttCellsPen>({ shape: 'brush', mark: true });
+  /** What the Areas tool's press does: pick an area, or slide one */
+  readonly areaMode = input<VttAreaMode>('select');
   /** Which badges tokens show: on all or the selected one, which groups, per token */
   readonly badgeView = input<VttBadgeView>({ mode: 'all', hiddenGroups: [], tokens: {} });
   /**
@@ -66,11 +92,18 @@ export class VttCanvasComponent {
    */
   readonly theme = input<unknown>(null);
 
-  readonly tokenMove = output<{ tokenId: string; cell: Cell }>();
+  /** One token, or several dragged together */
+  readonly tokensMove = output<VttTokenMove[]>();
   readonly ping = output<Cell>();
   readonly tokenSelect = output<string | null>();
+  /** Several picked at once: a box, or Shift / Cmd (Ctrl) with a click */
+  readonly tokensSelect = output<{ tokenIds: string[]; mode: VttSelectMode }>();
   /** A token Option-clicked (Alt on Windows) */
   readonly tokenQuickLook = output<string>();
+  /** the named areas under the mouse, and where on the page (viewport pixels); null when it left them */
+  readonly areasHover = output<{ areaIds: string[]; client: VttPoint } | null>();
+  /** The measure tool drew one, or let it go (null); done: the drag ended, the measure kept or gone */
+  readonly measureChange = output<{ measure: VttMeasure | null; done: boolean }>();
   /** A game tool's result (an area placed) */
   readonly toolAction = output<VttToolAction>();
   /** Something the viewer should know (a map that can't load) */
@@ -107,13 +140,20 @@ export class VttCanvasComponent {
       this.stageVersion();
       const scene = this.scene();
       const tokens = this.tokens();
-      const selectedId = this.selectedId();
+      const selectedIds = this.selectedIds();
       const tool = this.tool();
       const pings = this.pings();
       const gridLinePx = this.gridLinePx();
       const gridPin = this.gridPin();
       const gridCover = this.gridCover();
       const areas = this.areas();
+      const terrain = this.terrain();
+      const measure = this.measure();
+      const measureSettings = this.measureSettings();
+      const sharedMeasures = this.sharedMeasures();
+      const dragPath = this.dragPath();
+      const cellsPen = this.cellsPen();
+      const areaMode = this.areaMode();
       const badgeView = this.badgeView();
       untracked(() => {
         const stage = this.stage;
@@ -124,10 +164,16 @@ export class VttCanvasComponent {
         stage.setGridPin(gridPin);
         stage.setGridCover(gridCover);
         stage.setAreas(areas);
+        stage.setTerrain(terrain);
+        stage.setMeasure(measure, measureSettings);
+        stage.setSharedMeasures(sharedMeasures);
+        stage.setDragPath(dragPath);
+        stage.setCellsPen(cellsPen);
+        stage.setAreaMode(areaMode);
         // before the tokens and the selection, so they're laid out once with the right badges
         stage.setBadgeView(badgeView);
         stage.setTokens(tokens);
-        stage.setSelected(selectedId);
+        stage.setSelected(selectedIds);
         stage.setTool(tool);
         stage.addPings(pings);
       });
@@ -172,10 +218,20 @@ export class VttCanvasComponent {
         camera,
         iconFont: this.iconFont,
         emit: {
-          move: (tokenId, cell) => this.tokenMove.emit({ tokenId, cell }),
+          move: (moves) => this.tokensMove.emit(moves),
           ping: (at) => this.ping.emit(at),
           select: (tokenId) => this.tokenSelect.emit(tokenId),
+          selectMany: (tokenIds, mode) => this.tokensSelect.emit({ tokenIds, mode }),
           quickLook: (tokenId) => this.tokenQuickLook.emit(tokenId),
+          areasHover: (areaIds, at) => {
+            if (!at) {
+              this.areasHover.emit(null);
+              return;
+            }
+            const box = this.host.getBoundingClientRect();
+            this.areasHover.emit({ areaIds, client: { x: box.left + at.x, y: box.top + at.y } });
+          },
+          measure: (measure, done) => this.measureChange.emit({ measure, done }),
           action: (name, payload) => this.toolAction.emit({ tool: this.tool(), name, payload }),
           problem: (text) => this.problem.emit(text),
           mapSize: (size) => this.mapSize.emit(size),

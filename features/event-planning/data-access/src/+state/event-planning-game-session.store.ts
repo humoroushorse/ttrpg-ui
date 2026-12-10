@@ -24,8 +24,8 @@ const getErrorMessage = (error: HttpErrorResponse): string => {
 export const EventPlanningGameSessionStore = signalStore(
   // 👇 Providing `EventPlanningGameSessionStore` at the root level.
   { providedIn: 'root' },
-  // base state also defines entityMap/ids, so withEntities has to come after it
-  withState<StoreState>(SharedModels.Store.getBaseStateDefault<StoreSchema>()),
+  // entityMap and ids come from withEntities alone: defined twice, NgRx warns that they're overridden
+  withState<SharedModels.Store.BaseStateWithoutEntities>(SharedModels.Store.getBaseStateWithoutEntitiesDefault()),
   withEntities({ entity: type<StoreSchema>() }),
   withState({
     entitySelectId: EventPlanningModels.GameSession.selectGameSessionId,
@@ -51,12 +51,9 @@ export const EventPlanningGameSessionStore = signalStore(
           .catch((error: HttpErrorResponse) => {
             patchState(
               store,
-              SharedModels.Store.setError(
-                getErrorMessage(error),
-                `Error fetching ${store.entityNamePlural()}`,
-              ),
+              SharedModels.Store.setError(getErrorMessage(error), `Error fetching ${store.entityNamePlural()}`),
             );
-            sharedNotificationService.openSnackBar(`Error fetching ${store.entityNamePlural()}`, 'close')
+            sharedNotificationService.openSnackBar(`Error fetching ${store.entityNamePlural()}`, 'close');
           })
           .finally(() => {
             patchState(store, SharedModels.Store.setLoaded(true), SharedModels.Store.setLoading(false));
@@ -74,19 +71,16 @@ export const EventPlanningGameSessionStore = signalStore(
               patchState(
                 store,
                 updateEntity({ id, changes: next }),
-                SharedModels.Store.setSelectedEntity(next, store.entityIdKey())
+                SharedModels.Store.setSelectedEntity(next, store.entityIdKey()),
               );
             }
           })
           .catch((error: HttpErrorResponse) => {
             patchState(
               store,
-              SharedModels.Store.setError(
-                getErrorMessage(error),
-                `Error fetching ${store.entityNamePlural()}`,
-              ),
+              SharedModels.Store.setError(getErrorMessage(error), `Error fetching ${store.entityNamePlural()}`),
             );
-            sharedNotificationService.openSnackBar(`Error fetching ${store.entityNamePlural()}`, 'close')
+            sharedNotificationService.openSnackBar(`Error fetching ${store.entityNamePlural()}`, 'close');
           })
           .finally(() => {
             patchState(store, SharedModels.Store.setLoaded(true), SharedModels.Store.setLoading(false));
@@ -108,12 +102,9 @@ export const EventPlanningGameSessionStore = signalStore(
           .catch((error: HttpErrorResponse) => {
             patchState(
               store,
-              SharedModels.Store.setError(
-                getErrorMessage(error),
-                `Error creating ${store.entityNamePlural()}`,
-              ),
+              SharedModels.Store.setError(getErrorMessage(error), `Error creating ${store.entityNamePlural()}`),
             );
-            sharedNotificationService.openSnackBar(`Error creating ${store.entityNamePlural()}`, 'close')
+            sharedNotificationService.openSnackBar(`Error creating ${store.entityNamePlural()}`, 'close');
           })
           .finally(() => {
             patchState(store, SharedModels.Store.setLoading(false));
@@ -130,12 +121,9 @@ export const EventPlanningGameSessionStore = signalStore(
           .catch((error: HttpErrorResponse) => {
             patchState(
               store,
-              SharedModels.Store.setError(
-                getErrorMessage(error),
-                `Error creating ${store.entityNamePlural()}`,
-              ),
+              SharedModels.Store.setError(getErrorMessage(error), `Error creating ${store.entityNamePlural()}`),
             );
-            sharedNotificationService.openSnackBar(`Error deleting ${store.entityNamePlural()}`, 'close')
+            sharedNotificationService.openSnackBar(`Error deleting ${store.entityNamePlural()}`, 'close');
           })
           .finally(() => {
             patchState(store, SharedModels.Store.setLoading(false));
@@ -153,7 +141,7 @@ export const EventPlanningGameSessionStore = signalStore(
           .catch((error: HttpErrorResponse) => {
             const errorMessage = getErrorMessage(error);
             patchState(store, SharedModels.Store.setError(errorMessage, `Error joining ${store.entityNamePlural()}`));
-            sharedNotificationService.openSnackBar(`Error joining ${store.entityNamePlural()}`, 'close')
+            sharedNotificationService.openSnackBar(`Error joining ${store.entityNamePlural()}`, 'close');
           })
           .finally(() => {
             patchState(store, SharedModels.Store.setLoading(false));
@@ -171,12 +159,9 @@ export const EventPlanningGameSessionStore = signalStore(
           .catch((error: HttpErrorResponse) => {
             patchState(
               store,
-              SharedModels.Store.setError(
-                getErrorMessage(error),
-                `Error joining ${store.entityNamePlural()}`,
-              ),
+              SharedModels.Store.setError(getErrorMessage(error), `Error joining ${store.entityNamePlural()}`),
             );
-            sharedNotificationService.openSnackBar(`Error leaving ${store.entityNamePlural()}`, 'close')
+            sharedNotificationService.openSnackBar(`Error leaving ${store.entityNamePlural()}`, 'close');
           })
           .finally(() => {
             patchState(store, SharedModels.Store.setLoading(false));

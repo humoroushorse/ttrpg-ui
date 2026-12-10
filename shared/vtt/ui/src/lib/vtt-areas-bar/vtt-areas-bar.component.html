@@ -1,0 +1,35 @@
+<div class="vtt-areas-bar" role="group" aria-label="Areas">
+  @for (m of modes; track m.mode) {
+    <button
+      mat-icon-button
+      type="button"
+      [class.vtt-areas-current]="mode() === m.mode"
+      [attr.aria-pressed]="mode() === m.mode"
+      [attr.aria-label]="m.label"
+      [matTooltip]="m.label"
+      matTooltipPosition="right"
+      (click)="modeChange.emit(m.mode)"
+    >
+      <mat-icon>{{ m.icon }}</mat-icon>
+    </button>
+  }
+  <!-- the keyboard's way to pick and move areas: its own focus, so the arrows don't move tokens or the page -->
+  <div
+    class="vtt-areas-keys"
+    tabindex="0"
+    role="group"
+    aria-roledescription="area picker"
+    [attr.aria-label]="
+      'Areas with the keyboard: Space picks the next area, Shift and Space the one before, arrow keys move it, Enter redraws it, Delete removes it, Shift and F10 opens its menu. ' +
+      (picked() || 'None picked.')
+    "
+    matTooltip="Areas with the keyboard"
+    matTooltipPosition="right"
+    (keydown)="onKey($event)"
+  >
+    <mat-icon aria-hidden="true">keyboard</mat-icon>
+    @if (picked()) {
+      <span class="vtt-areas-picked g-text-body-sm">{{ picked() }}</span>
+    }
+  </div>
+</div>

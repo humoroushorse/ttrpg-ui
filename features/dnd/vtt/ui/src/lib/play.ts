@@ -5,6 +5,7 @@ import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 type Token = VttToken<DndVttModels.Vtt.DndTokenData>;
 type Effect = DndVttModels.Vtt.VttEffectSchema;
 type Card = DndVttModels.Vtt.VttCharacterCardSchema;
+type Status = DndVttModels.Effects.EffectGroup;
 
 /** What a play command changes: the token's character (the same in every scene), or the marker itself */
 export function playTarget(token: Token): DndVttModels.Vtt.DndPlayTarget {
@@ -48,14 +49,14 @@ export function canRemoveEffect(
   return canEdit || effect.added_by === userId || (!!source && mine.has(source));
 }
 
-/** Every effect, by kind: key ones, conditions, the timed, the rest; empty sections left out */
-export function effectSections(effects: readonly Effect[]): { label: string; effects: Effect[] }[] {
-  const key = effects.filter((e) => e.key);
-  const rest = effects.filter((e) => !e.key);
+/** Every status, by kind: key ones, conditions, the timed, the rest; empty sections left out */
+export function statusSections(effects: readonly Effect[]): { label: string; statuses: Status[] }[] {
+  const statuses = DndVttModels.Effects.groupEffects(effects);
+  const rest = statuses.filter((s) => !s.key);
   return [
-    { label: 'Key', effects: key },
-    { label: 'Conditions', effects: rest.filter((e) => e.kind === 'condition') },
-    { label: 'Timed', effects: rest.filter((e) => e.kind !== 'condition' && e.duration) },
-    { label: 'Other', effects: rest.filter((e) => e.kind !== 'condition' && !e.duration) },
-  ].filter((s) => s.effects.length);
+    { label: 'Key', statuses: statuses.filter((s) => s.key) },
+    { label: 'Conditions', statuses: rest.filter((s) => s.first.kind === 'condition') },
+    { label: 'Timed', statuses: rest.filter((s) => s.first.kind !== 'condition' && s.timed) },
+    { label: 'Other', statuses: rest.filter((s) => s.first.kind !== 'condition' && !s.timed) },
+  ].filter((s) => s.statuses.length);
 }

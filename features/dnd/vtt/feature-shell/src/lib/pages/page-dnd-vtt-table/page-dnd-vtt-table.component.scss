@@ -38,6 +38,11 @@
   @include elevation.raised;
 }
 
+.dnd-vtt-scene-pick {
+  min-width: 0;
+  max-width: 24rem;
+}
+
 .dnd-vtt-scene-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -142,20 +147,6 @@
 }
 
 // what a map tool is waiting for (drawing the arrival zone)
-.dnd-vtt-banner {
-  position: absolute;
-  bottom: var(--g-spacing-sm);
-  left: 50%;
-  display: flex;
-  align-items: center;
-  padding: var(--g-spacing-xs) var(--g-spacing-md);
-  border-radius: 0.75rem;
-  background: var(--g-color-surface);
-  gap: var(--g-spacing-sm);
-  transform: translateX(-50%);
-  @include elevation.raised;
-}
-
 // the right-click menu opens from here; the page moves it to the pointer
 .dnd-vtt-menu-anchor {
   position: fixed;
@@ -189,4 +180,42 @@
   background: var(--g-color-surface);
   gap: var(--g-spacing-sm);
   pointer-events: auto;
+}
+
+// behind the curtain: the player's cards over the empty stage, scrolling when there are many
+.dnd-vtt-curtained {
+  align-items: flex-start;
+  padding-top: 4rem;
+  background: var(--g-color-surface);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.dnd-vtt-curtain-banner {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}
+
+// beside the pointer, never in its way
+.dnd-vtt-area-hover {
+  position: fixed;
+  z-index: 10;
+  max-width: 18rem;
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border-radius: 0.5rem;
+  background: var(--g-color-surface);
+  pointer-events: none;
+  transform: translate(1rem, 1rem);
+}
+
+.dnd-vtt-layers {
+  position: absolute;
+  top: 5rem;
+  right: var(--g-spacing-sm);
+  display: flex;
+  width: 20rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  max-height: 40%;
+  flex-direction: column;
 }

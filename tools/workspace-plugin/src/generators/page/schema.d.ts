@@ -9,7 +9,7 @@ export interface PageGeneratorSchema {
   page?: string;
   /** The route path under the feature, overriding the type's default */
   path?: string;
-  /** A dnd catalog entity: :source/:slug paths, catalog columns */
+  /** A dnd catalog entity: :slug views, :source/:slug/edit, catalog columns */
   catalog?: boolean;
   singular?: string;
   skipFormat?: boolean;

@@ -4,6 +4,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { DndSpellModels } from '@ttrpg-ui/features/dnd/spells/models';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { TableModels } from '@ttrpg-ui/shared/table/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
 
 type Spell = DndSpellModels.Spells.SpellSchema;
 
@@ -21,13 +23,10 @@ interface SourceQueryResponse {
   total?: number;
 }
 
-/** Every printing of a spell fits in one page */
-const VERSIONS_LIMIT = 100;
-
 @Injectable({
   providedIn: 'root',
 })
-export class DndSpellApiService {
+export class DndSpellApiService implements CatalogApi<Spell> {
   private readonly serviceConfig: DndSpellModels.Service.DndSpellApiServiceConfig = inject(
     DndSpellModels.Service.DND_SPELL_API_SERVICE_CONFIG_TOKEN,
   );
@@ -63,16 +62,16 @@ export class DndSpellApiService {
     return this.http.get<Spell>(`${this.spellsUrl()}/${id}`);
   }
 
-  /** The URL key: the source's slug and the spell's (phb_2024, acid-splash) */
-  getBySlugs(sourceSlug: string, slug: string): Observable<Spell> {
-    const path = [sourceSlug, slug].map(encodeURIComponent).join('/');
-    return this.http.get<Spell>(`${this.spellsUrl()}/${path}`);
+  /** The version to show (`?source=`, `?edition=`, else official, then newest) and every version of it */
+  getVersions(
+    request: DndCatalogModels.Catalog.VersionRequest,
+  ): Observable<DndCatalogModels.Catalog.CatalogLookup<Spell>> {
+    return getCatalogVersions<Spell>(this.http, this.spellsUrl(), request);
   }
 
-  /** Every printing of a spell, across sources and editions */
-  getVersions(slug: string): Observable<Spell[]> {
-    const params = new HttpParams().set('versions_of', slug).set('limit', VERSIONS_LIMIT);
-    return this.query(params).pipe(map((r) => r.entities));
+  /** Entries named like the slug, for "did you mean" */
+  findByName(slug: string): Observable<DndCatalogModels.Catalog.CatalogVersion[]> {
+    return findCatalogByName(this.http, this.spellsUrl(), slug);
   }
 
   create(body: DndSpellModels.Spells.SpellWrite): Observable<Spell> {

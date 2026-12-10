@@ -87,16 +87,6 @@ export class DndCharacterDetailsComponent {
     },
     { submission: { action: async () => this.saveDetails(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
   );
-  /** a text field's field tree, for the template's loop */
-  protected readonly textFields = {
-    alignment: this.detailsForm.text.alignment,
-    personality: this.detailsForm.text.personality,
-    ideals: this.detailsForm.text.ideals,
-    bonds: this.detailsForm.text.bonds,
-    flaws: this.detailsForm.text.flaws,
-    appearance: this.detailsForm.text.appearance,
-    backstory: this.detailsForm.text.backstory,
-  };
 
   /** The details that have text, for reading */
   protected readonly filled = computed(() =>
@@ -104,6 +94,11 @@ export class DndCharacterDetailsComponent {
       (field) => field.text,
     ),
   );
+
+  /** Looked up on use: reading a field reads the model, which needs the `character` input set */
+  protected textField(key: TextKey) {
+    return this.detailsForm.text[key];
+  }
 
   onEdit(): void {
     this.draft.set({ name: this.character().name, text: textOf(this.character().details) });

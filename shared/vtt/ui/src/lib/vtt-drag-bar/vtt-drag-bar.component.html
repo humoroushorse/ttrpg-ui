@@ -1,0 +1,16 @@
+<div class="vtt-drag-bar" role="group" aria-label="Dragging a token">
+  @for (option of paths; track option.value) {
+    <button
+      mat-icon-button
+      type="button"
+      [class.vtt-drag-current]="path() === option.value"
+      [attr.aria-pressed]="path() === option.value"
+      [attr.aria-label]="option.label"
+      [matTooltip]="option.label"
+      matTooltipPosition="right"
+      (click)="pathChange.emit(option.value)"
+    >
+      <mat-icon>{{ option.icon }}</mat-icon>
+    </button>
+  }
+</div>

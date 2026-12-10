@@ -1,0 +1,69 @@
+<section class="dnd-vtt-area-draw" [attr.aria-label]="'Drawing ' + name()">
+  <p class="g-text-title m-0">Drawing {{ name() }}</p>
+  <div class="dnd-vtt-area-draw-pens" role="group" aria-label="Draw with">
+    @for (p of pens; track p.shape) {
+      <button
+        mat-icon-button
+        type="button"
+        [class.dnd-vtt-area-draw-current]="pen().shape === p.shape"
+        [attr.aria-pressed]="pen().shape === p.shape"
+        [attr.aria-label]="p.label"
+        [matTooltip]="p.label"
+        (click)="penChange.emit({ shape: p.shape })"
+      >
+        <mat-icon>{{ p.icon }}</mat-icon>
+      </button>
+    }
+    @if (pen().shape !== 'brush') {
+      <div class="dnd-vtt-area-draw-divider" role="separator" aria-orientation="vertical"></div>
+      <button
+        mat-button
+        type="button"
+        [class.dnd-vtt-area-draw-current]="pen().mark"
+        [attr.aria-pressed]="pen().mark"
+        (click)="penChange.emit({ mark: true })"
+      >
+        Mark
+      </button>
+      <button
+        mat-button
+        type="button"
+        [class.dnd-vtt-area-draw-current]="!pen().mark"
+        [attr.aria-pressed]="!pen().mark"
+        (click)="penChange.emit({ mark: false })"
+      >
+        Unmark
+      </button>
+    }
+  </div>
+  <p class="g-text-body-sm m-0">
+    @if (pen().shape === 'brush') {
+      Click or drag over cells; Shift-drag for a straight line. A stroke starting on a marked cell unmarks.
+    } @else {
+      Drag out the {{ pen().shape }}: the cells it covers are {{ pen().mark ? 'marked' : 'unmarked' }}, as your measure
+      settings count them. Cmd or Ctrl leaves the grid.
+    }
+  </p>
+  <!-- the keyboard's way to draw: its own focus, so the arrows don't move tokens or the page -->
+  <div
+    #keys
+    class="dnd-vtt-area-draw-keys g-text-body-sm"
+    tabindex="0"
+    role="group"
+    aria-roledescription="cell cursor"
+    [attr.aria-label]="
+      (pen().shape === 'brush'
+        ? 'Draw with the keyboard: arrow keys move the cursor, Space marks or unmarks, Shift with arrows marks as it moves. '
+        : 'Draw with the keyboard: arrow keys move the cursor, Space starts the shape there, the arrows size it, Space or Enter puts it down, Esc drops it. ') +
+      cursorLabel()
+    "
+    (keydown)="onKey($event)"
+  >
+    {{ cursorLabel() }}
+  </div>
+  <div class="dnd-vtt-area-draw-actions">
+    <span class="g-text-label grow" role="status">{{ count() === 1 ? '1 cell' : count() + ' cells' }}</span>
+    <button mat-button type="button" (click)="drawingCancel.emit()">Cancel</button>
+    <button mat-flat-button type="button" [disabled]="busy()" (click)="done.emit()">Done</button>
+  </div>
+</section>

@@ -1,0 +1,25 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-selection {
+  display: flex;
+  overflow: auto;
+  max-height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.dnd-vtt-selection-header {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-xs);
+}

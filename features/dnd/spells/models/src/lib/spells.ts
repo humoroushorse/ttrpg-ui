@@ -1,4 +1,6 @@
 import { EntityId, SelectEntityId } from '@ngrx/signals/entities';
+import { SharedModels } from '@ttrpg-ui/shared/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 export enum SpellSchool {
   ABJURATION = 'abjuration',
@@ -108,14 +110,9 @@ export interface SpellSchema extends Required<SpellWrite>, SpellVttColumns, Spel
   source: SpellSource;
 }
 
-/** The spell page's URL: /dnd/spells/:source/:slug (phb_2024/acid-splash) */
-export const spellRoute = (spell: Pick<SpellSchema, 'slug' | 'source'>): string[] => [
-  '/',
-  'dnd',
-  'spells',
-  spell.source.slug,
-  spell.slug,
-];
+/** The spell page's URL, to this version: /dnd/spells/:slug?source=:source */
+export const spellRoute = (spell: Pick<SpellSchema, 'slug' | 'source'>): SharedModels.Route.Link =>
+  DndCatalogModels.Catalog.catalogLink('spells', spell);
 
 export const selectSpellId: SelectEntityId<SpellSchema> = (spell) => spell.id;
 

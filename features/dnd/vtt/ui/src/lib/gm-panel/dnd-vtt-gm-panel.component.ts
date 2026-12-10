@@ -10,9 +10,11 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { DndVttAreasPanelComponent, DndVttNewArea } from '../areas-panel/dnd-vtt-areas-panel.component';
 import { DndVttSceneSettingsComponent } from '../scene-settings/dnd-vtt-scene-settings.component';
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { Cell, VTT_DRAG_TYPE, vttDragSizeType } from '@ttrpg-ui/shared/vtt/models';
+import { countCells } from '@ttrpg-ui/shared/vtt/util';
 import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
@@ -48,6 +50,7 @@ interface NewMarker {
 @Component({
   selector: 'lib-dnd-vtt-gm-panel',
   imports: [
+    DndVttAreasPanelComponent,
     DatePipe,
     DndVttSceneSettingsComponent,
     FormField,
@@ -83,7 +86,10 @@ export class DndVttGmPanelComponent {
   /** characters with a token on the scene shown */
   readonly placed = input<ReadonlySet<string>>(new Set());
   /** the scene shown's arrival zone */
-  readonly arrivalZone = input<DndVttModels.Vtt.VttCellRectSchema | null>(null);
+  readonly arrivalArea = input<DndVttModels.Areas.VttAreaSchema | null>(null);
+  protected readonly arrivalCells = computed(() => countCells(this.arrivalArea()?.cells ?? []));
+  /** who a spell area the DM draws can be cast by: any of the campaign's characters */
+  protected readonly casters = computed(() => this.characters().map((c) => ({ id: c.id, name: c.name })));
   readonly tableSettings = input<DndVttModels.Vtt.VttTableSettingsSchema>(DndVttModels.Vtt.DND_TABLE_SETTINGS_DEFAULT);
   /** a spot picked on the map (right-click "Marker here"): the next marker goes there */
   readonly markerAt = input<Cell | null>(null);
@@ -92,6 +98,9 @@ export class DndVttGmPanelComponent {
   /** once opened: scenes newest first, and how long they're kept */
   readonly recentlyDeleted = input<DndVttModels.Vtt.VttTrashSchema | null>(null);
   readonly busy = input(false);
+  /** the scene's areas, and whether one is being drawn */
+  readonly areas = input<readonly DndVttModels.Areas.VttAreaSchema[]>([]);
+  readonly drawingArea = input(false);
   /** whether the scene shown has a map loaded, so its grid can be fitted to it */
   readonly hasMap = input(false);
 
@@ -118,6 +127,10 @@ export class DndVttGmPanelComponent {
   readonly clearMarkerAt = output<void>();
   readonly updateTableSettings = output<Partial<DndVttModels.Vtt.VttTableSettingsSchema>>();
   readonly dismiss = output<void>();
+  readonly createArea = output<DndVttNewArea>();
+  readonly changeArea = output<{ areaId: string; fields: DndVttModels.Areas.DndAreaFields }>();
+  readonly redrawArea = output<string>();
+  readonly removeArea = output<string>();
 
   protected readonly tab = linkedSignal(() => this.openTab());
 

@@ -117,7 +117,7 @@
         </th>
         <td mat-cell role="gridcell" *matCellDef="let rowData" (contextmenu)="onCellMenu($event, rowData, column)">
           @if (rowLink() && column.field === rowLinkField()) {
-            <a class="shared-table-link" data-grid-primary [routerLink]="rowLink()!(rowData)">
+            <a class="shared-table-link" data-grid-primary [routerLink]="rowUrl(rowData)">
               {{ getDisplayValue(column, rowData) }}
             </a>
           } @else if (column.cellDataType === 'component') {

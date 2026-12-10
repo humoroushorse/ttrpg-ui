@@ -7,8 +7,9 @@ import {
   VttToken,
   VttTokenLayer,
   VttTokenLook,
+  VttTokenMove,
 } from '@ttrpg-ui/shared/vtt/models';
-import { cellKey, floorCell } from '@ttrpg-ui/shared/vtt/util';
+import { cellKey, floorCell, inBox } from '@ttrpg-ui/shared/vtt/util';
 import { VTT_LAYER_Z, VttCanvasContext, VttLayer, VttTokenHandle } from '../canvas-api';
 import { VttIcons } from '../render/icons';
 import { loadImage, textureOf, VttImageError } from '../render/images';
@@ -134,8 +135,8 @@ export class VttTokensLayer implements VttLayer, VttTokenHandle {
   private readonly views = new Map<string, TokenView>();
   private index = new Map<string, string[]>();
   private scene: VttScene | null = null;
-  private selectedId: string | null = null;
-  private dragging: string | null = null;
+  private selected: ReadonlySet<string> = new Set();
+  private dragging: ReadonlySet<string> = new Set();
   private readonly pinned = new Map<string, ReturnType<typeof setTimeout>>();
   private badgeView: VttBadgeView = { mode: 'all', hiddenGroups: [], tokens: {} };
   private readonly images: TokenImages;
@@ -197,19 +198,40 @@ export class VttTokensLayer implements VttLayer, VttTokenHandle {
     }
   }
 
-  setSelected(tokenId: string | null): void {
-    if (tokenId === this.selectedId) return;
-    const before = this.selectedId ? this.views.get(this.selectedId) : undefined;
-    this.selectedId = tokenId;
-    if (before) before.select.visible = false;
-    const after = tokenId ? this.views.get(tokenId) : undefined;
-    if (after) after.select.visible = true;
-    // badges shown only on the selected token move with the selection
-    if (this.badgeView.mode === 'selected') {
-      if (before) this.layout(before);
-      if (after) this.layout(after);
+  setSelected(tokenIds: readonly string[]): void {
+    const before = this.selected;
+    const after = new Set(tokenIds);
+    this.selected = after;
+    // only the ones that changed: a box over a crowd redraws those it took
+    for (const id of new Set([...before, ...after])) {
+      if (before.has(id) === after.has(id)) continue;
+      const view = this.views.get(id);
+      if (!view) continue;
+      view.select.visible = after.has(id);
+      // badges shown only on the selected tokens move with the selection
+      if (this.badgeView.mode === 'selected') this.layout(view);
     }
     this.ctx.invalidate();
+  }
+
+  isSelected(tokenId: string): boolean {
+    return this.selected.has(tokenId);
+  }
+
+  selectedTokens(): VttToken[] {
+    return [...this.selected].flatMap((id) => this.views.get(id)?.data ?? []);
+  }
+
+  all(): VttToken[] {
+    return [...this.views.values()].map((view) => view.data);
+  }
+
+  tokensInBox(from: Cell, to: Cell): VttToken[] {
+    return inBox(
+      [...this.views.values()].map((view) => view.data),
+      from,
+      to,
+    );
   }
 
   setBadgeView(view: VttBadgeView): void {
@@ -230,43 +252,45 @@ export class VttTokensLayer implements VttLayer, VttTokenHandle {
     return best?.data ?? null;
   }
 
-  startDrag(tokenId: string): void {
-    const view = this.views.get(tokenId);
-    if (!view) return;
-    this.unpin(tokenId);
-    this.dragging = tokenId;
-    view.root.zIndex = DRAG_Z;
+  startDrag(tokenIds: readonly string[]): void {
+    this.dragging = new Set(tokenIds);
+    for (const id of tokenIds) {
+      const view = this.views.get(id);
+      if (!view) continue;
+      this.unpin(id);
+      view.root.zIndex = DRAG_Z;
+    }
     this.ctx.invalidate();
   }
-
-  dragTo(tokenId: string, cell: Cell): void {
-    const view = this.views.get(tokenId);
-    if (!view) return;
-    this.place(view, cell);
+  dragTo(moves: readonly VttTokenMove[]): void {
+    for (const move of moves) {
+      const view = this.views.get(move.tokenId);
+      if (view) this.place(view, move.cell);
+    }
     this.ctx.invalidate();
   }
-
-  endDrag(tokenId: string, moved: boolean): void {
-    this.dragging = null;
-    const view = this.views.get(tokenId);
-    if (!view) return;
-    view.root.zIndex = zOf(view.data);
-    if (moved) {
+  endDrag(tokenIds: readonly string[], moved: boolean): void {
+    this.dragging = new Set();
+    for (const id of tokenIds) {
+      const view = this.views.get(id);
+      if (!view) continue;
+      view.root.zIndex = zOf(view.data);
+      if (!moved) {
+        this.place(view, view.data.cell);
+        continue;
+      }
       // stays where it was dropped until the store's move (or the stream) gives it a new position
       this.pinned.set(
-        tokenId,
+        id,
         setTimeout(() => {
-          this.pinned.delete(tokenId);
+          this.pinned.delete(id);
           this.place(view, view.data.cell);
           this.ctx.invalidate();
         }, PIN_MS),
       );
-    } else {
-      this.place(view, view.data.cell);
     }
     this.ctx.invalidate();
   }
-
   destroy(): void {
     for (const timer of this.pinned.values()) clearTimeout(timer);
     this.pinned.clear();
@@ -284,7 +308,7 @@ export class VttTokensLayer implements VttLayer, VttTokenHandle {
     view.hiddenBack.texture = this.art.disc;
     view.select.texture = this.art.ring;
     view.select.tint = this.ctx.theme.primary;
-    view.select.visible = token.id === this.selectedId;
+    view.select.visible = this.selected.has(token.id);
     this.views.set(token.id, view);
     this.layers[token.layer].addChild(view.root);
     this.layout(view);
@@ -300,7 +324,11 @@ export class VttTokensLayer implements VttLayer, VttTokenHandle {
   private remove(id: string, view: TokenView): void {
     this.unpin(id);
     if (view.imageUrl) this.images.release(view.imageUrl);
-    if (this.dragging === id) this.dragging = null;
+    if (this.dragging.has(id)) {
+      const rest = new Set(this.dragging);
+      rest.delete(id);
+      this.dragging = rest;
+    }
     view.root.destroy({ children: true });
     this.views.delete(id);
   }
@@ -329,8 +357,8 @@ export class VttTokensLayer implements VttLayer, VttTokenHandle {
     const { theme } = this.ctx;
     const size = token.sizeCells * scene.cellPx;
     view.look = look;
-    if (this.dragging !== token.id && !this.pinned.has(token.id)) this.place(view, token.cell);
-    view.root.zIndex = this.dragging === token.id ? DRAG_Z : zOf(token);
+    if (!this.dragging.has(token.id) && !this.pinned.has(token.id)) this.place(view, token.cell);
+    view.root.zIndex = this.dragging.has(token.id) ? DRAG_Z : zOf(token);
     view.root.alpha = look.dim ? 0.45 : token.layer === 'gm' ? 0.6 : 1;
 
     view.disc.setSize(size);
@@ -389,7 +417,7 @@ export class VttTokensLayer implements VttLayer, VttTokenHandle {
   private shownBadges(token: VttToken, badges: VttBadge[]): VttBadge[] {
     const { mode, hiddenGroups, tokens } = this.badgeView;
     const pick = tokens[token.id];
-    if (pick === 'hide' || (pick !== 'show' && mode === 'selected' && token.id !== this.selectedId)) return [];
+    if (pick === 'hide' || (pick !== 'show' && mode === 'selected' && !this.selected.has(token.id))) return [];
     if (!hiddenGroups.length) return badges;
     return badges.filter((b) => !b.group || !hiddenGroups.includes(b.group));
   }

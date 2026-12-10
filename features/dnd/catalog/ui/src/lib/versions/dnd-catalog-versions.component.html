@@ -1,0 +1,19 @@
+@if (options().length > 1) {
+  <button mat-stroked-button type="button" [matMenuTriggerFor]="versionMenu">
+    Version: {{ currentLabel() }}
+    <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+  </button>
+  <mat-menu #versionMenu="matMenu">
+    @for (option of options(); track option.id) {
+      <a
+        mat-menu-item
+        [routerLink]="option.link.commands"
+        [queryParams]="option.link.queryParams"
+        [attr.aria-current]="option.current ? 'page' : null"
+      >
+        <mat-icon>{{ option.current ? 'check' : '' }}</mat-icon>
+        <span>{{ option.label }}</span>
+      </a>
+    }
+  </mat-menu>
+}

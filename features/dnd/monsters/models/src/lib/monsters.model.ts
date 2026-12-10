@@ -1,4 +1,6 @@
 import { EntityId, SelectEntityId } from '@ngrx/signals/entities';
+import { SharedModels } from '@ttrpg-ui/shared/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 /** The source an entry is printed in, as entries carry it */
 export interface SourceRef {
@@ -56,7 +58,7 @@ export interface MonsterSchema {
   id: string;
   source_id: string;
   source: SourceRef;
-  /** unique within its source; the second part of the entry's URL */
+  /** unique within its source; the last part of the entry's URL */
   slug: string;
   name: string;
   /** "2024" */
@@ -103,14 +105,12 @@ export interface MonsterSchema {
 export const selectMonsterId: SelectEntityId<MonsterSchema> = (monster) => monster.id;
 export const selectMonsterIdKey: EntityId = 'id' as keyof MonsterSchema;
 
-/** The monster page's URL: /dnd/monsters/:source/:slug (mm_2024/goblin-warrior) */
-export const monsterRoute = (monster: Pick<MonsterSchema, 'slug' | 'source'>): string[] => [
-  '/',
-  'dnd',
-  'monsters',
-  monster.source.slug,
-  monster.slug,
-];
+/** The monster page's URL, to this version: /dnd/monsters/:slug?source=:source */
+export const monsterRoute = (monster: Pick<MonsterSchema, 'slug' | 'source'>): SharedModels.Route.Link =>
+  DndCatalogModels.Catalog.catalogLink('monsters', monster);
+
+/** Smallest to largest, as both APIs sort them (go_dnd `sizeOrder`, py_dnd `MONSTER_SIZES`) */
+export const MONSTER_SIZES: readonly string[] = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
 
 export const CHALLENGE_RATINGS: readonly string[] = [
   '0',

@@ -7,6 +7,8 @@ import type {
   VttEncounterSchema,
 } from './encounter.model';
 import type { DndMonsterHitPoints, DndMonsterPlace } from './monster.model';
+import type { DndAreaFields, DndDrawnAreaKind, VttAreaSchema } from './area.model';
+import type { VttCellRun, VttMeasure } from '@ttrpg-ui/shared/vtt/models';
 
 export * from './encounter.model';
 
@@ -27,20 +29,11 @@ export interface VttBackgroundSourceSchema {
 }
 
 /** Whole cells from the scene's top-left */
-export interface VttCellRectSchema {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 export interface VttSceneSettingsSchema {
   token_reveal: DndTokenReveal;
   /** `#rrggbb` */
   grid_color: string;
   grid_opacity: number;
-  /** where arriving characters go, and where players place their own; null: the scene's middle, anywhere */
-  arrival_zone: VttCellRectSchema | null;
 }
 
 /**
@@ -59,6 +52,8 @@ export interface VttTableSettingsSchema {
   summons_per_character: number;
   /** what players see of markers' hit points: the cue, or a locked bar */
   marker_health: 'cue' | 'hidden';
+  /** players: players draw spell areas for characters they play */
+  spell_areas: 'dms' | 'players';
 }
 
 export const DND_TABLE_SETTINGS_DEFAULT: VttTableSettingsSchema = {
@@ -66,6 +61,7 @@ export const DND_TABLE_SETTINGS_DEFAULT: VttTableSettingsSchema = {
   summons: 'dms',
   summons_per_character: 8,
   marker_health: 'cue',
+  spell_areas: 'dms',
 };
 
 export interface VttSceneSchema {
@@ -152,6 +148,10 @@ export interface VttTokenSchema {
   seen_by?: DndSeenBy;
   /** a character token's hit points and conditions, once anyone changed them or opened its card */
   health?: VttTokenHealthSchema;
+  /** none of the players who play its character is on its scene */
+  away?: boolean;
+  /** DMs only, while away: the scenes its players are on */
+  away_in?: string[];
 }
 
 /** The 2024 conditions (exhaustion has its own level) */
@@ -332,20 +332,49 @@ export interface VttStateSchema {
   /** null when there's nothing to show yet */
   scene: VttSceneSchema | null;
   tokens: VttTokenSchema[];
+  /** the scene's shared measures, one a user */
+  measures?: VttSharedMeasureSchema[];
+  /** the scene's areas the caller may see */
+  areas?: VttAreaSchema[];
   /** DMs only */
   members?: VttMemberSceneSchema[];
   settings: VttTableSettingsSchema;
   encounter?: VttEncounterSchema | null;
+  /** players: fights on other scenes they play a combatant in, followed from here */
+  fights_elsewhere?: VttEncounterSchema[];
+  /** DMs only */
+  curtain?: VttCurtainSchema;
+  /** a player behind the DM's curtain: no scene, tokens or encounter */
+  curtained?: boolean;
+  /** behind the curtain: the characters the caller may change, shown as cards */
+  character_ids?: string[];
+}
+
+/** The DM's curtain: down for every player but those it's lifted for; curtain.changed's payload (DMs) */
+export interface VttCurtainSchema {
+  down: boolean;
+  /** only while it's down */
+  lifted_user_ids?: string[];
 }
 
 interface CommandBase {
-  scene_id: string;
+  /** left out only on a change to a character, made on the caller's scene (behind the curtain they don't know it) */
+  scene_id?: string;
   /** the same on a retry, so it's applied once */
   command_id?: string;
 }
 
 export type VttCommandBody =
   | (CommandBase & { type: 'token.move'; token_id: string; x: number; y: number })
+  | (CommandBase & { type: 'tokens.move'; moves: { token_id: string; x: number; y: number }[] })
+  | (CommandBase & DndAreaFields & { type: 'area.add'; area_kind: DndDrawnAreaKind; name: string; cells: VttCellRun[] })
+  | (CommandBase & DndAreaFields & { type: 'area.update'; area_id: string })
+  | (CommandBase & { type: 'area.remove'; area_id: string })
+  | (CommandBase & { type: 'measure.show'; measure: VttMeasure })
+  /** user_id: a DM's pick of anyone's; default the caller's */
+  | (CommandBase & { type: 'measure.clear'; user_id?: string })
+  /** live, never kept; null: the drag ended without keeping one */
+  | (CommandBase & { type: 'measure.drag'; measure: VttMeasure | null })
   | (CommandBase & {
       type: 'token.add';
       kind: DndTokenKind;
@@ -366,6 +395,8 @@ export type VttCommandBody =
   | (CommandBase & { type: 'token.remove'; token_id: string })
   /** every character without a token on the scene gets one in its arrival zone (DMs) */
   | (CommandBase & { type: 'party.place' })
+  /** count of a saved marker, as monster.place places a monster's; hostile ones are numbered (DMs) */
+  | (CommandBase & { type: 'saved_marker.place'; saved_marker_id: string; count: number; x: number; y: number })
   /** count of an SRD monster, the first at x, y and the rest in the nearest free cells (DMs) */
   | (CommandBase & {
       type: 'monster.place';
@@ -419,6 +450,7 @@ export const VTT_EVENT_TYPES = [
   'scene.start_saved',
   'scene.reset',
   'table.updated',
+  'curtain.changed',
   'member.moved',
   'member.updated',
   'member.left',
@@ -427,6 +459,14 @@ export const VTT_EVENT_TYPES = [
   'token.moved',
   'token.removed',
   'token.can_move',
+  'token.away',
+  'area.added',
+  'area.updated',
+  'area.removed',
+  'area.entered',
+  'measure.shown',
+  'measure.cleared',
+  'measure.dragged',
   'character.updated',
   'encounter.started',
   'encounter.updated',
@@ -501,10 +541,6 @@ export interface VttReloadPayload {
 }
 
 /** What D&D keeps on the core's VttScene.data */
-export interface DndSceneData {
-  arrivalZone: VttCellRectSchema | null;
-}
-
 /** What D&D keeps on the core's VttToken.data; the core never reads it */
 export interface DndTokenData {
   kind: DndTokenKind;
@@ -524,8 +560,16 @@ export interface DndTokenData {
   seenBy: DndSeenBy;
   /** a character's hit points and conditions, as this viewer may see them */
   health: VttTokenHealthSchema | null;
+  /** none of its players is on this scene (a split party); DMs also get the scenes they're on */
+  away: boolean;
+  awayIn: string[];
   /** filled in by the D&D store, not the server */
   combat: DndTokenCombat | null;
+}
+
+/** token.away: tokens went away or came back as players moved; away_in DMs only */
+export interface VttAwayPayload {
+  tokens: { token_id: string; away: boolean; away_in?: string[] }[];
 }
 
 /** Who sees a token besides the DMs; a token is never hidden from whoever plays it (docs/vtt/lld-dnd.md) */
@@ -570,7 +614,9 @@ export interface DndSummonFields {
 
 /** What a token tray item carries in a drag onto the table (VTT_DRAG_TYPE) */
 export type DndTrayDrag =
-  { kind: 'character'; characterId: string } | ({ kind: 'monster' } & Omit<DndMonsterPlace, 'at'>);
+  | { kind: 'character'; characterId: string }
+  | ({ kind: 'monster' } & Omit<DndMonsterPlace, 'at'>)
+  | { kind: 'saved'; savedMarkerId: string; count: number };
 
 /** A creature size and its footprint in cells */
 export const DND_TOKEN_SIZES: readonly { label: string; cells: number }[] = [
@@ -583,3 +629,48 @@ export const DND_TOKEN_SIZES: readonly { label: string; cells: number }[] = [
 
 /** The table's URL: /dnd/vtt/:campaignId */
 export const vttTableRoute = (campaignId: string): string[] => ['/', 'dnd', 'vtt', campaignId];
+
+/**
+ * A measure someone shows everyone on the scene (measure.shown, measure.dragged, the state's), in the client's own
+ * shape (VttMeasure); null in a measure.dragged: the drag ended. A DM's comes without its warnings
+ */
+export interface VttSharedMeasureSchema {
+  user_id: string;
+  /** who drew it, as the others see them */
+  name: string;
+  measure: VttMeasure | null;
+}
+
+/** measure.cleared */
+export interface VttMeasureClearedPayload {
+  user_id: string;
+}
+
+/**
+ * A marker set up once and placed again in any of the campaign's scenes (DMs only). A placed one is a copy: changing
+ * this doesn't change those on the map
+ */
+export interface VttSavedMarkerSchema {
+  id: string;
+  name: string;
+  /** what players see instead: null the name, empty only its number */
+  player_name: string | null;
+  disposition: DndDisposition;
+  player_disposition: DndDisposition | null;
+  image_url: string | null;
+  size_cells: number;
+  layer: DndVttLayer;
+  seen_by: DndSeenBy;
+  /** the catalog monster it came from, for its stat block */
+  monster_id: string | null;
+  hp_max: number | null;
+  armor_class: number | null;
+  sort_order: number;
+}
+
+/** A new saved marker (name required) or what changes; null clears an optional field */
+export type VttSavedMarkerInput = Partial<Omit<VttSavedMarkerSchema, 'id'>>;
+
+export interface VttSavedMarkerListSchema {
+  entities: VttSavedMarkerSchema[];
+}

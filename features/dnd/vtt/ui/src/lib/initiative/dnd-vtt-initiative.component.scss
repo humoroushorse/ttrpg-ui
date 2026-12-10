@@ -81,6 +81,12 @@
   opacity: 0.6;
 }
 
+// the Away section's rule
+.dnd-vtt-initiative-away-label {
+  padding: var(--g-spacing-xs) 0.25rem 0;
+  border-top: thin solid var(--g-color-outline-variant);
+}
+
 .dnd-vtt-initiative-name {
   overflow: hidden;
   min-width: 0;

@@ -1,0 +1,113 @@
+<ng-template #fieldsForm let-label="label">
+  <form class="dnd-vtt-areas-form" [attr.aria-label]="label" [formRoot]="areaForm">
+    @if (addingSpell()) {
+      <mat-form-field>
+        <mat-label>Cast by</mat-label>
+        <mat-select [formField]="areaForm.caster">
+          @for (caster of casters(); track caster.id) {
+            <mat-option [value]="caster.id">{{ caster.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>Pick who cast it</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Spell</mat-label>
+        <input matInput [formField]="areaForm.spell" placeholder="Web, Spike Growth, Fog Cloud" />
+        <mat-error>Name the spell, up to 200 characters</mat-error>
+      </mat-form-field>
+    } @else {
+      <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput [formField]="areaForm.name" />
+        <mat-error>Give it a name, up to 200 characters</mat-error>
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>Description (hover text)</mat-label>
+      <input matInput [formField]="areaForm.description" placeholder="Leave empty for the kind's own" />
+      <mat-error>Up to 1000 characters</mat-error>
+    </mat-form-field>
+    <div class="dnd-vtt-areas-actions">
+      <button mat-button type="button" (click)="onCancel()">Cancel</button>
+      <button mat-flat-button type="submit">{{ adding() ? 'Draw it' : 'Save' }}</button>
+    </div>
+  </form>
+</ng-template>
+
+<div class="dnd-vtt-areas">
+  @for (group of groups(); track group.kind) {
+    <section class="dnd-vtt-areas-group" [attr.aria-label]="group.label">
+      <div class="dnd-vtt-areas-heading">
+        <h4 class="g-text-h4 m-0 grow">{{ group.label }}</h4>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="busy() || drawing() || (group.kind === 'spell' && !casters().length)"
+          (click)="onNew(group.kind)"
+        >
+          <mat-icon>add</mat-icon> New
+        </button>
+      </div>
+      @if (adding() === group.kind) {
+        <ng-container *ngTemplateOutlet="fieldsForm; context: { label: 'New ' + group.label }" />
+      }
+      <ul class="dnd-vtt-areas-list">
+        @for (area of byKind().get(group.kind) ?? []; track area.id) {
+          <li class="dnd-vtt-areas-item">
+            <div class="dnd-vtt-areas-title">
+              <span class="g-text-body grow">{{ area.name }}</span>
+              <span class="g-text-label-sm">{{ cellCount(area) }}</span>
+            </div>
+            @if (descriptionOf(area); as description) {
+              <p class="g-text-body-sm m-0">{{ description }}</p>
+            }
+            @if (editing() === area.id) {
+              <ng-container *ngTemplateOutlet="fieldsForm; context: { label: 'Change ' + area.name }" />
+            }
+            <div class="dnd-vtt-areas-switches">
+              <mat-slide-toggle
+                [checked]="area.active"
+                [disabled]="busy()"
+                (change)="areaChange.emit({ areaId: area.id, fields: { active: $event.checked } })"
+              >
+                On
+              </mat-slide-toggle>
+              <mat-slide-toggle
+                [checked]="area.shown"
+                [disabled]="busy()"
+                (change)="areaChange.emit({ areaId: area.id, fields: { shown: $event.checked } })"
+              >
+                {{ gm() ? 'Shown to players' : 'Shown to the others' }}
+              </mat-slide-toggle>
+              <mat-slide-toggle
+                [checked]="area.difficult"
+                [disabled]="busy()"
+                (change)="areaChange.emit({ areaId: area.id, fields: { difficult: $event.checked } })"
+              >
+                Difficult terrain
+              </mat-slide-toggle>
+            </div>
+            <div class="dnd-vtt-areas-actions">
+              <button mat-button type="button" [disabled]="busy() || drawing()" (click)="redraw.emit(area.id)">
+                Redraw
+              </button>
+              <button mat-button type="button" [disabled]="busy()" (click)="onEdit(area)">Rename</button>
+              <button
+                mat-icon-button
+                type="button"
+                [matTooltip]="'Delete ' + area.name"
+                [attr.aria-label]="'Delete ' + area.name"
+                [disabled]="busy()"
+                (click)="onRemove(area)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="g-text-body-sm">None yet.</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

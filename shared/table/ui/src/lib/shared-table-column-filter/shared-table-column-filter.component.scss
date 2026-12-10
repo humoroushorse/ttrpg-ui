@@ -26,4 +26,10 @@
   &[aria-selected='true'] mat-icon {
     color: var(--g-color-primary);
   }
+
+  // a long label wraps beside the box instead of squeezing it, the box on its first line
+  mat-icon {
+    flex: none;
+    align-self: flex-start;
+  }
 }

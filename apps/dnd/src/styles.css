@@ -16,6 +16,8 @@ body {
 
 body {
   margin: 0;
+  /* overlays (menus, dialogs) live outside the app and inherit this; without it their plain text is black */
+  color: var(--g-color-on-surface);
   font-family:
     Roboto,
     -apple-system,

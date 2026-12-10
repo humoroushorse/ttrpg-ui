@@ -104,7 +104,7 @@ export default [
       // a file past this does more than one thing: split it by concern (comments and blank lines don't count)
       'max-lines': ['error', { max: 500, skipComments: true, skipBlankLines: true }],
       // the browser's alert(), confirm() and prompt() block the page and ignore the theme: ask with
-      // SharedConfirmService (@ttrpg-ui/shared/notification/ui), tell with SharedNotificationService
+      // SharedConfirmService (@ttrpg-ui/shared/dialog/ui), tell with SharedNotificationService
       'no-alert': 'error',
     },
   },

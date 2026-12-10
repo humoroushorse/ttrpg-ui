@@ -1,0 +1,51 @@
+.dnd-vtt-saved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-saved-count {
+  width: 8rem;
+}
+
+.dnd-vtt-saved-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-vtt-saved-item {
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-saved-grip {
+  flex: none;
+}
+
+.dnd-vtt-saved-meta {
+  display: block;
+}
+
+.dnd-vtt-saved-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-saved-row {
+  display: grid;
+  gap: var(--g-spacing-sm);
+  grid-template-columns: 1fr 1fr;
+}
+
+.dnd-vtt-saved-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--g-spacing-xs);
+}

@@ -1,6 +1,6 @@
 import { VttToken } from '@ttrpg-ui/shared/vtt/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { applyEncounterEvent, diceNotice, endedNotice, withCombat } from './dnd-vtt-combat';
+import { applyEncounterEvent, diceNotice, endedNotice, followFight, withCombat } from './dnd-vtt-combat';
 import { combatBadges, DND_VTT_SYSTEM } from './dnd-vtt.system';
 
 type Combatant = DndVttModels.Vtt.VttCombatantSchema;
@@ -50,6 +50,8 @@ const token = (
     playerDisposition: null,
     monsterId: null,
     seenBy: 'everyone',
+    away: false,
+    awayIn: [],
     health: null,
     combat: null,
   },
@@ -125,6 +127,29 @@ describe('applyEncounterEvent', () => {
       ended: [],
     });
     expect(next?.combatants[0].reaction_used).toBe(true);
+  });
+});
+
+describe('followFight', () => {
+  const mine = fight({ id: 'e2', scene_id: 's2', combatants: [combatant('m', { can_act: true }), combatant('x')] });
+  it('takes a fight elsewhere that starts, and lets it go when it ends', () => {
+    const followed = followFight([], 'encounter.started', { encounter: mine });
+    expect(followed.map((f) => f.id)).toEqual(['e2']);
+    expect(followFight(followed, 'encounter.ended', { encounter_id: 'e2', rounds: 2 })).toEqual([]);
+  });
+  it('follows its turns, and drops it once theirs leaves', () => {
+    const turned = followFight([mine], 'encounter.turned', {
+      encounter_id: 'e2',
+      round: 1,
+      turn_combatant_id: 'm',
+      turn_seq: 7,
+      back: false,
+      ended: [],
+    });
+    expect(turned[0]?.turn_combatant_id).toBe('m');
+    expect(followFight(turned, 'encounter.updated', { encounter_id: 'e2', combatants: [], removed: ['m'] })).toEqual(
+      [],
+    );
   });
 });
 

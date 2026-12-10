@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { catalogViewRoutes } from '@ttrpg-ui/features/dnd/catalog/data-access';
 import { DndItemsShellComponent } from './items-shell.component';
 import { PageDndItemsViewComponent } from './pages/page-dnd-items-view/page-dnd-items-view.component';
 import { itemRouteResources } from '@ttrpg-ui/features/dnd/items/data-access';
@@ -11,7 +12,7 @@ export const dndItemsRoutes: Route[] = [
     component: DndItemsShellComponent,
     children: [
       { path: '', component: PageDndItemsViewAllComponent },
-      { path: ':source/:slug', component: PageDndItemsViewComponent, resources: itemRouteResources },
+      ...catalogViewRoutes('items', PageDndItemsViewComponent, itemRouteResources),
     ],
   },
 ];

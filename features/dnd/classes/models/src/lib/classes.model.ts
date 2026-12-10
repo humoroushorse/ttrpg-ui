@@ -1,9 +1,11 @@
 import { EntityId, SelectEntityId } from '@ngrx/signals/entities';
+import { SharedModels } from '@ttrpg-ui/shared/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 /** The source an entry is printed in, as entries carry it */
 export interface SourceRef {
   id: string;
-  /** phb_2024; the first part of the entry's URL */
+  /** phb_2024; the entry URL's ?source= */
   slug: string;
   name: string;
   /** PHB */
@@ -25,7 +27,7 @@ export interface ClassSchema {
   id: string;
   source_id: string;
   source: SourceRef;
-  /** unique within its source; the second part of the entry's URL */
+  /** unique within its source; the last part of the entry's URL */
   slug: string;
   name: string;
   /** "2024" */
@@ -66,11 +68,6 @@ export const selectClassId: SelectEntityId<ClassSchema> = (dndClass) => dndClass
 
 export const selectClassIdKey: EntityId = 'id' as keyof ClassSchema;
 
-/** The class page's URL: /dnd/classes/:source/:slug (phb_2024/...) */
-export const classRoute = (dndClass: Pick<ClassSchema, 'slug' | 'source'>): string[] => [
-  '/',
-  'dnd',
-  'classes',
-  dndClass.source.slug,
-  dndClass.slug,
-];
+/** The class page's URL, to this version: /dnd/classes/:slug?source=:source */
+export const classRoute = (dndClass: Pick<ClassSchema, 'slug' | 'source'>): SharedModels.Route.Link =>
+  DndCatalogModels.Catalog.catalogLink('classes', dndClass);

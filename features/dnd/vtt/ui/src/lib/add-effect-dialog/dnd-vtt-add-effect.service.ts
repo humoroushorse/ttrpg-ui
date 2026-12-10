@@ -13,6 +13,15 @@ export interface DndVttAddEffectResult {
   effect: DndVttModels.Vtt.DndEffectFields;
 }
 
+/** One effect for several tokens: each character once, however many of its tokens were picked */
+export interface DndVttAddEffectsResult {
+  targets: DndVttModels.Vtt.DndPlayTarget[];
+  effect: DndVttModels.Vtt.DndEffectFields;
+}
+
+type Token = VttToken<DndVttModels.Vtt.DndTokenData>;
+type Fight = { encounter: DndVttModels.Vtt.VttEncounterSchema | null; tokens: ReadonlyMap<string, Token> };
+
 /**
  * Opens the add-status dialog for a token, with what the viewer may offer: the casters they can name
  * and whether the effect is on something they play.
@@ -27,10 +36,7 @@ export class DndVttAddEffectService {
     card: DndVttModels.Vtt.VttCharacterCardSchema | null,
     characters: readonly DndCampaignModels.Campaigns.CampaignCharacter[],
     mine: readonly DndCampaignModels.Campaigns.CampaignCharacter[],
-    fight: {
-      encounter: DndVttModels.Vtt.VttEncounterSchema | null;
-      tokens: ReadonlyMap<string, VttToken<DndVttModels.Vtt.DndTokenData>>;
-    } = { encounter: null, tokens: new Map() },
+    fight: Fight = { encounter: null, tokens: new Map() },
   ): Observable<DndVttAddEffectResult | undefined> {
     const target = playTarget(token);
     const data: DndVttAddEffectData = {
@@ -40,19 +46,47 @@ export class DndVttAddEffectService {
       combatants: (fight.encounter?.combatants ?? []).map((c) => ({ id: c.id, ...combatantFace(c, fight.tokens) })),
       existing: playHealth(token, card)?.effects ?? [],
     };
+    return this.openWith(data).pipe(map((effect) => (effect ? { target, effect } : undefined)));
+  }
+
+  /** The same dialog for the tokens selected; "on what they play" only when it is for every one */
+  openForMany(
+    tokens: readonly Token[],
+    gm: boolean,
+    characters: readonly DndCampaignModels.Campaigns.CampaignCharacter[],
+    mine: readonly DndCampaignModels.Campaigns.CampaignCharacter[],
+    fight: Fight,
+  ): Observable<DndVttAddEffectsResult | undefined> {
+    const targets = new Map<string, DndVttModels.Vtt.DndPlayTarget>();
+    for (const token of tokens) {
+      const target = playTarget(token);
+      targets.set('character_id' in target ? `c:${target.character_id}` : `t:${target.token_id}`, target);
+    }
+    const data: DndVttAddEffectData = {
+      casters: (gm ? characters : mine).map((character) => ({ id: character.id, name: character.name })),
+      gm,
+      own: tokens.every((token) => canEditPlay(token, gm, null)),
+      combatants: (fight.encounter?.combatants ?? []).map((c) => ({ id: c.id, ...combatantFace(c, fight.tokens) })),
+      // each has its own; a warning for one would be wrong for the rest
+      existing: [],
+      title: `Add a status to ${tokens.length} tokens`,
+    };
+    return this.openWith(data).pipe(map((effect) => (effect ? { targets: [...targets.values()], effect } : undefined)));
+  }
+
+  private openWith(data: DndVttAddEffectData): Observable<DndVttModels.Vtt.DndEffectFields | undefined> {
     return this.dialog
       .open<DndVttAddEffectDialogComponent, DndVttAddEffectData, DndVttModels.Vtt.DndEffectFields>(
         DndVttAddEffectDialogComponent,
         {
           data,
-          ariaLabel: 'Add a status',
+          ariaLabel: data.title ?? 'Add a status',
           width: '34rem',
           maxWidth: '95vw',
           maxHeight: '90vh',
           autoFocus: '.dnd-vtt-effect-form button',
         },
       )
-      .afterClosed()
-      .pipe(map((effect) => (effect ? { target, effect } : undefined)));
+      .afterClosed();
   }
 }

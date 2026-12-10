@@ -1,0 +1,56 @@
+<section class="dnd-vtt-layers" aria-label="Layers">
+  <header class="dnd-vtt-layers-header" libVttPanelHandle>
+    <h3 class="g-text-h3 m-0 grow">Layers</h3>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close the layers"
+      aria-label="Close the layers"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  <p class="g-text-body-sm m-0">
+    What your map shows. Hiding one hides it for you only.
+    @if (gm()) {
+      Shift + F10 on an area for its menu.
+    }
+  </p>
+  @for (layer of layers(); track layer.id) {
+    <fieldset class="dnd-vtt-layers-group">
+      <legend>
+        <mat-checkbox [checked]="layer.shown" [indeterminate]="layer.partly" (change)="onLayer(layer, $event.checked)">
+          <span class="g-text-label">{{ layer.label }}</span>
+        </mat-checkbox>
+      </legend>
+      <ul class="dnd-vtt-layers-items">
+        @for (item of layer.items; track item.area.id) {
+          <li>
+            <!-- its menu from the checkbox, which has the focus -->
+            <mat-checkbox
+              [checked]="item.shown"
+              (keydown)="onItemKey($event, item.area.id)"
+              (contextmenu)="openMenu($event, item.area.id)"
+              [aria-describedby]="item.description || dmNote(item.area) ? 'dnd-vtt-layer-' + item.area.id : ''"
+              (change)="onItem(layer, item, $event.checked)"
+            >
+              {{ item.area.name }}
+            </mat-checkbox>
+            @if (item.description || dmNote(item.area)) {
+              <p class="g-text-body-sm dnd-vtt-layers-description m-0" [id]="'dnd-vtt-layer-' + item.area.id">
+                {{ item.description }}
+                @if (dmNote(item.area); as note) {
+                  <span class="g-text-label-sm">({{ note }})</span>
+                }
+              </p>
+            }
+          </li>
+        }
+      </ul>
+    </fieldset>
+  } @empty {
+    <p class="g-text-body-sm m-0">Nothing on this scene's layers.</p>
+  }
+</section>

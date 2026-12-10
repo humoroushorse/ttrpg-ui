@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
 const { DND_TABLE_SETTINGS_DEFAULT } = DndVttModels.Vtt;
-import { DND_VTT_SYSTEM, healthBadges } from './dnd-vtt.system';
+import { DND_VTT_SYSTEM, dndPassage, dndPassageNote, healthBadges } from './dnd-vtt.system';
 import { toEvent, toLoad, tokenLabel, toToken, toVttError } from './dnd-vtt.mapping';
 
 const scene: DndVttModels.Vtt.VttSceneSchema = {
@@ -23,7 +23,7 @@ const scene: DndVttModels.Vtt.VttSceneSchema = {
   grid_offset_y: 4,
   grid_distance: 5,
   grid_units: 'ft',
-  settings: { token_reveal: 'numbers', grid_color: '#000000', grid_opacity: 0.25, arrival_zone: null },
+  settings: { token_reveal: 'numbers', grid_color: '#000000', grid_opacity: 0.25 },
   start_saved_at: null,
   created_at: '',
   updated_at: '',
@@ -63,6 +63,41 @@ describe('mapping go_dnd to the core', () => {
     });
   });
 
+  it("maps a curtained player's state: no scene, their characters, and the DMs' curtain", () => {
+    const settings = {
+      arrival: 'auto',
+      summons: 'players',
+      summons_per_character: 3,
+      marker_health: 'cue',
+      spell_areas: 'dms',
+    } as const;
+    const behind = toLoad({
+      user_id: 'u2',
+      role: 'player',
+      seq: 9,
+      scene: null,
+      tokens: [],
+      settings,
+      curtained: true,
+      character_ids: ['c1'],
+    });
+    expect(behind).toMatchObject({ scene: null, system: { curtained: true, characterIds: ['c1'], curtain: null } });
+    const dm = toLoad({
+      user_id: 'u1',
+      role: 'dm',
+      seq: 9,
+      scene,
+      tokens: [],
+      settings,
+      curtain: { down: true, lifted_user_ids: ['u2'] },
+    });
+    expect(dm.system).toMatchObject({
+      curtained: false,
+      characterIds: [],
+      curtain: { down: true, lifted_user_ids: ['u2'] },
+    });
+  });
+
   it('maps the state, dm as gm', () => {
     const load = toLoad({
       user_id: 'u1',
@@ -72,7 +107,14 @@ describe('mapping go_dnd to the core', () => {
       scene,
       tokens: [token],
       members: [{ user_id: 'u2', scene_id: 's2' }],
-      settings: { arrival: 'auto', summons: 'players', summons_per_character: 3, marker_health: 'cue' },
+      measures: [{ user_id: 'u2', name: 'Mira', measure: { kind: 'ruler', from: { x: 1, y: 1 }, to: { x: 4, y: 5 } } }],
+      settings: {
+        arrival: 'auto',
+        summons: 'players',
+        summons_per_character: 3,
+        marker_health: 'cue',
+        spell_areas: 'dms',
+      },
     });
     expect(load).toMatchObject({
       userId: 'u1',
@@ -81,8 +123,17 @@ describe('mapping go_dnd to the core', () => {
       activeSceneId: 's1',
       memberScenes: [{ userId: 'u2', sceneId: 's2' }],
       system: {
-        settings: { arrival: 'auto', summons: 'players', summons_per_character: 3, marker_health: 'cue' },
+        settings: {
+          arrival: 'auto',
+          summons: 'players',
+          summons_per_character: 3,
+          marker_health: 'cue',
+          spell_areas: 'dms',
+        },
         encounter: null,
+        measures: [
+          { user_id: 'u2', name: 'Mira', measure: { kind: 'ruler', from: { x: 1, y: 1 }, to: { x: 4, y: 5 } } },
+        ],
       },
     });
     expect(load.scene).toMatchObject({
@@ -190,12 +241,7 @@ describe('D&D rules', () => {
     if (!core) throw new Error('no scene');
     const overland = { ...core, gridDistance: 1, gridUnits: 'mi' };
     const route = { kind: 'line' as const, waypoints: [], length: 2.25 };
-    expect(DND_VTT_SYSTEM.label(DND_VTT_SYSTEM.distance(route, overland), overland)).toBe('2.3 mi');
-  });
-
-  it('rings a token by disposition', () => {
-    expect(DND_VTT_SYSTEM.look(toToken(token)).ring).toBe('bad');
-    expect(DND_VTT_SYSTEM.look(toToken({ ...token, disposition: 'party' })).ring).toBe('primary');
+    expect(DND_VTT_SYSTEM.label(DND_VTT_SYSTEM.distance(route, overland), overland)).toBe('2.25 mi');
   });
 
   const effect = (name: string, polarity: 'good' | 'bad' | 'neutral', extra = {}) => ({
@@ -207,6 +253,53 @@ describe('D&D rules', () => {
     added_by: 'u1',
     added_at: '',
     ...extra,
+  });
+
+  it('rings a token by disposition', () => {
+    expect(DND_VTT_SYSTEM.look(toToken(token)).ring).toBe('bad');
+    expect(DND_VTT_SYSTEM.look(toToken({ ...token, disposition: 'party' })).ring).toBe('primary');
+  });
+
+  it('lets a path cross allies and neutral creatures, and go round enemies unless the rules let it through', () => {
+    // Medium, the size rules counting from there (the fixture's token is Large)
+    const goblin = { ...toToken(token), sizeCells: 1 };
+    const hero = { ...toToken({ ...token, id: 'hero', disposition: 'party' }), sizeCells: 1 };
+    const ally = toToken({ ...token, id: 'ally', disposition: 'friendly' });
+    const bystander = toToken({ ...token, id: 'bystander', disposition: 'neutral' });
+    expect(dndPassage(hero, goblin)).toBe('blocked');
+    expect(dndPassage(goblin, hero)).toBe('blocked');
+    expect(dndPassage(hero, ally)).toBe('through');
+    expect(dndPassage(hero, bystander)).toBe('through');
+    // from an empty square, as the party
+    expect(dndPassage(null, goblin)).toBe('blocked');
+    expect(dndPassage(null, ally)).toBe('through');
+    const stunned = {
+      cue: 'healthy' as const,
+      exhaustion: 0,
+      effects: [effect('Stunned', 'bad', { kind: 'condition', condition: 'stunned' })],
+    };
+    expect(dndPassage(hero, { ...goblin, data: { ...goblin.data, health: stunned } })).toBe('through');
+    expect(
+      dndPassage(hero, { ...goblin, data: { ...goblin.data, health: { ...stunned, effects: [], cue: 'down' } } }),
+    ).toBe('through');
+    // Tiny, or two sizes apart (Medium and Huge); one apart (Large) still blocks
+    expect(dndPassage(hero, { ...goblin, sizeCells: 0.5 })).toBe('through');
+    expect(dndPassage(hero, { ...goblin, sizeCells: 3 })).toBe('through');
+    expect(dndPassage(hero, { ...goblin, sizeCells: 2 })).toBe('blocked');
+  });
+
+  it('says why a path may pass an enemy, and nothing for an ally or one it may not pass', () => {
+    const goblin = { ...toToken(token), sizeCells: 1 };
+    const hero = { ...toToken({ ...token, id: 'hero', disposition: 'party' }), sizeCells: 1 };
+    const ally = { ...toToken({ ...token, id: 'ally', disposition: 'friendly' }), sizeCells: 1 };
+    expect(dndPassageNote(hero, { ...goblin, sizeCells: 3 })).toBe('two sizes bigger');
+    // a Gargantuan hero past a Medium goblin
+    expect(dndPassageNote({ ...hero, sizeCells: 4 }, goblin)).toBe('three sizes smaller');
+    expect(dndPassageNote(hero, { ...goblin, sizeCells: 0.5 })).toBe('Tiny');
+    const down = { cue: 'down' as const, exhaustion: 0, effects: [] };
+    expect(dndPassageNote(hero, { ...goblin, data: { ...goblin.data, health: down } })).toBe('down');
+    expect(dndPassageNote(hero, ally)).toBeNull();
+    expect(dndPassageNote(hero, goblin)).toBeNull();
   });
 
   it('shows hit points as a bar: numbers when the viewer has them, the cue, or a locked bar', () => {

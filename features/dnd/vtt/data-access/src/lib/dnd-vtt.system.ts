@@ -1,5 +1,13 @@
 import { Provider } from '@angular/core';
-import { VTT_SYSTEM, VTT_TRANSPORT, VttBadge, VttSystem, VttToken, VttTone } from '@ttrpg-ui/shared/vtt/models';
+import {
+  VTT_SYSTEM,
+  VTT_TRANSPORT,
+  VttBadge,
+  VttPassage,
+  VttSystem,
+  VttToken,
+  VttTone,
+} from '@ttrpg-ui/shared/vtt/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttTransport } from './dnd-vtt.transport';
 
@@ -28,7 +36,7 @@ export const POLARITY_TONE: Record<DndVttModels.Vtt.DndPolarity, VttTone> = {
   neutral: 'neutral',
 };
 
-/** The rest are counted: a "+n" tile per polarity */
+/** A tile per status (the same one from several sources is one); the rest are counted, a "+n" tile per polarity */
 const MAX_EFFECT_TILES = 4;
 const POLARITY_ORDER: Record<DndVttModels.Vtt.DndPolarity, number> = { bad: 0, good: 1, neutral: 2 };
 
@@ -48,6 +56,14 @@ export function effectOrder(effects: readonly Effect[]): Effect[] {
   return [...effects].sort(
     (a, b) => Number(!!b.key) - Number(!!a.key) || POLARITY_ORDER[a.polarity] - POLARITY_ORDER[b.polarity],
   );
+}
+
+/**
+ * The statuses in effectOrder. Ordered first, so a status's first effect is its key one, or its worst
+ * polarity
+ */
+export function tokenStatuses(effects: readonly Effect[]): DndVttModels.Effects.EffectGroup[] {
+  return DndVttModels.Effects.groupEffects(effectOrder(effects));
 }
 
 function effectTile(effect: Effect): VttBadge {
@@ -81,11 +97,11 @@ export function healthBadges(health: DndVttModels.Vtt.VttTokenHealthSchema | nul
   if (health.concentrating_on) {
     badges.push({ kind: 'icon', icon: DND_CONCENTRATION_ICON, value: '', tone: 'info', group: 'effects' });
   }
-  const effects = effectOrder(health.effects ?? []);
-  for (const e of effects.slice(0, MAX_EFFECT_TILES)) badges.push(effectTile(e));
-  const rest = effects.slice(MAX_EFFECT_TILES);
+  const statuses = tokenStatuses(health.effects ?? []);
+  for (const status of statuses.slice(0, MAX_EFFECT_TILES)) badges.push(effectTile(status.first));
+  const rest = statuses.slice(MAX_EFFECT_TILES);
   for (const polarity of ['bad', 'good', 'neutral'] as const) {
-    const count = rest.filter((e) => e.polarity === polarity).length;
+    const count = rest.filter((status) => status.first.polarity === polarity).length;
     if (count) badges.push({ kind: 'text', value: `+${count}`, tone: POLARITY_TONE[polarity], group: 'effects' });
   }
   if (health.exhaustion > 0) {
@@ -100,8 +116,9 @@ export function combatBadges(combat: DndVttModels.Vtt.DndTokenCombat | null): Vt
 }
 
 /** "30", "1.5": whole numbers stay whole */
+/** to two decimals: a ruler's 17.35 ft */
 function amount(value: number): string {
-  return String(Math.round(value * 10) / 10);
+  return String(Math.round(value * 100) / 100);
 }
 
 const CUE_WORDS: Record<DndVttModels.Vtt.DndHealthCue, string> = {
@@ -122,17 +139,68 @@ function isGhost(token: VttToken<Data>): boolean {
   return played && (token.data.health?.effects ?? []).some((e) => e.condition === 'invisible');
 }
 
+/** The conditions that include Incapacitated (2024): a path may cross the space of a creature with one */
+const INCAPACITATING: ReadonlySet<string> = new Set([
+  'incapacitated',
+  'paralyzed',
+  'petrified',
+  'stunned',
+  'unconscious',
+]);
+/** A size from a footprint: Tiny 0, Medium (and Small, the same square) 2, Large 3, Huge 4, Gargantuan 5 */
+const sizeOf = (sizeCells: number) => (sizeCells < 1 ? 0 : sizeCells < 2 ? 2 : Math.min(sizeCells + 1, 5));
+const sideOf = (token: VttToken<Data>) =>
+  token.data.disposition === 'hostile' ? 'foe' : token.data.disposition === 'neutral' ? null : 'ally';
+
+/**
+ * The 2024 rules for a path past a creature: through an ally's or a neutral one's space, and an enemy's when it's
+ * incapacitated (or down), Tiny, or two sizes bigger or smaller; never ending in any. A path from an empty square is
+ * the party's.
+ */
+export function dndPassage(mover: VttToken<Data> | null, other: VttToken<Data>): VttPassage {
+  const ours = mover ? sideOf(mover) : 'ally';
+  const theirs = sideOf(other);
+  if (!ours || !theirs || ours === theirs) return 'through';
+  return enemyPassable(mover, other) ? 'through' : 'blocked';
+}
+
+/**
+ * Why a path may cross an enemy, by the 2024 rules' exceptions ("two sizes bigger", "Tiny", "incapacitated",
+ * "down"); null for anyone crossed simply (an ally) or not at all
+ */
+export function dndPassageNote(mover: VttToken<Data> | null, other: VttToken<Data>): string | null {
+  const ours = mover ? sideOf(mover) : 'ally';
+  const theirs = sideOf(other);
+  if (!ours || !theirs || ours === theirs) return null;
+  return enemyPassable(mover, other);
+}
+
+/** how far apart two sizes are, in words (sizes run Tiny to Gargantuan: at most five apart) */
+const SIZE_GAPS = ['no', 'one', 'two', 'three', 'four', 'five'];
+
+/** the exception that lets a path cross an enemy, or null when none does */
+function enemyPassable(mover: VttToken<Data> | null, other: VttToken<Data>): string | null {
+  const health = other.data.health;
+  if (health?.cue === 'down') return 'down';
+  if ((health?.effects ?? []).some((e) => !!e.condition && INCAPACITATING.has(e.condition))) return 'incapacitated';
+  if (other.sizeCells < 1) return 'Tiny';
+  const apart = sizeOf(other.sizeCells) - sizeOf(mover?.sizeCells ?? 1);
+  if (Math.abs(apart) < 2) return null;
+  return `${SIZE_GAPS[Math.abs(apart)]} sizes ${apart > 0 ? 'bigger' : 'smaller'}`;
+}
+
 /** What its ring, badges and fading show, for a screen reader: "hostile, bloodied, prone, their turn" */
 export function describeToken(token: VttToken<Data>): string {
   const { disposition, health, combat } = token.data;
   return [
     disposition,
     health ? CUE_WORDS[health.cue] : '',
-    ...effectOrder(health?.effects ?? []).map((e) => e.name),
+    ...tokenStatuses(health?.effects ?? []).map(DndVttModels.Effects.statusName),
     health?.exhaustion ? `exhaustion ${health.exhaustion}` : '',
     health?.concentrating_on ? `concentrating on ${health.concentrating_on}` : '',
     combat?.turn ? 'their turn' : '',
     combat?.reactionUsed ? 'reaction used' : '',
+    token.data.away ? 'away' : '',
     DndVttModels.Vtt.VISIBILITY_WORDS[DndVttModels.Vtt.visibilityOf(token)],
   ]
     .filter(Boolean)
@@ -141,9 +209,22 @@ export function describeToken(token: VttToken<Data>): string {
 
 /** Diagonals cost the same as straight steps (5-5-5), the 2024 and 2014 default */
 export const DND_VTT_SYSTEM: VttSystem<Data> = {
+  // difficult terrain: a step onto it costs one more
   distance: (route, scene) =>
-    (route.kind === 'steps' ? route.straight + route.diagonal : route.length) * scene.gridDistance,
+    (route.kind === 'steps' ? route.straight + route.diagonal + (route.difficult ?? 0) : route.length) *
+    scene.gridDistance,
   label: (distance, scene) => `${amount(distance)} ${scene.gridUnits}`,
+  // 5-5-5: every step a cell, twice onto difficult terrain
+  stepCosts: (route, scene) =>
+    route.kind === 'steps'
+      ? route.cells.slice(1).map((_, i) => scene.gridDistance * (route.onDifficult?.[i] ? 2 : 1))
+      : [],
+  // the DMG's grid: areas start at a corner, and a square is in one within its size, every second diagonal costing two
+  shapeOrigin: 'corner',
+  shapeCover: 'moves',
+  shapeMoves: (across, down) => Math.max(across, down) + Math.floor(Math.min(across, down) / 2),
+  passage: dndPassage,
+  passageNote: dndPassageNote,
   look: (token) => {
     const ring = RING[token.data.disposition];
     const ghost = isGhost(token);
@@ -151,7 +232,8 @@ export const DND_VTT_SYSTEM: VttSystem<Data> = {
       ring,
       emphasis: token.data.combat?.turn ? ring : null,
       badges: [...combatBadges(token.data.combat), ...healthBadges(token.data.health)],
-      dim: ghost,
+      // a split party: its player is on another scene
+      dim: ghost || token.data.away,
       hiddenMark: ghost || token.data.seenBy === 'players_of_it',
     };
   },
