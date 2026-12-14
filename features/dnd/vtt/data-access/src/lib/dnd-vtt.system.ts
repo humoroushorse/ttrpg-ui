@@ -45,7 +45,13 @@ export const DND_BADGE_GROUPS = [
   { id: 'hp', label: 'Hit points' },
   { id: 'ac', label: 'Armor class' },
   { id: 'effects', label: 'Effects and conditions' },
+  { id: 'spells', label: 'Spell areas it is in' },
+  { id: 'sharing', label: 'Sharing a space' },
 ];
+
+/** A cast area's mark: enemies red, allies green, neutral ones amber */
+const CAST_TONE: Record<DndVttModels.Casts.DndCastSide, VttTone> = { enemy: 'bad', ally: 'ok', neutral: 'warn' };
+const CAST_ORDER: Record<DndVttModels.Casts.DndCastSide, number> = { enemy: 0, neutral: 1, ally: 2 };
 
 function toneOf(share: number): VttTone {
   return share > 0.5 ? 'ok' : share > 0 ? 'warn' : 'bad';
@@ -115,6 +121,26 @@ export function combatBadges(combat: DndVttModels.Vtt.DndTokenCombat | null): Vt
   return [{ kind: 'icon', icon: DndVttModels.Vtt.DND_REACTION_USED_ICON, value: '', tone: 'neutral', group: 'combat' }];
 }
 
+/** One tile per side the token is on in cast areas: enemy, then neutral, then ally */
+export function castBadges(casts: readonly DndVttModels.Casts.DndCastMark[] | null): VttBadge[] {
+  const sides = [...new Set((casts ?? []).map((m) => m.side))].sort((a, b) => CAST_ORDER[a] - CAST_ORDER[b]);
+  return sides.map((side) => ({
+    kind: 'icon',
+    icon: DndVttModels.Casts.DND_CAST_ICONS[side],
+    value: '',
+    tone: CAST_TONE[side],
+    group: 'spells',
+  }));
+}
+
+/** An amber tile while it shares a space with another token: not a place to end a turn */
+export function sharingBadges(sharing: readonly string[] | undefined): VttBadge[] {
+  if (!sharing?.length) return [];
+  return [{ kind: 'icon', icon: DND_SHARING_ICON, value: '', tone: 'warn', group: 'sharing' }];
+}
+
+const DND_SHARING_ICON = 'layers';
+
 /** "30", "1.5": whole numbers stay whole */
 /** to two decimals: a ruler's 17.35 ft */
 function amount(value: number): string {
@@ -149,8 +175,10 @@ const INCAPACITATING: ReadonlySet<string> = new Set([
 ]);
 /** A size from a footprint: Tiny 0, Medium (and Small, the same square) 2, Large 3, Huge 4, Gargantuan 5 */
 const sizeOf = (sizeCells: number) => (sizeCells < 1 ? 0 : sizeCells < 2 ? 2 : Math.min(sizeCells + 1, 5));
-const sideOf = (token: VttToken<Data>) =>
+/** A token's side: the party and its friends, or their foes; neutral ones are neither */
+export const dndSide = (token: VttToken<Data>): 'ally' | 'foe' | null =>
   token.data.disposition === 'hostile' ? 'foe' : token.data.disposition === 'neutral' ? null : 'ally';
+const sideOf = dndSide;
 
 /**
  * The 2024 rules for a path past a creature: through an ally's or a neutral one's space, and an enemy's when it's
@@ -200,6 +228,8 @@ export function describeToken(token: VttToken<Data>): string {
     health?.concentrating_on ? `concentrating on ${health.concentrating_on}` : '',
     combat?.turn ? 'their turn' : '',
     combat?.reactionUsed ? 'reaction used' : '',
+    ...(token.data.casts ?? []).map((m) => `in ${m.area}, ${m.side}`),
+    token.data.sharing?.length ? `sharing a space with ${token.data.sharing.join(', ')}` : '',
     token.data.away ? 'away' : '',
     DndVttModels.Vtt.VISIBILITY_WORDS[DndVttModels.Vtt.visibilityOf(token)],
   ]
@@ -228,10 +258,17 @@ export const DND_VTT_SYSTEM: VttSystem<Data> = {
   look: (token) => {
     const ring = RING[token.data.disposition];
     const ghost = isGhost(token);
+    const cast = castBadges(token.data.casts);
     return {
       ring,
-      emphasis: token.data.combat?.turn ? ring : null,
-      badges: [...combatBadges(token.data.combat), ...healthBadges(token.data.health)],
+      // the turn's ring first; otherwise the worst side it's on in a cast area
+      emphasis: token.data.combat?.turn ? ring : (cast[0]?.tone ?? null),
+      badges: [
+        ...combatBadges(token.data.combat),
+        ...cast,
+        ...sharingBadges(token.data.sharing),
+        ...healthBadges(token.data.health),
+      ],
       // a split party: its player is on another scene
       dim: ghost || token.data.away,
       hiddenMark: ghost || token.data.seenBy === 'players_of_it',

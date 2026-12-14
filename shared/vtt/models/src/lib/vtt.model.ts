@@ -144,6 +144,8 @@ export interface VttTableLoad<TData = unknown> {
 export interface VttTokenMove {
   tokenId: string;
   cell: Cell;
+  /** the drag's path, its top-left at each step from where it was (a grid's whole cells), for a game that counts it */
+  path?: Cell[];
 }
 /** The most tokens one group move takes (go_dnd's tokens.move) */
 export const VTT_MAX_GROUP_MOVE = 50;
@@ -156,6 +158,8 @@ export type VttCommand =
       sceneId: string;
       tokenId: string;
       cell: Cell;
+      /** the drag's path (VttTokenMove.path) */
+      path?: Cell[];
     }
   /** Several at once (a group drag): all of them or none */
   | { type: 'tokens.move'; commandId: string; sceneId: string; moves: VttTokenMove[] }
@@ -207,6 +211,8 @@ export interface VttError {
   /** HTTP status; 0 when the request never got an answer */
   status: number;
   message: string;
+  /** a game's own reason, which the game explains (a move past a creature's speed) */
+  code?: string;
 }
 
 export function isVttError(value: unknown): value is VttError {
@@ -256,11 +262,17 @@ export type VttSelectMode = 'replace' | 'add' | 'toggle';
 /** A row's cells from one column to another, both included: [y, xFrom, xTo] */
 export type VttCellRun = readonly [number, number, number];
 
+/** An area's color: a tone, or the scene links' own (`--vtt-link`) */
+export type VttAreaTone = VttTone | 'link';
 /** Marked cells on the map (an arrival zone, a game's areas): runs per row, sorted and merged */
 export interface VttArea {
   id: string;
   runs: readonly VttCellRun[];
-  tone: VttTone;
+  tone: VttAreaTone;
+  /** a glyph of the icon font (VTT_ICON_FONT) in the middle of its first cell: a scene link's door */
+  icon?: string;
+  /** false: the Areas tool passes over it (a scene link is no area); hovering it still shows its text */
+  pickable?: boolean;
   /** off (DMs only): faded, with a dashed outline */
   muted?: boolean;
   /** what hovering it says: its name, then its description */
@@ -316,6 +328,13 @@ export interface VttPing {
   actorId: string;
   /** This viewer's own: drawn at once, and its echo from the stream skipped */
   own: boolean;
+  /**
+   * went: a token arrived somewhere else (through a scene link), its footprint `sizeCells` with its top-left at
+   * `at`; `from` where it left, on this scene. Drawn as an arrow and a ring on it
+   */
+  kind?: 'ping' | 'went';
+  from?: Cell;
+  sizeCells?: number;
 }
 
 /** A game adds its own ids */

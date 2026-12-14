@@ -54,6 +54,7 @@ const token = (
     awayIn: [],
     health: null,
     combat: null,
+    casts: null,
   },
 });
 

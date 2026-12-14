@@ -1,0 +1,43 @@
+.dnd-vtt-frame-spells {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-frame-spells-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-frame-spells-slots {
+  display: flex;
+  flex-direction: column;
+}
+
+.dnd-vtt-frame-spells-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-vtt-frame-spells-spell {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-frame-spells-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.dnd-vtt-frame-spells-mark {
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+}

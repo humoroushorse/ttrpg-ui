@@ -1,0 +1,128 @@
+<ng-template #fieldsForm let-row="row">
+  <form
+    class="dnd-vtt-links-form"
+    [attr.aria-label]="row ? 'Rename ' + row.ends[0].description : 'New scene link'"
+    [formRoot]="linkForm"
+  >
+    <mat-form-field>
+      <mat-label>{{ row ? 'First end' : "This end's description" }}</mat-label>
+      <input matInput [formField]="linkForm.description" />
+      <mat-hint>{{ row ? row.ends[0].where : 'As read here, as in Downstairs' }}</mat-hint>
+      <mat-error>Say where it goes, up to 200 characters</mat-error>
+    </mat-form-field>
+    @if (!row) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Leads to</mat-label>
+        <mat-select [formField]="linkForm.farSceneId">
+          <mat-option value="">This scene</mat-option>
+          @for (scene of farScenes(); track scene.id) {
+            <mat-option [value]="scene.id">{{ scene.path }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>{{ row ? 'Far end' : "The far end's description" }}</mat-label>
+      <input matInput [formField]="linkForm.farDescription" />
+      <mat-hint>{{ row ? row.ends[1].where : 'As read there, as in Upstairs' }}</mat-hint>
+      <mat-error>Say where it goes, up to 200 characters</mat-error>
+    </mat-form-field>
+    @if (!row) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Players</mat-label>
+        <mat-select [formField]="linkForm.players">
+          @for (choice of playerChoices; track choice[0]) {
+            <mat-option [value]="choice[0]">{{ choice[1] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-checkbox [formField]="linkForm.throughOnArrival">Go through on arrival</mat-checkbox>
+    }
+    <div class="dnd-vtt-links-actions">
+      <button mat-button type="button" (click)="onCancel()">Cancel</button>
+      <button mat-flat-button type="submit">{{ row ? 'Save' : 'Pick the tile' }}</button>
+    </div>
+  </form>
+</ng-template>
+
+<section class="dnd-vtt-links" aria-labelledby="dnd-vtt-links-heading">
+  <div class="dnd-vtt-links-heading">
+    <h4 id="dnd-vtt-links-heading" class="g-text-h4 m-0 grow">Scene links</h4>
+    <button mat-stroked-button type="button" [disabled]="busy() || placing()" (click)="onNew()">
+      <mat-icon>add</mat-icon> New
+    </button>
+  </div>
+  <p class="g-text-body-sm m-0">
+    A tile leading to another: stairs, a well, a portal. With Go through on arrival, a move that ends on the tile sends
+    the token through.
+  </p>
+  @if (adding()) {
+    <ng-container *ngTemplateOutlet="fieldsForm; context: { row: null }" />
+  }
+  <ul class="dnd-vtt-links-list">
+    @for (row of rows(); track row.link.id) {
+      <li class="dnd-vtt-links-item">
+        @for (end of row.ends; track end.side) {
+          <div class="dnd-vtt-links-end">
+            <mat-icon class="dnd-vtt-links-icon" aria-hidden="true">{{
+              end.side === 0 ? linkIcon : 'arrow_forward'
+            }}</mat-icon>
+            <div class="grow">
+              <p class="g-text-body m-0">{{ end.description }}</p>
+              <p class="g-text-body-sm m-0">{{ end.where }}</p>
+            </div>
+            <button
+              mat-button
+              type="button"
+              [disabled]="busy() || placing()"
+              [attr.aria-label]="(end.placed ? 'Move ' : 'Place ') + end.description"
+              (click)="moveEnd.emit({ linkId: row.link.id, end: end.side })"
+            >
+              {{ end.placed ? 'Move' : 'Place' }}
+            </button>
+          </div>
+        }
+        @if (!row.finished) {
+          <p class="g-text-body-sm g-color-warning m-0">Unfinished: only DMs see it until its far end is placed.</p>
+        }
+        <mat-slide-toggle
+          [checked]="row.link.through_on_arrival"
+          [disabled]="busy()"
+          (change)="linkChange.emit({ linkId: row.link.id, fields: { through_on_arrival: $event.checked } })"
+        >
+          Go through on arrival
+        </mat-slide-toggle>
+        @if (editing() === row.link.id) {
+          <ng-container *ngTemplateOutlet="fieldsForm; context: { row }" />
+        }
+        <div class="dnd-vtt-links-actions">
+          <mat-form-field class="grow" subscriptSizing="dynamic">
+            <mat-label>Players</mat-label>
+            <mat-select
+              [value]="row.link.players"
+              [disabled]="busy()"
+              (valueChange)="linkChange.emit({ linkId: row.link.id, fields: { players: $event } })"
+            >
+              @for (choice of playerChoices; track choice[0]) {
+                <mat-option [value]="choice[0]">{{ choice[1] }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button mat-button type="button" [disabled]="busy()" (click)="onRename(row)">Rename</button>
+          <button
+            mat-icon-button
+            type="button"
+            [matTooltip]="'Delete ' + row.ends[0].description"
+            [attr.aria-label]="'Delete ' + row.ends[0].description"
+            [disabled]="busy()"
+            (click)="remove.emit(row.link)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      </li>
+    } @empty {
+      <li class="g-text-body-sm">None yet.</li>
+    }
+  </ul>
+</section>

@@ -1,0 +1,46 @@
+<lib-shared-dialog-header [title]="'Cast ' + data.spell.name" />
+<mat-dialog-content>
+  <form id="dnd-vtt-cast-form" class="dnd-vtt-cast" [formRoot]="castForm">
+    <p class="g-text-body m-0">As {{ data.characterName }}.</p>
+    <div class="dnd-vtt-cast-row">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Level</mat-label>
+        <mat-select [formField]="castForm.level">
+          @for (level of levels; track level) {
+            <mat-option [value]="level">{{ ordinal(level) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (bothKinds) {
+        <mat-button-toggle-group aria-label="Slot" [formField]="castForm.slot">
+          <mat-button-toggle value="slot">Spell slot</mat-button-toggle>
+          <mat-button-toggle value="pact">Pact slot</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
+    </div>
+    <p class="g-text-body m-0" [class.g-color-warning]="noSlot()" role="status">{{ slotLine() }}</p>
+    @if (hasArea) {
+      <mat-button-toggle-group aria-label="Its area" [formField]="castForm.where">
+        <mat-button-toggle value="map">{{ data.canDraw ? 'On the map' : 'On the map, by the DM' }}</mat-button-toggle>
+        <mat-button-toggle value="none">Without the map</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+    @if (lasting()) {
+      <p class="g-text-body-sm m-0">{{ lasting() }}</p>
+    }
+    @if (noSlot() && !data.withoutSlot) {
+      <p class="g-text-body-sm m-0">Only the DM can cast without a slot here.</p>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Cancel</button>
+  @if (data.withoutSlot && noSlot()) {
+    <button mat-flat-button type="button" (click)="cast(true)">Cast without a slot</button>
+  } @else if (data.withoutSlot) {
+    <button mat-stroked-button type="button" (click)="cast(true)">Cast without a slot</button>
+  }
+  @if (!noSlot()) {
+    <button mat-flat-button type="submit" form="dnd-vtt-cast-form">Cast</button>
+  }
+</mat-dialog-actions>

@@ -58,6 +58,8 @@ export class DndVttMonsterPickerComponent {
   readonly place = output<DndVttModels.Monster.DndMonsterPlace>();
   readonly statBlockOpen = output<string>();
   readonly clearPlaceAt = output<void>();
+  /** one as a character's summon, from the summon panel */
+  readonly summonCreature = output<void>();
 
   protected readonly challengeRatings = DndVttModels.Monster.DND_CHALLENGE_RATINGS;
   protected readonly creatureTypes = DndVttModels.Monster.DND_CREATURE_TYPES;

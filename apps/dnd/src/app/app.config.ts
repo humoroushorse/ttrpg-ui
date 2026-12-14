@@ -31,6 +31,7 @@ import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
+import { provideSharedSnackbar } from '@ttrpg-ui/shared/notification/ui';
 
 const themes: AppTheme[] = [
   { viewValue: 'dark', path: 'default-theme-dark.css', isDark: true },
@@ -60,6 +61,7 @@ export const appConfig: ApplicationConfig = {
     // route `resources` arrive as component inputs
     provideRouter(appRoutes, withComponentInputBinding(), withRouterResources()),
     provideAnimationsAsync(),
+    provideSharedSnackbar({ horizontalPosition: 'center', verticalPosition: 'bottom' }),
 
     provideHttpClient(
       withXhr(),

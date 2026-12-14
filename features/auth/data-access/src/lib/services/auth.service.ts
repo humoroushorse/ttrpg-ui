@@ -91,6 +91,27 @@ export class AuthService {
     this.tabs.on('auth.signed-out').subscribe(() => this.deleteAuthInfo());
     this.tabs.on('auth.refreshed').subscribe(() => this.userTokenDecoded.set(this.getUserToken()));
     this.tabs.on('auth.signed-in').subscribe(() => this.signedInElsewhere());
+    // a tab left in the background for long may have missed those
+    this.tabs.shown().subscribe(() => this.catchUp());
+  }
+
+  /**
+   * The tab is back in view: whatever it missed while hidden, the stored session says where it stands now. Signed
+   * out (or the session ran out): to the login page, remembering where it was; signed in, or as someone else: as
+   * another tab's sign-in; a refreshed session: its token
+   */
+  private catchUp(): void {
+    const before = this.userTokenDecoded();
+    const now = this.getUserToken();
+    if (before && !now) {
+      this.deleteAuthInfo(!this.onAuthPage());
+      return;
+    }
+    if (now && (!before || before.sub !== now.sub)) {
+      this.signedInElsewhere();
+      return;
+    }
+    if (now) this.userTokenDecoded.set(now);
   }
   /**
    * Someone signed in in another tab. The same user: pick up the session (and leave the login page).
@@ -158,20 +179,22 @@ export class AuthService {
     return this.sharedLocalStorageService.get<AuthResponse>(this.authInfoKey);
   }
 
+  /**
+   * Routed to the login page, the tab remembers where it was (per tab), so signing in again, here or in another
+   * tab, brings it back: a sign-out here or in another tab, or a session that ran out
+   */
   private deleteAuthInfo(routeToLogin = true) {
     this.userTokenDecoded.set(null);
     this.sharedLocalStorageService.remove(this.authInfoKey);
     this.sharedLocalStorageService.clearNamespace(); // todo: is this overkill?
-    if (routeToLogin) this.router.navigate(this.authGuardAuthAppLoginRoute());
-  }
-
-  /**
-   * The session ran out (its refresh failed). This tab comes back to where it was once the user signs in,
-   * here or in another tab.
-   */
-  public forceLogout() {
+    if (!routeToLogin) return;
     const url = this.router.url;
     if (!this.onAuthPage(url)) this.setRedirectUrl(url);
+    this.router.navigate(this.authGuardAuthAppLoginRoute());
+  }
+
+  /** The session ran out (its refresh failed) */
+  public forceLogout() {
     this.deleteAuthInfo();
   }
 

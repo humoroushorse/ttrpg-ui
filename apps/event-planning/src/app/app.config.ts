@@ -21,6 +21,7 @@ import { CoreErrorHandler } from '@ttrpg-ui/shared/core/util';
 import { EventPlanningModels } from '@ttrpg-ui/features/event-planning/models';
 import { NativeDateAdapter, MAT_DATE_FORMATS, MAT_NATIVE_DATE_FORMATS, DateAdapter } from '@angular/material/core';
 import { AuthInterceptors } from '@ttrpg-ui/features/auth/util';
+import { provideSharedSnackbar } from '@ttrpg-ui/shared/notification/ui';
 
 const themes: AppTheme[] = [
   { viewValue: 'dark', path: 'default-theme-dark.css', isDark: true },
@@ -48,6 +49,7 @@ export const appConfig: ApplicationConfig = {
     // provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(appRoutes),
     provideAnimationsAsync(),
+    provideSharedSnackbar({ horizontalPosition: 'center', verticalPosition: 'bottom' }),
 
     provideHttpClient(withXhr()),
 

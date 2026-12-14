@@ -15,7 +15,7 @@
   <p class="g-text-body-sm m-0">
     What your map shows. Hiding one hides it for you only.
     @if (gm()) {
-      Shift + F10 on an area for its menu.
+      Shift + F10 on one for its menu.
     }
   </p>
   @for (layer of layers(); track layer.id) {
@@ -26,23 +26,23 @@
         </mat-checkbox>
       </legend>
       <ul class="dnd-vtt-layers-items">
-        @for (item of layer.items; track item.area.id) {
+        @for (item of layer.items; track item.id) {
           <li>
             <!-- its menu from the checkbox, which has the focus -->
             <mat-checkbox
               [checked]="item.shown"
-              (keydown)="onItemKey($event, item.area.id)"
-              (contextmenu)="openMenu($event, item.area.id)"
-              [aria-describedby]="item.description || dmNote(item.area) ? 'dnd-vtt-layer-' + item.area.id : ''"
+              (keydown)="onItemKey($event, item.id)"
+              (contextmenu)="openMenu($event, item.id)"
+              [aria-describedby]="item.description || item.note ? 'dnd-vtt-layer-' + item.id : ''"
               (change)="onItem(layer, item, $event.checked)"
             >
-              {{ item.area.name }}
+              {{ item.name }}
             </mat-checkbox>
-            @if (item.description || dmNote(item.area)) {
-              <p class="g-text-body-sm dnd-vtt-layers-description m-0" [id]="'dnd-vtt-layer-' + item.area.id">
+            @if (item.description || item.note) {
+              <p class="g-text-body-sm dnd-vtt-layers-description m-0" [id]="'dnd-vtt-layer-' + item.id">
                 {{ item.description }}
-                @if (dmNote(item.area); as note) {
-                  <span class="g-text-label-sm">({{ note }})</span>
+                @if (item.note) {
+                  <span class="g-text-label-sm">({{ item.note }})</span>
                 }
               </p>
             }

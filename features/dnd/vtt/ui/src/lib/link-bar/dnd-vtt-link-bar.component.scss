@@ -1,0 +1,24 @@
+.dnd-vtt-link-bar {
+  display: flex;
+  max-width: 28rem;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-link-bar-keys {
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border: thin dashed var(--g-color-outline);
+  border-radius: 0.5rem;
+
+  &:focus-visible {
+    outline: medium solid var(--g-color-primary);
+  }
+}
+
+.dnd-vtt-link-bar-actions {
+  display: flex;
+  justify-content: flex-end;
+}

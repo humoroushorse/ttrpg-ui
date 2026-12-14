@@ -1,8 +1,8 @@
 import { Color } from 'pixi.js';
-import { VttTone } from '@ttrpg-ui/shared/vtt/models';
+import { VttAreaTone } from '@ttrpg-ui/shared/vtt/models';
 
 /** Theme colors as Pixi numbers (0xRRGGBB); Pixi can't read CSS variables */
-export type VttTheme = Readonly<Record<VttTone | 'surface' | 'onSurface', number>> & { fontFamily: string };
+export type VttTheme = Readonly<Record<VttAreaTone | 'surface' | 'onSurface', number>> & { fontFamily: string };
 
 /**
  * Stands for "the theme doesn't set this token": an undefined var() would otherwise resolve to the
@@ -21,6 +21,8 @@ const TOKENS: Record<keyof Omit<VttTheme, 'fontFamily'>, string> = {
   warn: 'var(--g-color-warning, var(--g-color-error))',
   bad: 'var(--g-color-error)',
   neutral: 'var(--g-color-outline)',
+  // the VTT's own token, which no theme sets yet: a cyan apart from the areas' tones
+  link: `var(--vtt-link, ${UNSET})`,
   surface: 'var(--g-color-surface)',
   onSurface: 'var(--g-color-on-surface)',
 };
@@ -41,6 +43,7 @@ const FALLBACK: Record<'light' | 'dark', Record<ThemeColor, number>> = {
     warn: 0x923f00, // orange 40
     bad: 0xba1a1a, // red 40
     neutral: 0x767676, // neutral 50
+    link: 0x006a6a, // cyan 40
     surface: 0xf9f9f9, // neutral 98
     onSurface: 0x1c1c1c, // neutral 10
   },
@@ -51,6 +54,7 @@ const FALLBACK: Record<'light' | 'dark', Record<ThemeColor, number>> = {
     warn: 0xffb68e, // orange 80
     bad: 0xffb4ab, // red 80
     neutral: 0x909090, // neutral 60
+    link: 0x4cdada, // cyan 80
     surface: 0x1c1c1c, // neutral 10
     onSurface: 0xe2e2e2, // neutral 90
   },

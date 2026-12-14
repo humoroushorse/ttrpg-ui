@@ -85,7 +85,24 @@ export interface SpellVttColumns {
   has_attack_roll: boolean | null;
   has_save: boolean | null;
   has_summon: boolean | null;
+  /** every shape of its areas, as the data writes them; empty: no area */
+  area_shapes: SpellAreaShape[] | null;
 }
+
+/** vtt_spell.v1.schema.json's AreaOption.shape, in its order */
+export const AREA_SHAPES = [
+  'sphere',
+  'emanation',
+  'cube',
+  'cone',
+  'line',
+  'cylinder',
+  'wall',
+  'hemisphere',
+  'square',
+  'circle',
+] as const;
+export type SpellAreaShape = (typeof AREA_SHAPES)[number];
 
 /** dnd.user ids; null once that user is purged */
 export interface SpellBookkeeping {

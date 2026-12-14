@@ -1,0 +1,38 @@
+// Dismiss in the top-right corner; the text and the actions share the rest, the actions wrapping below the text when
+// it's too long to share a line (or always, stacked). Past 20rem tall, the text scrolls and the rest stays.
+.shared-snackbar {
+  display: grid;
+  max-height: 20rem;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.shared-snackbar-body {
+  display: flex;
+  min-height: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.shared-snackbar-text {
+  max-height: 16rem;
+  flex: 1 1 auto;
+  padding: 0.25rem 0.5rem;
+  overflow-y: auto;
+}
+
+.shared-snackbar-stacked .shared-snackbar-text {
+  flex-basis: 100%;
+}
+
+.shared-snackbar-actions {
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+// on the snackbar's own surface, the inverse of the page's
+.shared-snackbar-dismiss {
+  --mat-icon-button-icon-color: var(--mat-snack-bar-supporting-text-color, currentcolor);
+}

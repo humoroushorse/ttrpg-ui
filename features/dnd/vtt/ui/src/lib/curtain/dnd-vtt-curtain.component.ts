@@ -38,6 +38,7 @@ function standIn(card: Card, name: string): VttToken<Data> {
       awayIn: [],
       health: card.health,
       combat: null,
+      casts: null,
     },
   };
 }

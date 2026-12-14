@@ -23,7 +23,8 @@
           }
         </span>
       }
-      @if (fighter.can_act && (gm() || !fighter.rolled)) {
+      <!-- once the fight has begun, only one that hasn't rolled yet (added since) rolls -->
+      @if (fighter.can_act && (!fighter.rolled || (gm() && encounter().round === 0))) {
         <div class="dnd-vtt-frame-combat-split">
           <button
             mat-stroked-button
@@ -56,8 +57,27 @@
         </mat-menu>
       }
     </div>
-    <div class="dnd-vtt-frame-combat-row">
+    <div class="dnd-vtt-frame-combat-row" role="group" aria-label="Used this turn">
       @if (fighter.can_act) {
+        <button
+          mat-stroked-button
+          type="button"
+          [attr.aria-pressed]="!!fighter.action_used"
+          [disabled]="busy()"
+          (click)="toggleUsed(fighter, 'action_used')"
+        >
+          <mat-icon>{{ fighter.action_used ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Action used
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [attr.aria-pressed]="!!fighter.bonus_action_used"
+          [disabled]="busy()"
+          (click)="toggleUsed(fighter, 'bonus_action_used')"
+        >
+          <mat-icon>{{ fighter.bonus_action_used ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Bonus action
+          used
+        </button>
         <button
           mat-stroked-button
           type="button"
@@ -65,9 +85,34 @@
           [disabled]="busy()"
           (click)="toggleReaction(fighter)"
         >
-          <mat-icon>{{ fighter.reaction_used ? 'do_not_touch' : 'back_hand' }}</mat-icon> Reaction used
+          <mat-icon>{{ fighter.reaction_used ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Reaction used
         </button>
       }
+    </div>
+    <div class="dnd-vtt-frame-combat-row">
+      <span class="g-text-body">{{ movement() }}</span>
+      @if (fighter.can_act) {
+        <mat-form-field>
+          <mat-label>Moved (ft)</mat-label>
+          <input matInput type="number" [formField]="numbersForm.moved" (change)="onNumber('moved')" />
+          <mat-error>Whole feet, 0 or more</mat-error>
+        </mat-form-field>
+        @if (gm()) {
+          <mat-form-field>
+            <mat-label>Extra (ft)</mat-label>
+            <input matInput type="number" [formField]="numbersForm.extra" (change)="onNumber('extra')" />
+            <mat-error>Whole feet, 0 or more</mat-error>
+          </mat-form-field>
+        }
+        @if (prone() && itsTurn()) {
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="standUp.emit()">Stand up</button>
+        }
+        <button mat-button type="button" [disabled]="busy()" (click)="undoMove.emit()">
+          <mat-icon>undo</mat-icon> Undo move
+        </button>
+      }
+    </div>
+    <div class="dnd-vtt-frame-combat-row">
       @if (itsTurn() && fighter.can_act) {
         <button mat-flat-button type="button" [disabled]="busy()" (click)="endTurn.emit()">End turn</button>
       }

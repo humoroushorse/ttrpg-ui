@@ -19,14 +19,16 @@ export class SharedThemeService {
     this.themes$.set(this.config.themes);
     this.activeTheme$.set(this.storedTheme() ?? this.themes$()[0]);
     this.loadTheme();
-    // another tab picked a theme: it's already in storage
-    this.tabs.on('theme.changed').subscribe(() => {
+    // another tab picked a theme: it's already in storage (and a tab back in view may have missed the message)
+    const follow = () => {
       const theme = this.storedTheme();
       if (theme && theme.viewValue !== this.activeTheme$()?.viewValue) {
         this.activeTheme$.set(theme);
         this.loadTheme();
       }
-    });
+    };
+    this.tabs.on('theme.changed').subscribe(follow);
+    this.tabs.shown().subscribe(follow);
   }
   private getLocalStorageKey(key: string) {
     return `SharedThemeService.${key}`;

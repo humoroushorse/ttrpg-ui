@@ -47,7 +47,7 @@ class AreasTool implements VttToolHandler {
   constructor(private readonly ctx: VttToolContext) {}
 
   down(pointer: VttToolPointer): void {
-    const here = this.ctx.areas.at(pointer.cell);
+    const here = this.pickable(pointer.cell);
     let area: VttArea | null = null;
     if (this.ctx.areaMode() === 'move') {
       const selected = here.find((a) => a.selected && a.canMove);
@@ -82,7 +82,7 @@ class AreasTool implements VttToolHandler {
     const moved = Math.hypot(pointer.screen.x - press.screen.x, pointer.screen.y - press.screen.y);
     if (moved > CLICK_SLOP_PX) return;
     // again on the same spot: the next area under it
-    const here = this.ctx.areas.at(pointer.cell);
+    const here = this.pickable(pointer.cell);
     const at = here.findIndex((a) => a.selected);
     this.ctx.emit.action('areas.select', here.length ? here[(at + 1) % here.length].id : null);
   }
@@ -98,10 +98,15 @@ class AreasTool implements VttToolHandler {
     this.hoverKey = key;
     const here = this.ctx.areas.at(pointer.cell);
     const movable = this.ctx.areaMode() === 'move' && here.some((a) => a.canMove);
-    this.ctx.setCursor(movable ? 'grab' : here.length ? 'pointer' : '');
+    const pickable = here.some((a) => a.pickable !== false);
+    this.ctx.setCursor(movable ? 'grab' : pickable ? 'pointer' : '');
     const ids = here.map((area) => area.id);
     this.ctx.areas.highlight(ids);
     this.ctx.emit.areasHover(ids, ids.length ? pointer.screen : null);
+  }
+
+  private pickable(cell: Cell): VttArea[] {
+    return this.ctx.areas.at(cell).filter((area) => area.pickable !== false);
   }
 
   /** where the area would go: its cells there, and how far */

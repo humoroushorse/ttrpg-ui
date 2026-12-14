@@ -95,6 +95,15 @@
                 >
                   <mat-icon>settings</mat-icon>
                 </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-label]="'Copy ' + row.scene.name"
+                  [matTooltip]="'Copy ' + row.scene.name + '…'"
+                  (click)="copyScene.emit(row.scene)"
+                >
+                  <mat-icon>content_copy</mat-icon>
+                </button>
                 @if (row.scene.id !== currentSceneId()) {
                   <button
                     mat-icon-button
@@ -297,7 +306,7 @@
                 <mat-option [value]="c.id">{{ c.name }}</mat-option>
               }
             </mat-select>
-            <mat-hint>A familiar or summon: that character's player can move it</mat-hint>
+            <mat-hint>A summon: its character's player moves it</mat-hint>
           </mat-form-field>
           <mat-checkbox [formField]="markerForm.hidden">Hidden from players (DM layer)</mat-checkbox>
           @if (markerAt(); as at) {
@@ -319,6 +328,12 @@
         <ng-content />
       </div>
     </mat-tab>
+    <mat-tab label="Spells" [disabled]="currentSceneId() === null">
+      <div class="dnd-vtt-gm-panel-body">
+        <!-- the page's spell picker: casting puts the spell's area on the cursor -->
+        <ng-content select="[dndVttSpellPicker]" />
+      </div>
+    </mat-tab>
     <mat-tab label="Saved" [disabled]="currentSceneId() === null">
       <div class="dnd-vtt-gm-panel-body">
         <!-- the page's saved markers: their list comes from the table's store -->
@@ -337,12 +352,14 @@
           (redraw)="redrawArea.emit($event)"
           (remove)="removeArea.emit($event)"
         />
+        <!-- the page's scene links: their tiles are picked on the map, and may lead to another scene -->
+        <ng-content select="[dndVttLinks]" />
       </div>
     </mat-tab>
     <mat-tab label="Players">
       <div class="dnd-vtt-gm-panel-body">
         <h4 class="g-text-h4 m-0">At this table</h4>
-        <mat-form-field subscriptSizing="dynamic">
+        <mat-form-field>
           <mat-label>Characters arrive</mat-label>
           <mat-select
             [value]="tableSettings().arrival"
@@ -353,27 +370,25 @@
             <mat-option value="auto">Placed for them, in the arrival zone</mat-option>
             <mat-option value="players">Placed by their players</mat-option>
           </mat-select>
-          <mat-hint>A character that already has a token on a scene keeps it where it was left</mat-hint>
+          <mat-hint>A token already on a scene stays where it is</mat-hint>
         </mat-form-field>
-        <div class="dnd-vtt-gm-panel-row">
-          <mat-form-field>
-            <mat-label>Summons and familiars</mat-label>
-            <mat-select
-              [value]="tableSettings().summons"
-              [disabled]="busy()"
-              (valueChange)="updateTableSettings.emit({ summons: $event })"
-            >
-              <mat-option value="dms">Placed by the DM</mat-option>
-              <mat-option value="players">Players place their own</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Per character, a scene</mat-label>
-            <input matInput type="number" [formField]="summonsCapForm.perCharacter" (change)="onSummonsCap()" />
-            <mat-error>A whole number, 1 to 20</mat-error>
-          </mat-form-field>
-        </div>
-        <mat-form-field subscriptSizing="dynamic">
+        <mat-form-field>
+          <mat-label>Summons and familiars</mat-label>
+          <mat-select
+            [value]="tableSettings().summons"
+            [disabled]="busy()"
+            (valueChange)="updateTableSettings.emit({ summons: $event })"
+          >
+            <mat-option value="dms">Placed by the DM</mat-option>
+            <mat-option value="players">Players place their own</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Summons per character, a scene</mat-label>
+          <input matInput type="number" [formField]="summonsCapForm.perCharacter" (change)="onSummonsCap()" />
+          <mat-error>A whole number, 1 to 20</mat-error>
+        </mat-form-field>
+        <mat-form-field>
           <mat-label>Players see markers' health</mat-label>
           <mat-select
             [value]="tableSettings().marker_health"
@@ -383,20 +398,33 @@
             <mat-option value="cue">As healthy, wounded, bloodied or down</mat-option>
             <mat-option value="hidden">Not at all: a locked bar</mat-option>
           </mat-select>
-          <mat-hint>Only the DMs, and whoever plays a summon, see a marker's numbers</mat-hint>
+          <mat-hint>Only DMs and a summon's players see numbers</mat-hint>
         </mat-form-field>
-        <mat-form-field subscriptSizing="dynamic">
+        <mat-form-field>
           <mat-label>Spell areas</mat-label>
           <mat-select
             [value]="tableSettings().spell_areas"
             [disabled]="busy()"
             (valueChange)="updateTableSettings.emit({ spell_areas: $event })"
           >
-            <mat-option value="dms">The DMs draw them</mat-option>
-            <mat-option value="players">Players draw them for their characters</mat-option>
+            <mat-option value="dms">Only the DMs place them</mat-option>
+            <mat-option value="players">Players cast and draw them too</mat-option>
           </mat-select>
-          <mat-hint>Web, Spike Growth, Fog Cloud: in Your tokens, for a character they play</mat-hint>
+          <mat-hint>Players: Your tokens → Cast a spell</mat-hint>
         </mat-form-field>
+        <mat-form-field>
+          <mat-label>Cast without a slot</mat-label>
+          <mat-select
+            [value]="tableSettings().cast_without_slot"
+            [disabled]="busy()"
+            (valueChange)="updateTableSettings.emit({ cast_without_slot: $event })"
+          >
+            <mat-option value="players">Players and DMs</mat-option>
+            <mat-option value="dms">Only the DMs</mat-option>
+          </mat-select>
+          <mat-hint>A scroll, an item, the DM's say-so</mat-hint>
+        </mat-form-field>
+        <lib-dnd-vtt-rest-party [characters]="characters()" [busy]="busy()" (rest)="restParty.emit($event)" />
         <h4 class="g-text-h4 m-0">Who's where</h4>
         <p class="g-text-body-sm m-0">
           Split the party: a player sees only the scene they're on. Showing a scene to everyone brings them all back.

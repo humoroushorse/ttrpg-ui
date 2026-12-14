@@ -1,31 +1,39 @@
-import { Container, Graphics, SmoothGraphics } from 'pixi.js';
+import { Container, Graphics, SmoothGraphics, Sprite } from 'pixi.js';
 import { Cell, VttArea, VttScene } from '@ttrpg-ui/shared/vtt/models';
 import { VttCamera, cellId, cellsOf, runsContain } from '@ttrpg-ui/shared/vtt/util';
 import { VTT_LAYER_Z, VttAreaHandle, VttCanvasContext, VttLayer } from '../canvas-api';
+import { VttIcons } from '../render/icons';
 
 /** The outline, in CSS pixels at any zoom */
 const LINE_PX = 2;
 const FILL_ALPHA = 0.12;
 const HIGHLIGHT_ALPHA = 0.3;
 const MUTED_ALPHA = 0.5;
+/** An area's icon, as a share of its cell */
+const ICON_SHARE = 0.6;
 
 /**
  * Marked areas under the tokens (an arrival zone, a game's areas): a tinted fill and an outline around each, which
- * needn't be one piece. One Graphics, redrawn only when the areas, the highlight, the scene's grid or the zoom
- * change (the outline keeps its width on screen); panning only moves the world.
+ * needn't be one piece, and an icon on the first cell of those that have one (a scene link's door). One Graphics,
+ * redrawn only when the areas, the highlight, the scene's grid or the zoom change (the outline keeps its width on
+ * screen); panning only moves the world.
  */
 export class VttAreaLayer implements VttLayer, VttAreaHandle {
   private readonly container = new Container({ zIndex: VTT_LAYER_Z.effects, eventMode: 'none' });
   private readonly shapes: Graphics;
+  private readonly icons = new Container();
   private areas: readonly VttArea[] = [];
   private highlighted: ReadonlySet<string> = new Set();
   private scene: VttScene | null = null;
   private scale = 1;
 
-  constructor(private readonly ctx: VttCanvasContext) {
+  constructor(
+    private readonly ctx: VttCanvasContext,
+    private readonly glyphs: VttIcons,
+  ) {
     // without MSAA, SmoothGraphics antialiases the outline in its shader
     this.shapes = ctx.profile.antialias ? new Graphics() : new SmoothGraphics();
-    this.container.addChild(this.shapes);
+    this.container.addChild(this.shapes, this.icons);
   }
 
   attach(world: Container): void {
@@ -59,13 +67,21 @@ export class VttAreaLayer implements VttLayer, VttAreaHandle {
     this.redraw();
   }
 
+  /** The icon font arrived after the areas were drawn */
+  relayout(): void {
+    if (this.areas.some((area) => area.icon)) this.redraw();
+  }
+
   destroy(): void {
     this.shapes.destroy({ context: true });
+    // the glyphs' textures are VttIcons', shared with the tokens
+    for (const icon of this.icons.removeChildren()) icon.destroy();
     this.container.destroy();
   }
 
   private redraw(): void {
     const shapes = this.shapes.clear();
+    for (const icon of this.icons.removeChildren()) icon.destroy();
     const scene = this.scene;
     if (scene) {
       const { cellPx, gridOffset } = scene;
@@ -98,8 +114,29 @@ export class VttAreaLayer implements VttLayer, VttAreaHandle {
         }
         // the picked one's outline twice as wide, so it shows by more than its color
         shapes.stroke({ width: area.selected ? lineWidth * 2 : lineWidth, color, alpha });
+        const first = area.runs[0];
+        if (area.icon && first)
+          this.drawIcon(area.icon, left(first[1]) + cellPx / 2, top(first[0]) + cellPx / 2, color, alpha);
       }
     }
     this.ctx.invalidate();
+  }
+
+  /** The glyph over a surface-colored outline of it, so it reads on any map; nothing until the font has loaded */
+  private drawIcon(name: string, x: number, y: number, color: number, alpha: number): void {
+    const glyph = this.glyphs.get(name);
+    const outline = this.glyphs.outline(name);
+    const size = (this.scene?.cellPx ?? 0) * ICON_SHARE;
+    if (!glyph || !size) return;
+    if (outline) {
+      const border = new Sprite({ texture: outline, tint: this.ctx.theme.surface, anchor: 0.5, alpha });
+      border.position.set(x, y);
+      border.setSize(size);
+      this.icons.addChild(border);
+    }
+    const icon = new Sprite({ texture: glyph, tint: color, anchor: 0.5, alpha });
+    icon.position.set(x, y);
+    icon.setSize(size);
+    this.icons.addChild(icon);
   }
 }

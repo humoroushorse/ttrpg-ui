@@ -218,6 +218,8 @@ export interface VttToolContext extends VttCanvasContext {
   readonly measure: VttMeasureHandle;
   /** a dragged token's path: straight, warning of what's in the way, or smart, round it */
   dragPath(): VttDragPath;
+  /** the movement a token has left this turn, in the scene's units; null when the game doesn't count it */
+  movementLeft(tokenId: string): number | null;
   /** how the cells tool draws: a brush, or a shape that marks or unmarks */
   cellsPen(): VttCellsPen;
   /** what the Areas tool's press does: pick an area, or slide one */

@@ -48,7 +48,10 @@ export const sameRequest = (
   (before?.source === after?.source || (before?.source === undefined && after?.source === shownSource));
 
 /** A catalog page's link, to that exact version: /dnd/<path>/<slug>?source=<source slug> */
-export const catalogLink = (path: string, entry: Pick<CatalogVersion, 'slug' | 'source'>): SharedModels.Route.Link => ({
+export const catalogLink = (
+  path: string,
+  entry: Pick<CatalogVersion, 'slug'> & { source: Pick<SourceRef, 'slug'> },
+): SharedModels.Route.Link => ({
   commands: ['/', 'dnd', path, entry.slug],
   queryParams: { source: entry.source.slug },
 });

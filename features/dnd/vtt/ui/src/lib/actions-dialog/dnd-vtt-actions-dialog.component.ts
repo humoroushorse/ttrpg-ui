@@ -1,0 +1,82 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, Signal, signal } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { SharedDialogHeaderComponent } from '@ttrpg-ui/shared/dialog/ui';
+import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
+import { actionMeta, DndSpellSource, DndTurnEntry, spellMeta, turnSections, usesLabel } from './turn-lists';
+
+export interface DndVttActionsData {
+  characterName: string;
+  uses: DndVttModels.Spells.DndTurnUse;
+  gm: boolean;
+  lists: Signal<DndVttModels.Spells.VttCharacterActionsSchema | null>;
+  loading: Signal<boolean>;
+  /** DMs' Every spell: the edition's, by name */
+  everySpells: Signal<readonly DndVttModels.Spells.VttSpellEntrySchema[]>;
+  searchEvery: (name: string) => void;
+  /** null for a marker: stars are a character's */
+  star: ((key: string, favorite: boolean) => void) | null;
+  /** a marker has no spells to pick from */
+  spells: boolean;
+}
+
+/** What was picked: the dialog closes with it, and the caller takes the action or opens the cast */
+export type DndVttActionPick = DndTurnEntry;
+
+/**
+ * What a character can do with its action, bonus action or reaction: Favorites and Recently used first, then the
+ * standard actions and its spells (Your spells, All you can cast, and for DMs Every spell). A star on each.
+ */
+@Component({
+  selector: 'lib-dnd-vtt-actions-dialog',
+  imports: [
+    FormField,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    MatTooltipModule,
+    SharedDialogHeaderComponent,
+  ],
+  templateUrl: './dnd-vtt-actions-dialog.component.html',
+  styleUrl: './dnd-vtt-actions-dialog.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DndVttActionsDialogComponent {
+  protected readonly data = inject<DndVttActionsData>(MAT_DIALOG_DATA);
+  private readonly dialogRef = inject<MatDialogRef<DndVttActionsDialogComponent, DndVttActionPick>>(MatDialogRef);
+  protected readonly title = `${this.data.characterName}: ${usesLabel(this.data.uses)}`;
+  protected readonly filter = signal<{ source: DndSpellSource; name: string }>({ source: 'yours', name: '' });
+  protected readonly filterForm = form(this.filter);
+  protected readonly sections = computed(() =>
+    turnSections(this.data.lists(), this.data.uses, this.filterForm.source().value(), this.data.everySpells()),
+  );
+  protected readonly meta = spellMeta;
+  protected readonly actionMeta = actionMeta;
+
+  constructor() {
+    // Every spell searches the catalog by name
+    effect(() => {
+      const { source, name } = this.filter();
+      if (source === 'every') this.data.searchEvery(name);
+    });
+  }
+
+  protected pick(entry: DndTurnEntry): void {
+    this.dialogRef.close(entry);
+  }
+
+  protected toggleStar(entry: DndTurnEntry): void {
+    this.data.star?.(entry.entry.key, !entry.entry.favorite);
+  }
+}

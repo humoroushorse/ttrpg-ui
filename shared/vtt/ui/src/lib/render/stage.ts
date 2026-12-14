@@ -100,6 +100,7 @@ export class VttStage {
   private selectedIds: readonly string[] = [];
   private toolId: VttToolId = 'select';
   private dragPath: VttDragPath = 'straight';
+  private movementLeft: ReadonlyMap<string, number> = new Map();
   private cellsPen: VttCellsPen = { shape: 'brush', mark: true };
   private areaMode: VttAreaMode = 'select';
   private currentCamera: VttCamera;
@@ -167,9 +168,12 @@ export class VttStage {
     this.ctx = ctx;
     this.tokenLayer = new VttTokensLayer(ctx, art);
     // the icon font can arrive after the tokens are drawn: draw them again with their icons
-    art.icons.onReady = () => this.tokenLayer.relayout();
+    art.icons.onReady = () => {
+      this.tokenLayer.relayout();
+      this.areaLayer.relayout();
+    };
     this.gridLayer = new VttGridLayer(ctx);
-    this.areaLayer = new VttAreaLayer(ctx);
+    this.areaLayer = new VttAreaLayer(ctx, art.icons);
     this.preview = new VttPreviewLayer(ctx);
     this.measureLayer = new VttMeasureLayer(ctx);
     this.pings = new VttPingLayer(ctx, art.ring);
@@ -193,6 +197,7 @@ export class VttStage {
       preview: this.preview,
       measure: this.measureLayer,
       dragPath: () => this.dragPath,
+      movementLeft: (tokenId: string) => this.movementLeft.get(tokenId) ?? null,
       cellsPen: () => this.cellsPen,
       areaMode: () => this.areaMode,
       grid: this.gridLayer,
@@ -264,6 +269,10 @@ export class VttStage {
     this.terrainRuns = runs;
     this.terrain = cellsOf(runs);
     this.measureLayer.terrainChanged();
+  }
+  /** By token: the movement left this turn, for a drag to light the steps past it */
+  setMovementLeft(left: ReadonlyMap<string, number>): void {
+    this.movementLeft = left;
   }
   setDragPath(path: VttDragPath): void {
     this.dragPath = path;

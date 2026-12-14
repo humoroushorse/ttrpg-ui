@@ -1,0 +1,21 @@
+:host {
+  // the shared header carries the top and side padding; the actions carry the bottom
+  --mat-dialog-content-padding: 0 var(--g-spacing-md);
+}
+
+.dnd-vtt-cast {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-cast-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-sm);
+
+  mat-form-field {
+    width: 8rem;
+  }
+}

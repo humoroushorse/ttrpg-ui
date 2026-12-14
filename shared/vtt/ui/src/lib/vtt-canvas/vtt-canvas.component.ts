@@ -80,6 +80,8 @@ export class VttCanvasComponent {
   readonly measureSettings = input<VttMeasureSettings>(VTT_DEFAULT_VIEW_SETTINGS.measure);
   /** A dragged token's path: straight, warning of what's in the way, or smart, round it */
   readonly dragPath = input<VttDragPath>('straight');
+  /** by token: the movement left this turn (the game's count), lighting a drag's steps past it */
+  readonly movementLeft = input<ReadonlyMap<string, number>>(new Map());
   /** How the cells tool draws: a brush, or a shape that marks or unmarks */
   readonly cellsPen = input<VttCellsPen>({ shape: 'brush', mark: true });
   /** What the Areas tool's press does: pick an area, or slide one */
@@ -152,6 +154,7 @@ export class VttCanvasComponent {
       const measureSettings = this.measureSettings();
       const sharedMeasures = this.sharedMeasures();
       const dragPath = this.dragPath();
+      const movementLeft = this.movementLeft();
       const cellsPen = this.cellsPen();
       const areaMode = this.areaMode();
       const badgeView = this.badgeView();
@@ -168,6 +171,7 @@ export class VttCanvasComponent {
         stage.setMeasure(measure, measureSettings);
         stage.setSharedMeasures(sharedMeasures);
         stage.setDragPath(dragPath);
+        stage.setMovementLeft(movementLeft);
         stage.setCellsPen(cellsPen);
         stage.setAreaMode(areaMode);
         // before the tokens and the selection, so they're laid out once with the right badges

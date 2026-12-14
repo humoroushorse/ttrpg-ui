@@ -5,6 +5,7 @@ import { VttRole, VttScene, VttSystemFeed } from '@ttrpg-ui/shared/vtt/models';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { toScene } from './dnd-vtt.mapping';
+import { withDndPlayerView } from './dnd-vtt-player-view.store';
 import { tableRequests } from './dnd-vtt-requests';
 import { DndVttTransport } from './dnd-vtt.transport';
 
@@ -18,7 +19,10 @@ interface ScenesState {
 /** D&D's own events that change the DM's scene list (the core acts on scene.updated and scene.trashed) */
 const SCENE_LIST_EVENTS = new Set(['scene.created', 'scene.restored', 'scene.start_saved']);
 
-/** The DM's scenes: the list, Recently deleted, a scene's settings, grid and start layout. After withVttTable */
+/**
+ * The DM's scenes: the list, Recently deleted, a scene's settings, grid and start layout, and seeing the scene shown
+ * as a player would (withDndPlayerView). After withVttTable
+ */
 export function withDndScenes() {
   return signalStoreFeature(
     {
@@ -28,8 +32,10 @@ export function withDndScenes() {
         role: VttRole | null;
         userId: string | null;
         busy: boolean;
+        requestedSceneId: string | null;
       }>(),
       props: type<{ systemFeed: Observable<VttSystemFeed> }>(),
+      methods: type<{ open(tableId: string, sceneId?: string | null): void }>(),
     },
     withState<ScenesState>({ scenes: [], recentlyDeleted: null }),
     withMethods((store, transport = inject(DndVttTransport), notifications = inject(SharedNotificationService)) => {
@@ -96,7 +102,7 @@ export function withDndScenes() {
             next: (scene) => {
               done();
               refreshScenes();
-              notifications.openSnackBar(`${scene.name} is back.`, 'close', { duration: 4000 });
+              notifications.open({ message: `${scene.name} is back.`, state: 'success' }).subscribe();
             },
             error: fail("Couldn't restore the scene"),
           });
@@ -116,6 +122,23 @@ export function withDndScenes() {
               then?.(scene);
             },
             error: fail("Couldn't make the scene"),
+          });
+        },
+        /** A copy, here or in another campaign the DM runs; `then` gets the new scenes, the copy of this one first */
+        copyScene(
+          sceneId: string,
+          body: DndVttModels.SceneCopy.VttSceneCopy,
+          then?: (result: DndVttModels.SceneCopy.VttSceneCopyResult) => void,
+        ): void {
+          if (store.busy()) return;
+          patchState(store, { busy: true });
+          transport.copyScene(sceneId, body).subscribe({
+            next: (result) => {
+              done();
+              if (!body.campaign_id || body.campaign_id === store.tableId()) loadScenes();
+              then?.(result);
+            },
+            error: fail("Couldn't copy the scene"),
           });
         },
         /** The shown scene's grid, fitted to its map; the stream's scene.updated redraws it for everyone */
@@ -179,5 +202,6 @@ export function withDndScenes() {
         inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
       },
     }),
+    withDndPlayerView(),
   );
 }

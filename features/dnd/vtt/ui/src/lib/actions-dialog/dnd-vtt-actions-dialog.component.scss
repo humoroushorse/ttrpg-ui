@@ -1,0 +1,47 @@
+:host {
+  // the shared header carries the top and side padding; the actions carry the bottom
+  --mat-dialog-content-padding: 0 var(--g-spacing-md);
+}
+
+.dnd-vtt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-actions-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-actions-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-vtt-actions-item {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+// a name and its line under it, left-aligned as a row of the list
+.dnd-vtt-actions-pick {
+  display: flex;
+  height: auto;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-block: var(--g-spacing-xs);
+  text-align: start;
+}
+
+.dnd-vtt-actions-meta {
+  display: block;
+}

@@ -31,6 +31,7 @@ const token = (data: Partial<Data> = {}, layer: VttToken['layer'] = 'tokens'): V
     awayIn: [],
     health: null,
     combat: null,
+    casts: null,
     ...data,
   },
 });

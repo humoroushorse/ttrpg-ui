@@ -3,6 +3,9 @@
     {{ srdOnly() ? 'System Reference Document monsters' : 'Every monster, SRD or not'
     }}{{ edition() ? ' (' + edition() + ')' : '' }}. Drag one onto the map, or Place it.
   </p>
+  <button mat-stroked-button type="button" class="self-start" (click)="summonCreature.emit()">
+    <mat-icon>pets</mat-icon> Summon for a character
+  </button>
   <mat-form-field subscriptSizing="dynamic">
     <mat-label>Search by name</mat-label>
     <mat-icon matPrefix>search</mat-icon>

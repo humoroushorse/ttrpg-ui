@@ -1,0 +1,48 @@
+<section class="dnd-vtt-active-spells" aria-label="Active spells">
+  <header class="dnd-vtt-active-spells-header" libVttPanelHandle>
+    <h3 class="g-text-h3 m-0 grow">Active spells</h3>
+    <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close active spells"
+      aria-label="Close active spells"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  @if (waiting().length) {
+    <h4 class="g-text-h4 m-0">Waiting to be placed</h4>
+    <ul class="dnd-vtt-active-spells-list">
+      @for (item of waiting(); track item.spell.id) {
+        <li class="dnd-vtt-active-spells-item">
+          <span class="dnd-vtt-active-spells-name">
+            <span class="g-text-body">{{ item.spell.spell_name }}</span>
+            <span class="g-text-body-sm">{{ line(item) }}</span>
+          </span>
+          <button mat-button type="button" [disabled]="busy()" (click)="spellPlace.emit(item.spell.id)">Place</button>
+          <button mat-button type="button" [disabled]="busy()" (click)="spellCancel.emit(item.spell.id)">Cancel</button>
+        </li>
+      }
+    </ul>
+  }
+  @for (group of groups(); track group.id) {
+    <h4 class="g-text-h4 m-0">{{ group.label }}</h4>
+    <ul class="dnd-vtt-active-spells-list">
+      @for (item of group.spells; track item.spell.id) {
+        <li class="dnd-vtt-active-spells-item">
+          <span class="dnd-vtt-active-spells-name">
+            <span class="g-text-body">{{ item.spell.spell_name }}</span>
+            <span class="g-text-body-sm">{{ line(item) }}</span>
+          </span>
+          <button mat-button type="button" [disabled]="busy()" (click)="spellEnd.emit(item.spell.id)">End</button>
+        </li>
+      }
+    </ul>
+  } @empty {
+    @if (!waiting().length) {
+      <p class="g-text-body m-0">No spells going. Cast from a character's Action, Bonus action or Reaction.</p>
+    }
+  }
+</section>

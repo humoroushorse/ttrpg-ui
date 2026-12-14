@@ -10,6 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { DndVttRestPartyComponent } from '../rest-party/dnd-vtt-rest-party.component';
 import { DndVttAreasPanelComponent, DndVttNewArea } from '../areas-panel/dnd-vtt-areas-panel.component';
 import { DndVttSceneSettingsComponent } from '../scene-settings/dnd-vtt-scene-settings.component';
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
@@ -51,6 +52,7 @@ interface NewMarker {
   selector: 'lib-dnd-vtt-gm-panel',
   imports: [
     DndVttAreasPanelComponent,
+    DndVttRestPartyComponent,
     DatePipe,
     DndVttSceneSettingsComponent,
     FormField,
@@ -118,6 +120,7 @@ export class DndVttGmPanelComponent {
   readonly resetToStart = output<void>();
   readonly updateScene = output<{ id: string; fields: DndVttModels.Vtt.VttSceneFields }>();
   readonly deleteScene = output<Scene>();
+  readonly copyScene = output<Scene>();
   readonly openRecentlyDeleted = output<void>();
   readonly restoreScene = output<string>();
   readonly placeParty = output<void>();
@@ -126,6 +129,7 @@ export class DndVttGmPanelComponent {
   readonly clearArrivalZone = output<void>();
   readonly clearMarkerAt = output<void>();
   readonly updateTableSettings = output<Partial<DndVttModels.Vtt.VttTableSettingsSchema>>();
+  readonly restParty = output<{ kind: DndVttModels.Spells.DndRest; characterIds: string[] }>();
   readonly dismiss = output<void>();
   readonly createArea = output<DndVttNewArea>();
   readonly changeArea = output<{ areaId: string; fields: DndVttModels.Areas.DndAreaFields }>();

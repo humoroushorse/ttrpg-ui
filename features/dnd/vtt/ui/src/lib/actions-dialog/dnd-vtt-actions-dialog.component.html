@@ -1,0 +1,62 @@
+<lib-shared-dialog-header [title]="title" />
+<mat-dialog-content>
+  <div class="dnd-vtt-actions">
+    @if (data.spells) {
+      <mat-button-toggle-group aria-label="Which spells" [formField]="filterForm.source">
+        <mat-button-toggle value="yours">Your spells</mat-button-toggle>
+        <mat-button-toggle value="castable">All you can cast</mat-button-toggle>
+        @if (data.gm) {
+          <mat-button-toggle value="every">Every spell</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    }
+    @if (filterForm.source().value() === 'every') {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Search by name</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput type="search" [formField]="filterForm.name" />
+      </mat-form-field>
+    }
+    @if (data.loading() && !data.lists()) {
+      <mat-spinner diameter="32" aria-label="Loading" />
+    }
+    @for (section of sections(); track section.title) {
+      <section class="dnd-vtt-actions-section" [attr.aria-label]="section.title">
+        <h3 class="g-text-h3 m-0">{{ section.title }}</h3>
+        <ul class="dnd-vtt-actions-list">
+          @for (item of section.entries; track item.entry.key) {
+            <li class="dnd-vtt-actions-item">
+              @if (data.star) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-pressed]="item.entry.favorite"
+                  [matTooltip]="(item.entry.favorite ? 'Unstar ' : 'Star ') + item.entry.name"
+                  [attr.aria-label]="(item.entry.favorite ? 'Unstar ' : 'Star ') + item.entry.name"
+                  (click)="toggleStar(item)"
+                >
+                  <mat-icon>{{ item.entry.favorite ? 'star' : 'star_outline' }}</mat-icon>
+                </button>
+              }
+              <button mat-button type="button" class="dnd-vtt-actions-pick" (click)="pick(item)">
+                <span class="g-text-body">{{ item.entry.name }}</span>
+                @if (item.kind === 'spell') {
+                  <span class="dnd-vtt-actions-meta g-text-body-sm">{{ meta(item.entry) }}</span>
+                } @else if (actionMeta(item.entry); as line) {
+                  <span class="dnd-vtt-actions-meta g-text-body-sm">{{ line }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      @if (!data.loading()) {
+        <p class="g-text-body m-0">Nothing here yet: try All you can cast.</p>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Close</button>
+</mat-dialog-actions>

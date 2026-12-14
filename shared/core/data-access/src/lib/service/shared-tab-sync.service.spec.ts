@@ -30,6 +30,15 @@ describe('SharedTabSyncService', () => {
     expect(await heard).toEqual({ type: 'auth.signed-out' });
   });
 
+  it('says when the tab is back in view, so what it missed can be read again', () => {
+    const tabs = TestBed.inject(SharedTabSyncService);
+    let back = 0;
+    tabs.shown().subscribe(() => back++);
+    window.dispatchEvent(new Event('pageshow'));
+    document.dispatchEvent(new Event('resume'));
+    expect(back).toBe(2);
+  });
+
   it('ignores messages it doesn’t know', async () => {
     const tabs = TestBed.inject(SharedTabSyncService);
     const seen: unknown[] = [];

@@ -1,0 +1,32 @@
+<div class="shared-snackbar">
+  <div class="shared-snackbar-body" [class.shared-snackbar-stacked]="stacked">
+    <div class="shared-snackbar-text">
+      @if (stateWord) {
+        <span class="cdk-visually-hidden">{{ stateWord }}: </span>
+      }
+      @if (data.title) {
+        <p class="g-text-body-strong m-0">{{ data.title }}</p>
+      }
+      @if (data.message) {
+        <p class="g-text-body m-0">{{ data.message }}</p>
+      }
+    </div>
+    @if (actions.length) {
+      <div class="shared-snackbar-actions">
+        @for (action of actions; track action.label) {
+          <button mat-button matSnackBarAction type="button" (click)="use(action)">{{ action.label }}</button>
+        }
+      </div>
+    }
+  </div>
+  <button
+    mat-icon-button
+    class="shared-snackbar-dismiss"
+    type="button"
+    matTooltip="Dismiss"
+    aria-label="Dismiss"
+    (click)="dismiss()"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</div>

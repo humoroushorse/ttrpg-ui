@@ -14,6 +14,8 @@ export interface DndTableSystem {
   fightsElsewhere: DndVttModels.Vtt.VttEncounterSchema[];
   /** the scene's areas the viewer may see */
   areas: DndVttModels.Areas.VttAreaSchema[];
+  /** the scene's links the viewer may see */
+  links: DndVttModels.Links.VttSceneLink[];
   /** the scene's shared measures, one a user */
   measures: DndVttModels.Vtt.VttSharedMeasureSchema[];
   /** DMs: the curtain as it is */
@@ -21,6 +23,10 @@ export interface DndTableSystem {
   /** a player behind the curtain, and the characters they may change (their cards) */
   curtained: boolean;
   characterIds: string[];
+  /** player view: whom a DM is seeing the table as, and where they really are */
+  viewing: DndVttModels.PlayerView.VttViewingSchema | null;
+  /** the campaign's active spells the viewer sees */
+  activeSpells: DndVttModels.Spells.VttActiveSpellSchema[];
 }
 
 export function toScene(scene: DndVttModels.Vtt.VttSceneSchema): VttScene {
@@ -71,6 +77,7 @@ export function toToken(token: DndVttModels.Vtt.VttTokenSchema): Token {
       away: token.away ?? false,
       awayIn: token.away_in ?? [],
       combat: null,
+      casts: null,
     },
   };
 }
@@ -89,10 +96,13 @@ export function toLoad(state: DndVttModels.Vtt.VttStateSchema): VttTableLoad<Dat
       encounter: state.encounter ?? null,
       fightsElsewhere: state.fights_elsewhere ?? [],
       areas: state.areas ?? [],
+      links: state.links ?? [],
       measures: state.measures ?? [],
       curtain: state.curtain ?? null,
       curtained: state.curtained ?? false,
       characterIds: state.character_ids ?? [],
+      viewing: state.viewing ?? null,
+      activeSpells: state.active_spells ?? [],
     } satisfies DndTableSystem,
   };
 }
@@ -149,10 +159,13 @@ export function toEvent(
 /** status 0: no answer */
 export function toVttError(error: unknown): VttError {
   if (error instanceof HttpErrorResponse) {
-    const body = error.error as { detail?: string; error?: string } | string | null;
+    const body = error.error as { detail?: string; error?: string; code?: string } | string | null;
     const message =
       typeof body === 'object' && body ? (body.detail ?? body.error ?? '') : typeof body === 'string' ? body : '';
-    return { status: error.status, message: message || error.statusText || 'The request failed.' };
+    const out = { status: error.status, message: message || error.statusText || 'The request failed.' };
+    // the one reason the table explains itself (Ask the DM); the rest are their message
+    const code = typeof body === 'object' && body?.code === DndVttModels.Spells.PAST_SPEED ? body.code : undefined;
+    return code ? { ...out, code } : out;
   }
   return { status: 0, message: error instanceof Error ? error.message : 'The request failed.' };
 }

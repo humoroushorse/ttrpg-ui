@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
+import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
 type Character = DndCharacterModels.Characters.CharacterSchema;
 type CharacterDetail = DndCharacterModels.Characters.CharacterDetail;
@@ -40,6 +41,12 @@ export class DndCharacterApiService {
     return this.http.get<CharacterDetail>(`${this.url()}/${encodeURIComponent(id)}`);
   }
 
+  /** The spells it has, for the sheet's Spells card (go_dnd's VttSpellEntry, as the table has it) */
+  getSpells(id: string): Observable<DndVttModels.Spells.VttCharacterSpellsSchema> {
+    return this.http.get<DndVttModels.Spells.VttCharacterSpellsSchema>(
+      `${this.url()}/${encodeURIComponent(id)}/spells`,
+    );
+  }
   /** The computed sheet at its current level, or at `level` to preview another planned level */
   getSheet(id: string, level?: number): Observable<CharacterSheet> {
     const params = level ? new HttpParams().set('level', level) : undefined;

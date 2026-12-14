@@ -80,6 +80,27 @@
           </span>
           <span class="g-text-body dnd-vtt-initiative-name">{{ row.name || 'Unknown' }}</span>
           <span class="dnd-vtt-initiative-marks">
+            @if (row.current && row.combatant.movement_used) {
+              <span class="g-text-body-sm">
+                {{ row.combatant.movement_used
+                }}{{
+                  row.combatant.speed === undefined
+                    ? ''
+                    : '/' + (row.combatant.speed + (row.combatant.movement_extra ?? 0))
+                }}
+                ft
+              </span>
+            }
+            @if (row.combatant.action_used) {
+              <mat-icon inline aria-hidden="false" aria-label="Action used" matTooltip="Action used"
+                >check_box</mat-icon
+              >
+            }
+            @if (row.combatant.bonus_action_used) {
+              <mat-icon inline aria-hidden="false" aria-label="Bonus action used" matTooltip="Bonus action used">
+                add_box
+              </mat-icon>
+            }
             @if (row.combatant.reaction_used) {
               <mat-icon inline aria-hidden="false" aria-label="Reaction used" matTooltip="Reaction used">
                 do_not_touch
@@ -88,6 +109,16 @@
             @if (row.combatant.hidden) {
               <mat-icon inline aria-hidden="false" aria-label="Out of sight" matTooltip="Out of sight">
                 visibility_off
+              </mat-icon>
+            }
+            @if (row.elsewhere) {
+              <mat-icon
+                inline
+                aria-hidden="false"
+                aria-label="On another scene: it went through a link"
+                matTooltip="On another scene: it went through a link"
+              >
+                exit_to_app
               </mat-icon>
             }
             @if (row.away) {
