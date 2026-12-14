@@ -1,0 +1,35 @@
+@use 'shared/scss/tokens/elevation';
+
+.dnd-vtt-active-spells {
+  display: flex;
+  overflow: auto;
+  max-height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+  @include elevation.raised;
+}
+
+.dnd-vtt-active-spells-header,
+.dnd-vtt-active-spells-item {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-active-spells-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-vtt-active-spells-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}

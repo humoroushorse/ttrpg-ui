@@ -1,0 +1,86 @@
+<div class="dnd-vtt-spells">
+  <mat-button-toggle-group class="dnd-vtt-spells-list-pick" aria-label="Which spells" [formField]="searchForm.list">
+    <mat-button-toggle value="areas">Areas</mat-button-toggle>
+    <mat-button-toggle value="summons">Summons</mat-button-toggle>
+  </mat-button-toggle-group>
+  <p class="g-text-body-sm m-0">
+    {{ searchForm.list().value() === 'areas' ? 'Spells with an area' : 'Spells that summon creatures'
+    }}{{ edition() ? ' (' + edition() + ')' : '' }}.
+    {{
+      casterName()
+        ? 'Cast by ' + casterName() + ', the token selected.'
+        : ownTokens()
+          ? 'No caster: select one of your tokens to cast from it.'
+          : 'No caster: select a token to cast from it.'
+    }}
+  </p>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Search by name</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput type="search" [formField]="searchForm.name" />
+  </mat-form-field>
+  <div class="dnd-vtt-spells-row" [class.dnd-vtt-spells-row-one]="searchForm.list().value() === 'summons'">
+    @if (searchForm.list().value() === 'areas') {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Shapes</mat-label>
+        <mat-select multiple [formField]="searchForm.shapes" placeholder="Any">
+          @for (shape of shapes; track shape) {
+            <mat-option [value]="shape">{{ shape | titlecase }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Level</mat-label>
+      <mat-select canSelectNullableOptions [formField]="searchForm.level">
+        <mat-option [value]="null">Any</mat-option>
+        @for (level of levels; track level) {
+          <mat-option [value]="level">{{ levelLabel(level) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <p class="g-text-label-sm m-0" role="status">
+    @if (loading()) {
+      Searching…
+    } @else if (total() > spells().length) {
+      The first {{ spells().length }} of {{ total() }}. Narrow the search for the rest.
+    } @else {
+      {{ total() === 1 ? '1 spell' : total() + ' spells' }}
+    }
+  </p>
+  <ul class="dnd-vtt-spells-list">
+    @for (spell of spells(); track spell.id) {
+      <li class="dnd-vtt-spells-item">
+        <span class="grow">
+          <lib-dnd-catalog-link
+            class="g-text-body"
+            path="spells"
+            [slug]="spell.slug"
+            [source]="spell.source.slug"
+            [text]="spell.name"
+          />
+          <span class="g-text-body-sm dnd-vtt-spells-meta">{{ meta(spell) }}</span>
+        </span>
+        @if (searchForm.list().value() === 'areas') {
+          <button mat-stroked-button type="button" [attr.aria-label]="'Cast ' + spell.name" (click)="cast.emit(spell)">
+            Cast
+          </button>
+        } @else {
+          <button
+            mat-stroked-button
+            type="button"
+            [attr.aria-label]="'Summon with ' + spell.name"
+            (click)="summon.emit(spell)"
+          >
+            Summon
+          </button>
+        }
+      </li>
+    } @empty {
+      @if (!loading()) {
+        <li class="g-text-body-sm">No spells match.</li>
+      }
+    }
+  </ul>
+</div>

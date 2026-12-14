@@ -1,5 +1,5 @@
 import { DestroyRef, inject, Injectable, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { filter, Observable, Subject } from 'rxjs';
 import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/local-storage/models';
 
@@ -32,7 +32,7 @@ function isTabMessage(data: unknown): data is SharedTabMessage {
 export class SharedTabSyncService {
   private readonly channel: BroadcastChannel | null;
   private readonly incoming = new Subject<SharedTabMessage>();
-
+  private readonly back = new Subject<void>();
   constructor() {
     const browser = isPlatformBrowser(inject(PLATFORM_ID)) && typeof BroadcastChannel !== 'undefined';
     const name = `${inject(SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN).namespace}.tabs`;
@@ -40,10 +40,33 @@ export class SharedTabSyncService {
     this.channel?.addEventListener('message', (e: MessageEvent<unknown>) => {
       if (isTabMessage(e.data)) this.incoming.next(e.data);
     });
+    // a tab in the background for long may miss messages (the browser pauses or drops them): it says when it's back
+    const document = inject(DOCUMENT);
+    const shown = () => this.back.next();
+    const visible = () => document.visibilityState === 'visible' && shown();
+    // removed by hand: zone.js can't take a listener's abort signal
+    if (browser) {
+      document.addEventListener('visibilitychange', visible);
+      // from the back-forward cache, or a frozen tab woken
+      document.defaultView?.addEventListener('pageshow', shown);
+      document.addEventListener('resume', shown);
+    }
     inject(DestroyRef).onDestroy(() => {
       this.channel?.close();
+      document.removeEventListener('visibilitychange', visible);
+      document.defaultView?.removeEventListener('pageshow', shown);
+      document.removeEventListener('resume', shown);
       this.incoming.complete();
+      this.back.complete();
     });
+  }
+
+  /**
+   * The tab is in view again (after being hidden, restored from the back-forward cache, or woken): what it missed
+   * meanwhile, a listener reads from where the state lives
+   */
+  shown(): Observable<void> {
+    return this.back.asObservable();
   }
 
   /** Tells the other tabs */

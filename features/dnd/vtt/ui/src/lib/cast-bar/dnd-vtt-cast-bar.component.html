@@ -1,0 +1,74 @@
+<section class="dnd-vtt-cast" [attr.aria-label]="(cast().editing ? 'Changing ' : 'Casting ') + cast().spellName">
+  <p class="g-text-title m-0">{{ cast().editing ? 'Changing' : 'Casting' }} {{ cast().spellName }}</p>
+  <p class="g-text-body-sm m-0">
+    {{
+      cast().casterName
+        ? 'Cast by ' + cast().casterName + '.'
+        : 'No caster. Select ' + cast().casterHint + ' to cast from it.'
+    }}
+  </p>
+  @if (cast().options.length > 1) {
+    <mat-button-toggle-group
+      class="dnd-vtt-cast-options"
+      aria-label="Shape"
+      [value]="cast().option"
+      (change)="optionChange.emit($event.value)"
+    >
+      @for (option of cast().options; track option.index) {
+        <mat-button-toggle [value]="option.index">{{ option.label }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  }
+  @if (!cast().options[cast().option]?.drawable) {
+    <p class="g-text-body-sm g-color-warning m-0">That shape isn't drawn yet: pick another.</p>
+  }
+  <div class="dnd-vtt-cast-row">
+    <mat-form-field class="g-form-field-inline dnd-vtt-cast-size" subscriptSizing="dynamic">
+      <mat-label>Size (ft)</mat-label>
+      <input
+        matInput
+        type="number"
+        aria-label="Size in feet"
+        [step]="cast().stepFeet"
+        [formField]="sizeForm.feet"
+        (change)="onSize()"
+      />
+      <mat-error>1 to 10000 feet</mat-error>
+    </mat-form-field>
+    <span class="g-text-body-sm">
+      @if (cast().resizable) {
+        {{ cast().minFeet }} to {{ cast().maxFeet }} ft; the wheel, [ and ] change it
+      } @else {
+        The spell's size is {{ cast().maxFeet }} ft
+      }
+    </span>
+  </div>
+  <mat-slide-toggle [checked]="legalOnly()" (change)="legalOnlyChange.emit($event.checked)">
+    Only what the rules allow
+  </mat-slide-toggle>
+  <p class="g-text-body-sm m-0" role="status" [class.g-color-error]="cast().warning">{{ cast().label }}</p>
+  <!-- the keyboard's way to place it: its own focus, so the arrows don't move tokens or the page -->
+  <div
+    #keys
+    class="dnd-vtt-cast-keys g-text-body-sm"
+    tabindex="0"
+    role="group"
+    aria-roledescription="cell cursor"
+    [attr.aria-label]="
+      'Place with the keyboard: arrow keys move the cursor, comma and period turn a line or cone, [ and ] resize, Space or Enter puts it down, Esc cancels. ' +
+      cursorLabel()
+    "
+    (keydown)="onKey($event)"
+  >
+    {{ cursorLabel() }}
+  </div>
+  <div class="dnd-vtt-cast-actions">
+    <span class="g-text-label-sm grow">Click the map to put it down</span>
+    @if (cast().editing) {
+      <button mat-button type="button" class="g-color-error" [disabled]="busy()" (click)="removeCast.emit()">
+        Remove
+      </button>
+    }
+    <button mat-button type="button" (click)="castCancel.emit()">Cancel</button>
+  </div>
+</section>

@@ -239,111 +239,24 @@
       </mat-card>
 
       @if (sheet.spellcasting || sheet.spells.length || sheetView.prepared.length) {
-        <mat-card>
-          <mat-card-content>
-            <div class="flex flex-col gap-2">
-              <h3 class="g-text-h3 m-0">Spellcasting</h3>
-              @if (sheet.spellcasting; as spellcasting) {
-                <div class="sheet-stats">
-                  <div class="sheet-stat-box">
-                    <span class="g-text-label">{{ spellcasting.source }} ({{ spellcasting.ability }})</span>
-                  </div>
-                  <div class="sheet-stat-box">
-                    <span class="g-text-label">Save DC</span>
-                    <span class="g-text-title"
-                      ><lib-dnd-sheet-stat [stat]="spellcasting.save_dc" label="Spell save DC"
-                    /></span>
-                  </div>
-                  <div class="sheet-stat-box">
-                    <span class="g-text-label">Attack</span>
-                    <span class="g-text-title"
-                      ><lib-dnd-sheet-stat [stat]="spellcasting.attack" label="Spell attack" [bonus]="true"
-                    /></span>
-                  </div>
-                  @if (spellcasting.cantrips; as cantrips) {
-                    <div class="sheet-stat-box">
-                      <span class="g-text-label">Cantrips</span>
-                      <span class="g-text-title" [class.g-color-warning]="cantrips.chosen !== cantrips.limit"
-                        >{{ cantrips.chosen }} / {{ cantrips.limit }}</span
-                      >
-                    </div>
-                  }
-                  @if (spellcasting.prepared; as prepared) {
-                    <div class="sheet-stat-box">
-                      <span class="g-text-label">{{
-                        spellcasting.change === 'level_up' ? 'Learned' : 'Prepared'
-                      }}</span>
-                      <span class="g-text-title" [class.g-color-warning]="prepared.chosen !== prepared.limit"
-                        >{{ prepared.chosen }} / {{ prepared.limit }}</span
-                      >
-                    </div>
-                  }
-                </div>
-                <div class="flex flex-row flex-wrap items-center gap-2">
-                  <span class="g-text-body">Slots:</span>
-                  <mat-chip-set aria-label="Spell slots">
-                    @for (n of spellcasting.slots; track $index) {
-                      @if (n) {
-                        <mat-chip>L{{ $index + 1 }} × {{ n }}</mat-chip>
-                      }
-                    }
-                    @if (spellcasting.pact_slots) {
-                      <mat-chip>Pact: {{ spellcasting.pact_slots }} × L{{ spellcasting.pact_slot_level }}</mat-chip>
-                    }
-                  </mat-chip-set>
-                </div>
-              }
-              @for (g of sheetView.classSpells; track g.label) {
-                <div class="flex flex-row flex-wrap items-center gap-2">
-                  <span class="g-text-body">{{ g.label }}:</span>
-                  <mat-chip-set [attr.aria-label]="g.label">
-                    @for (name of g.names; track $index) {
-                      <mat-chip>{{ name }}</mat-chip>
-                    }
-                  </mat-chip-set>
-                </div>
-              }
-              @if (sheet.spellcasting?.change === 'long_rest' && sheet.level === character.current_level) {
-                @if (spellError(); as error) {
-                  <p class="g-text-body-sm g-color-error m-0">{{ error }}</p>
-                }
-                <lib-dnd-prepared-spells
-                  [character]="character"
-                  [sheet]="sheet"
-                  [saving]="savingSpell() || !canEdit()"
-                  (toggled)="onSpellToggled(character, $event)"
-                />
-              } @else if (sheetView.prepared.length) {
-                <div class="flex flex-row flex-wrap items-center gap-2">
-                  <span class="g-text-body">Prepared:</span>
-                  <mat-chip-set aria-label="Prepared spells">
-                    @for (p of sheetView.prepared; track p.spell_id) {
-                      <mat-chip>{{ p.spell_name }} (L{{ p.spell_level }})</mat-chip>
-                    }
-                  </mat-chip-set>
-                </div>
-              }
-              @if (sheet.spells.length) {
-                <p class="g-text-body m-0">From feats and traits:</p>
-                <ul class="sheet-list">
-                  @for (spell of sheet.spells; track $index) {
-                    <li class="g-text-body">
-                      <span class="grow">
-                        {{ spell | spellName }} <span class="g-text-caption">{{ spell.source }}</span>
-                      </span>
-                      @if (spell.save_dc) {
-                        <span class="g-text-caption">DC {{ spell.save_dc }}</span>
-                      }
-                      @if (spell.uses) {
-                        <span class="g-text-caption">{{ spell.uses }}</span>
-                      }
-                    </li>
-                  }
-                </ul>
-              }
-            </div>
-          </mat-card-content>
-        </mat-card>
+        <lib-dnd-character-spells
+          [character]="character"
+          [sheet]="sheet"
+          [canEdit]="canEdit()"
+          [canPrepare]="sheet.spellcasting?.change === 'long_rest' && sheet.level === character.current_level"
+        >
+          <div sheetPrepare class="flex flex-col gap-2">
+            @if (spellError(); as error) {
+              <p class="g-text-body-sm g-color-error m-0">{{ error }}</p>
+            }
+            <lib-dnd-prepared-spells
+              [character]="character"
+              [sheet]="sheet"
+              [saving]="savingSpell() || !canEdit()"
+              (toggled)="onSpellToggled(character, $event)"
+            />
+          </div>
+        </lib-dnd-character-spells>
       }
 
       <div class="sheet-columns">

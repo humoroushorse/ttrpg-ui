@@ -1,0 +1,61 @@
+<lib-shared-dialog-header [title]="'Copy ' + data.scene.name" />
+<form aria-label="Copy scene" [formRoot]="copyForm">
+  <mat-dialog-content>
+    <div class="flex flex-col gap-2">
+      <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput [formField]="copyForm.name" />
+        <mat-error>A name, up to 200 characters</mat-error>
+      </mat-form-field>
+      @if (campaigns().length > 1) {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Campaign</mat-label>
+          <mat-select [formField]="copyForm.campaignId">
+            @for (campaign of campaigns(); track campaign.id) {
+              <mat-option [value]="campaign.id">
+                {{ campaign.name }}{{ campaign.id === data.campaign.id ? ' (this one)' : '' }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Inside</mat-label>
+        <mat-select canSelectNullableOptions [formField]="copyForm.parentId">
+          <mat-option [value]="null">Nothing (top level)</mat-option>
+          @for (parent of parents(); track parent.id) {
+            <mat-option [value]="parent.id">{{ parent.path }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="flex flex-col gap-1">
+        <span class="g-text-label" id="dnd-vtt-copy-scene-markers">Markers</span>
+        <mat-button-toggle-group [formField]="copyForm.markers" aria-labelledby="dnd-vtt-copy-scene-markers">
+          <mat-button-toggle value="start" [disabled]="!hasStart">From its start</mat-button-toggle>
+          <mat-button-toggle value="current">As they are now</mat-button-toggle>
+          <mat-button-toggle value="none">None</mat-button-toggle>
+        </mat-button-toggle-group>
+        <p class="g-text-body-sm m-0">{{ markersHint() }}</p>
+      </div>
+      <fieldset class="m-0 flex flex-col border-0 p-0">
+        <legend class="g-text-label">With it</legend>
+        @if (hasInside) {
+          <mat-checkbox [formField]="copyForm.withChildren">The scenes inside it</mat-checkbox>
+        }
+        <mat-checkbox [formField]="copyForm.areas"
+          >Areas: the arrival zone, difficult terrain, traps, other</mat-checkbox
+        >
+        <mat-checkbox [formField]="copyForm.spellAreas">Spell areas</mat-checkbox>
+        <mat-checkbox [formField]="copyForm.links">Scene links</mat-checkbox>
+        <p class="g-text-body-sm m-0">Only links with both ends in what's copied, joining the copies.</p>
+        @if (!here()) {
+          <p class="g-text-body-sm m-0">Spell areas stay in this campaign: their casters are its characters.</p>
+        }
+      </fieldset>
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit">Copy</button>
+  </mat-dialog-actions>
+</form>

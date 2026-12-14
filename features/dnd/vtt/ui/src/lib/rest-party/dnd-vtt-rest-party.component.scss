@@ -1,0 +1,21 @@
+.dnd-vtt-rest-party {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-rest-party-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.dnd-vtt-rest-party-row {
+  display: flex;
+  gap: var(--g-spacing-xs);
+}

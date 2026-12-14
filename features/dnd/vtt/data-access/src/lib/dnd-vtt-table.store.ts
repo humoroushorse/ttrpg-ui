@@ -7,8 +7,10 @@ import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-acc
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { withDndAreas } from './dnd-vtt-areas.store';
+import { withDndCasts } from './dnd-vtt-casts.store';
 import { withDndCombat } from './dnd-vtt-combat.store';
 import { withDndCurtain } from './dnd-vtt-curtain.store';
+import { withDndLinks } from './dnd-vtt-links.store';
 import { withDndMeasures } from './dnd-vtt-measures.store';
 import { withDndSavedMarkers } from './dnd-vtt-saved-markers.store';
 import { withDndMonsters } from './dnd-vtt-monsters.store';
@@ -36,8 +38,8 @@ interface DndTableState {
 
 /**
  * The D&D table: the core's table (withVttTable) with D&D's tokens, combat, monsters, scenes, placing
- * tokens, play and the DM's curtain, plus the table's settings, members and the selected token's card. Provided on the
- * page, one per tab.
+ * tokens, play, the DM's curtain, areas and scene links, plus the table's settings, members and the selected
+ * token's card. Provided on the page, one per tab.
  */
 export const DndVttTableStore = signalStore(
   withVttTable<Data>(),
@@ -56,6 +58,8 @@ export const DndVttTableStore = signalStore(
   withDndPlay(),
   withDndCurtain(),
   withDndAreas(),
+  withDndLinks(),
+  withDndCasts(),
   withDndMeasures(),
   withMethods(
     (

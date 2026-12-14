@@ -37,6 +37,7 @@ import {
   VTT_TOOL_BUTTONS,
   VttToolAction,
   VttToolButton,
+  VTT_TOOLS,
   VttToolbarComponent,
   VttTokenListComponent,
   VttZoom,
@@ -47,11 +48,18 @@ import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import {
   DndVttAddEffectService,
   DndVttAreaDrawBarComponent,
+  DndVttCastBarComponent,
+  DndVttSpellPickerComponent,
+  DndVttSummonBarComponent,
   DndVttAreasPanelComponent,
   DndVttCurtainComponent,
   DndVttLayersPanelComponent,
+  DndVttLinkBarComponent,
+  DndVttLinksPanelComponent,
   DndVttDownDialogService,
+  DndVttActiveSpellsComponent,
   DndVttFrameCombatComponent,
+  DndVttFrameSpellsComponent,
   DndVttGmPanelComponent,
   DndVttInitiativeComponent,
   DndVttMonsterPickerComponent,
@@ -66,15 +74,24 @@ import {
   sheetLink,
 } from '@ttrpg-ui/features/dnd/vtt/ui';
 import { promptDownedMarkers } from './downed-markers';
+import { dropOnTable } from './table-drop';
 import { TableAreaPicker } from './table-area-picker';
 import { TableAreas } from './table-areas';
 import { TableCurtain } from './table-curtain';
+import { castTool } from './table-cast.tool';
+import { TableCasts } from './table-casts';
+import { linkTool } from './table-link.tool';
+import { TableLinks } from './table-links';
+import { TablePlayerView } from './table-player-view';
+import { summonTool } from './table-summon.tool';
+import { TableSummons } from './table-summons';
 import { endsLastInvisible } from './invisible-prompt';
 import { areaItem, MenuItem, TableMenuActions, tableMenuItems } from './table-menu';
 import { TableGridFit } from './table-grid-fit';
 import { TableMeasure } from './table-measure';
 import { TableSceneActions } from './table-scene-actions';
 import { TableSelection } from './table-selection';
+import { ACTIVE_SPELLS, TableTurn } from './table-turn';
 
 /** each zoom button step */
 const ZOOM_STEP = 1.25;
@@ -86,7 +103,9 @@ const ZOOM_STEP = 1.25;
 @Component({
   selector: 'lib-page-dnd-vtt-table',
   imports: [
+    DndVttActiveSpellsComponent,
     DndVttFrameCombatComponent,
+    DndVttFrameSpellsComponent,
     DndVttGmPanelComponent,
     DndVttInitiativeComponent,
     DndVttMonsterPickerComponent,
@@ -96,8 +115,13 @@ const ZOOM_STEP = 1.25;
     DndVttSelectionBarComponent,
     DndVttCurtainComponent,
     DndVttAreaDrawBarComponent,
+    DndVttCastBarComponent,
+    DndVttSpellPickerComponent,
+    DndVttSummonBarComponent,
     DndVttAreasPanelComponent,
     DndVttLayersPanelComponent,
+    DndVttLinkBarComponent,
+    DndVttLinksPanelComponent,
     DndVttStatusPanelComponent,
     DndVttTokenCardComponent,
     MatButtonModule,
@@ -130,8 +154,19 @@ const ZOOM_STEP = 1.25;
     TableAreas,
     TableAreaPicker,
     TableMeasure,
+    TableCasts,
+    TableSummons,
+    TableLinks,
+    TablePlayerView,
+    TableTurn,
+    { provide: VTT_TOOLS, multi: true, useFactory: () => castTool(inject(TableCasts)) },
+    { provide: VTT_TOOLS, multi: true, useFactory: () => linkTool(inject(TableLinks)) },
+    { provide: VTT_TOOLS, multi: true, useFactory: () => summonTool(inject(TableSummons)) },
   ],
-  host: { '(window:keydown)': 'selection.onKey($event); tableMeasure.onKey($event)' },
+  host: {
+    '(window:keydown)':
+      'tableCasts.onKey($event); tableSummons.onKey($event); tableLinks.onKey($event); selection.onKey($event); tableMeasure.onKey($event); tableTurn.onKey($event)',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageDndVttTableComponent {
@@ -148,6 +183,11 @@ export class PageDndVttTableComponent {
   protected readonly tableAreas = inject(TableAreas);
   protected readonly tableMeasure = inject(TableMeasure);
   protected readonly areaPicker = inject(TableAreaPicker);
+  protected readonly tableCasts = inject(TableCasts);
+  protected readonly tableSummons = inject(TableSummons);
+  protected readonly tableLinks = inject(TableLinks);
+  protected readonly playerView = inject(TablePlayerView);
+  protected readonly tableTurn = inject(TableTurn);
   protected readonly settings = inject(VttSettingsService);
   /** the theme once its stylesheet has loaded, so the canvas reads the new colors, not the old */
   protected readonly appliedTheme = inject(SharedThemeService).getAppliedTheme();
@@ -173,25 +213,27 @@ export class PageDndVttTableComponent {
   /** the toolbar's show/hide buttons: the turn tracker, while there's a fight */
   /** the keyboard's and screen readers' way onto the map; closed until asked for */
   protected readonly tokenListOpen = computed(() => this.settings.openPanels().includes('token-list'));
-  /** each viewer's own: hidden until asked for, and offered only when the scene has areas they see */
+  /** each viewer's own: hidden until asked for, and offered only when the scene has areas or links they see */
   protected readonly layersOpen = computed(
-    () => this.store.areas().length > 0 && this.settings.openPanels().includes('layers'),
+    () => this.tableLinks.layersOffered() && this.settings.openPanels().includes('layers'),
   );
   protected readonly panelToggles = computed<VttPanelToggle[]>(() => [
     { id: 'token-list', label: 'Token list', icon: 'format_list_bulleted', shown: this.tokenListOpen() },
-    ...(this.store.areas().length ? [{ id: 'layers', label: 'Layers', icon: 'layers', shown: this.layersOpen() }] : []),
+    ...(this.tableLinks.layersOffered()
+      ? [{ id: 'layers', label: 'Layers', icon: 'layers', shown: this.layersOpen() }]
+      : []),
     ...(this.store.encounter() || this.store.fightsElsewhere().length
       ? [{ id: 'initiative', label: 'Turn tracker', icon: 'format_list_numbered', shown: this.trackerShown() }]
       : []),
+    ...this.tableTurn.panelToggles(),
   ]);
   /** where focus was when the right-click menu opened (a token list row), for when it closes */
   private menuOpener: HTMLElement | null = null;
   protected readonly campaignLink = computed(() =>
     DndCampaignModels.Campaigns.campaignRoute({ id: this.campaignId() }),
   );
-  /** a spot picked on the map for the DM's next marker, or a player's next summon */
+  /** a spot picked on the map for the DM's next marker */
   protected readonly markerAt = signal<Cell | null>(null);
-  protected readonly summonAt = signal<Cell | null>(null);
   /** which DM tools tab to show */
   protected readonly gmTab = signal(0);
   protected readonly trayOpen = signal(false);
@@ -200,13 +242,23 @@ export class PageDndVttTableComponent {
   /** whether this player has anything to place */
   protected readonly hasTray = computed(() => {
     const summons = this.store.canSummon() && this.store.mine().length > 0;
-    const spells = this.tableAreas.spellCasters().length > 0 || this.tableAreas.ownSpellAreas().length > 0;
+    const spells =
+      this.store.tableSettings().spell_areas === 'players' ||
+      this.tableAreas.spellCasters().length > 0 ||
+      this.tableAreas.ownSpellAreas().length > 0;
     return !this.gm() && (this.store.placeable().length > 0 || summons || spells);
   });
-  /** the areas the viewer sees, a drawing, and the measure bar's keyboard cursor */
+  /** the areas and scene links the viewer sees, a drawing, and the bars' keyboard cursors */
   protected readonly areas = computed<VttArea[]>(() => {
-    const cursor = this.tableMeasure.cursorArea();
-    return cursor ? [...this.tableAreas.mapAreas(), cursor] : this.tableAreas.mapAreas();
+    const extra = [
+      ...this.tableLinks.mapAreas(),
+      this.tableLinks.cursorArea(),
+      this.tableMeasure.cursorArea(),
+      this.tableCasts.cursorArea(),
+      this.tableSummons.cursorArea(),
+      ...this.tableCasts.markAreas(),
+    ].filter((a) => a !== null);
+    return extra.length ? [...this.tableAreas.mapAreas(), ...extra] : this.tableAreas.mapAreas();
   });
   /** the toolbar's tools: the built-in ones, and Areas after Measure for whoever may move an area */
   protected readonly toolButtons = computed<readonly VttToolButton[]>(() => {
@@ -382,10 +434,18 @@ export class PageDndVttTableComponent {
       })
       .subscribe((yes) => yes && this.store.removeArea(area.id));
   }
-  /** the Areas bar's Enter, Delete and Shift + F10 on the area picked */
+  /** the Areas bar's Enter, Delete and Shift + F10 on the area picked; Enter on a cast picks the cast up again */
   protected onRedrawPicked(): void {
     const area = this.areaPicker.picked();
-    if (area && this.areaPicker.movable().has(area.id)) this.onDrawArea(area.id);
+    if (!area || !this.areaPicker.movable().has(area.id)) return;
+    if (area.shape && area.spell_id) this.tableCasts.edit(area);
+    else this.onDrawArea(area.id);
+  }
+  /** the cast bar's Remove, on a cast being changed */
+  protected onRemoveCast(): void {
+    const area = this.store.areas().find((a) => a.id === this.tableCasts.casting()?.areaId);
+    this.tableCasts.cancel();
+    if (area) this.onRemoveArea(area);
   }
   protected onRemovePicked(): void {
     const area = this.areaPicker.picked();
@@ -409,26 +469,14 @@ export class PageDndVttTableComponent {
     const zone = this.store.areas().find((area) => area.kind === 'arrival');
     if (zone) this.store.removeArea(zone.id);
   }
-  /** A character from a tray dropped on the map */
+  /** Something from a tray or DM tools dropped on the map */
   protected onDrop(drop: VttDrop): void {
-    let drag: DndVttModels.Vtt.DndTrayDrag;
-    try {
-      drag = JSON.parse(drop.payload) as DndVttModels.Vtt.DndTrayDrag;
-    } catch {
-      return;
-    }
-    if (drag?.kind === 'character' && typeof drag.characterId === 'string') {
-      this.store.placeCharacterAt(drag.characterId, drop.cell);
-    } else if (drag?.kind === 'monster' && typeof drag.monsterId === 'string' && this.gm()) {
-      this.store.placeMonsters({ ...drag, at: drop.cell });
-    } else if (drag?.kind === 'saved' && typeof drag.savedMarkerId === 'string' && this.gm()) {
-      this.store.placeSavedMarker(drag.savedMarkerId, drag.count, drop.cell);
-    }
+    dropOnTable(drop, this.store, this.gm(), this.tableSummons);
   }
 
   /** A right-click on the map: what can be done there, in a menu at the pointer */
   protected onPanelShown(id: string, shown: boolean): void {
-    if (id === 'token-list' || id === 'layers') this.settings.setPanelOpen(id, shown);
+    if (id === 'token-list' || id === 'layers' || id === ACTIVE_SPELLS) this.settings.setPanelOpen(id, shown);
     else this.settings.setPanelShown(id, shown);
   }
 
@@ -442,11 +490,11 @@ export class PageDndVttTableComponent {
     });
   }
 
-  /** An area's menu from Layers (Shift + F10): what Areas here offers for it */
+  /** An area's or a link's menu from Layers (Shift + F10): what the right-click menu offers for it */
   protected onAreaMenu(areaId: string, client: { x: number; y: number }): void {
     const area = this.store.areas().find((a) => a.id === areaId);
     const [y, x] = area?.cells[0] ?? [0, 0];
-    const item = area && areaItem(area, this.store, this.gm(), this.menuActions());
+    const item = area ? areaItem(area, this.store, this.gm(), this.menuActions()) : this.tableLinks.menuItem(areaId);
     if (!item) return;
     this.menuOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.menu.set({ at: { cell: { x, y }, tokenId: null, client }, items: [item] });
@@ -480,12 +528,13 @@ export class PageDndVttTableComponent {
         this.gmTab.set(tab);
         this.gmOpen.set(true);
       },
-      summonAt: (cell) => {
-        this.summonAt.set(cell);
-        this.trayOpen.set(true);
-      },
+      summonCreature: (cell) => this.tableSummons.startCreature(cell),
+      breakFree: (tokenId) => this.tableSummons.breakFree(tokenId),
       redrawArea: (areaId) => this.onDrawArea(areaId),
+      editCast: (area) => this.tableCasts.edit(area),
       removeArea: (area) => this.onRemoveArea(area),
+      linksAt: (cell) => this.tableLinks.menuItems(cell),
+      passagesOf: (token) => this.tableLinks.passageItems(token),
     };
   }
 

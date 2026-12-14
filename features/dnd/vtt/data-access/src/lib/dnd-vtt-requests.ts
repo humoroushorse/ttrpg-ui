@@ -37,7 +37,7 @@ export function tableRequests(
   const fail = (summary: string) => (error: unknown) => {
     patchState(store, { busy: false });
     const why = isVttError(error) && error.message ? `: ${error.message}` : '';
-    notifications.openSnackBar(`${summary}${why}`, 'close', { duration: 5000 });
+    notifications.open({ message: `${summary}${why}`, state: 'error' }).subscribe();
   };
   /** refused: undo what was shown before the server answered */
   const command = (

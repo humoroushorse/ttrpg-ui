@@ -27,7 +27,9 @@ export function previewRoute(ctx: VttToolContext, waypoints: Cell[], size: numbe
 /**
  * A dragged token's path to `to` (its top-left) through `stops`, with `map` (what's in its way; null off the grid):
  * smart (`dragPath`), the cheapest way round, falling back to straight when there's none; straight, as it's dragged,
- * what it runs into lit red. Nothing is refused: the drop moves it either way
+ * what it runs into lit red. The steps past the movement it has left this turn (`movementLeft`) are lit red too.
+ * Nothing is refused here: the drop moves it either way, and the game may refuse it. The path's squares (its top-left
+ * at each step, the start first), or null off the grid
  */
 export function previewDrag(
   ctx: VttToolContext,
@@ -35,13 +37,13 @@ export function previewDrag(
   to: Cell,
   map: VttPathMap | null,
   stops: readonly Cell[] = [],
-): void {
+): Cell[] | null {
   const scene = ctx.scene();
   const geometry = ctx.geometry();
-  if (!scene || !geometry) return;
+  if (!scene || !geometry) return null;
   if (!map) {
     previewRoute(ctx, [token.cell, ...stops, to], token.sizeCells);
-    return;
+    return null;
   }
   const from = { x: Math.round(token.cell.x), y: Math.round(token.cell.y) };
   const measureCtx = {
@@ -51,6 +53,7 @@ export function previewDrag(
     terrain: ctx.terrain(),
     rules: shapeRules(ctx.measure.settings(), ctx.system),
   };
+  const left = ctx.movementLeft(token.id);
   if (ctx.dragPath() === 'smart') {
     const points = [from, ...stops, to];
     let via: Cell[] = [from];
@@ -69,8 +72,8 @@ export function previewDrag(
         ...(stops.length ? { stops: [...stops] } : {}),
         ...(note ? { note } : {}),
       };
-      show(ctx, measureView(measureCtx, path, { squares: true, outline: false }));
-      return;
+      show(ctx, pastSpeed(ctx, measureView(measureCtx, path, { squares: true, outline: false }), left));
+      return via;
     }
   }
   const view = routeView(measureCtx, [from, ...stops, to], token.sizeCells, true);
@@ -78,7 +81,25 @@ export function previewDrag(
   const found = routeWarnings(map, cells, map.size);
   const note = routeNote(map, cells, map.size);
   const label = [view.label, found?.warning, note].filter(Boolean).join('; ');
-  show(ctx, found ? { ...view, blocked: found.blocked, label } : { ...view, label });
+  show(ctx, pastSpeed(ctx, found ? { ...view, blocked: found.blocked, label } : { ...view, label }, left));
+  return cells.length ? cells.map((cell) => ({ ...cell })) : null;
+}
+
+/** The steps past `left` (the movement this turn) lit red, and the label saying how far past */
+function pastSpeed(ctx: VttToolContext, view: VttMeasureView, left: number | null): VttMeasureView {
+  const scene = ctx.scene();
+  if (left === null || !scene || view.route.kind !== 'steps' || !ctx.system.stepCosts) return view;
+  const costs = ctx.system.stepCosts(view.route, scene);
+  const total = costs.reduce((sum, cost) => sum + cost, 0);
+  if (total <= left) return view;
+  let spent = 0;
+  const past: Cell[] = [];
+  costs.forEach((cost, i) => {
+    spent += cost;
+    if (spent > left) past.push(view.route.kind === 'steps' ? view.route.cells[i + 1] : { x: 0, y: 0 });
+  });
+  const over = ctx.system.label(total - Math.max(left, 0), scene);
+  return { ...view, blocked: [...(view.blocked ?? []), ...past], label: `${view.label}; ${over} past your speed` };
 }
 
 /**

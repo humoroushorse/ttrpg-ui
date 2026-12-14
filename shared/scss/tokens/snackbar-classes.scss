@@ -1,0 +1,33 @@
+// Every snackbar SharedSnackbarService opens (its panel classes): one width for all, a thin padding instead of
+// Material's, and a state's strip down the start edge. The strip only adds to the text, which says the same.
+.g-snackbar {
+  .mdc-snackbar__surface {
+    box-sizing: border-box;
+
+    // narrower windows: as wide as the overlay lets it, inside Material's own margin
+    width: 28rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.125rem;
+  }
+
+  .mat-mdc-snack-bar-label {
+    padding: 0;
+  }
+}
+
+.g-snackbar-info .mdc-snackbar__surface {
+  border-inline-start: 0.25rem solid var(--g-color-info, var(--g-color-primary));
+}
+
+.g-snackbar-success .mdc-snackbar__surface {
+  border-inline-start: 0.25rem solid var(--g-color-success, var(--g-color-primary));
+}
+
+.g-snackbar-warning .mdc-snackbar__surface {
+  border-inline-start: 0.25rem solid var(--g-color-warning, var(--g-color-error));
+}
+
+.g-snackbar-error .mdc-snackbar__surface {
+  border-inline-start: 0.25rem solid var(--g-color-error);
+}

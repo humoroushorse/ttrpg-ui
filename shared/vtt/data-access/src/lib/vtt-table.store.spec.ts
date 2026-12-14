@@ -174,6 +174,21 @@ describe('VttTableStore', () => {
     expect(store.notice()?.text).toBe("You can't move that token");
   });
 
+  it("sends a drag's path, and leaves a refusal with the game's own reason to the game", () => {
+    const { store, transport } = opened();
+    const path = [
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+      { x: 3, y: 3 },
+    ];
+    store.moveTokens([{ tokenId: 'a', cell: { x: 3, y: 3 }, path }]);
+    expect(transport.sent[0].command).toMatchObject({ type: 'token.move', tokenId: 'a', path });
+    transport.sent[0].reply.error({ status: 409, message: 'It has 5 ft left', code: 'PAST_SPEED' });
+    expect(store.tokens().get('a')?.cell).toEqual({ x: 1, y: 1 });
+    expect(store.notice()).toBeNull();
+    expect(store.refusedMove()).toMatchObject({ moves: [{ tokenId: 'a', path }], error: { code: 'PAST_SPEED' } });
+  });
+
   it('retries a move that never got an answer, with the same command id', () => {
     vi.useFakeTimers();
     const { store, transport } = opened();

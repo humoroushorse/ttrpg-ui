@@ -1,0 +1,154 @@
+@let spellcasting = sheet().spellcasting;
+<mat-card>
+  <mat-card-content>
+    <div class="character-spells">
+      <div class="character-spells-header">
+        <h3 class="g-text-h3 m-0 grow">Spells</h3>
+        @if (campaignId()) {
+          <button
+            mat-icon-button
+            type="button"
+            matTooltip="Refresh slots and active spells"
+            aria-label="Refresh slots and active spells"
+            (click)="refresh()"
+          >
+            <mat-icon>refresh</mat-icon>
+          </button>
+        }
+      </div>
+      @if (spellcasting) {
+        <div class="character-spells-stats">
+          <div class="character-spells-stat">
+            <span class="g-text-label">{{ spellcasting.source }} ({{ spellcasting.ability }})</span>
+          </div>
+          <div class="character-spells-stat">
+            <span class="g-text-label">Save DC</span>
+            <span class="g-text-title"><lib-dnd-sheet-stat [stat]="spellcasting.save_dc" label="Spell save DC" /></span>
+          </div>
+          <div class="character-spells-stat">
+            <span class="g-text-label">Attack</span>
+            <span class="g-text-title"
+              ><lib-dnd-sheet-stat [stat]="spellcasting.attack" label="Spell attack" [bonus]="true"
+            /></span>
+          </div>
+          @if (spellcasting.cantrips; as cantrips) {
+            <div class="character-spells-stat">
+              <span class="g-text-label">Cantrips</span>
+              <span class="g-text-title" [class.g-color-warning]="cantrips.chosen !== cantrips.limit"
+                >{{ cantrips.chosen }} / {{ cantrips.limit }}</span
+              >
+            </div>
+          }
+          @if (spellcasting.prepared; as prepared) {
+            <div class="character-spells-stat">
+              <span class="g-text-label">{{ spellcasting.change === 'level_up' ? 'Learned' : 'Prepared' }}</span>
+              <span class="g-text-title" [class.g-color-warning]="prepared.chosen !== prepared.limit"
+                >{{ prepared.chosen }} / {{ prepared.limit }}</span
+              >
+            </div>
+          }
+        </div>
+      }
+      @if (canCast()) {
+        <div class="character-spells-row">
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="rest('short')">Short rest</button>
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="rest('long')">Long rest</button>
+        </div>
+      }
+      @if (pactSlots()) {
+        @if (card()) {
+          <lib-dnd-vtt-slot-pips
+            [card]="card()"
+            [level]="0"
+            [editable]="canCast()"
+            [busy]="busy()"
+            (slotsChange)="onSlots($event)"
+          />
+        } @else {
+          <p class="g-text-body m-0">
+            Pact slots: {{ pactSlots() }} of {{ ordinal(spellcasting?.pact_slot_level ?? 1) }} level
+          </p>
+        }
+      }
+      @if (activeSpells().length) {
+        <section class="character-spells-section" aria-label="Active spells">
+          <h4 class="g-text-h4 m-0">Active spells</h4>
+          <ul class="character-spells-list">
+            @for (active of activeSpells(); track active.id) {
+              <li class="character-spells-item">
+                <span class="character-spells-name">
+                  <span class="g-text-body">{{ active.spell_name }}</span>
+                  <span class="g-text-body-sm">{{ spellLine(active) }}</span>
+                </span>
+                @if (canCast()) {
+                  <button mat-button type="button" [disabled]="busy()" (click)="endSpell(active)">
+                    {{ active.placement === 'waiting' ? 'Cancel' : 'End' }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @for (group of levels(); track group.level) {
+        <section class="character-spells-section" [attr.aria-label]="group.label">
+          <div class="character-spells-level">
+            <h4 class="g-text-h4 m-0">{{ group.label }}</h4>
+            @if (group.level && slotsAt(group.level)) {
+              @if (card()) {
+                <lib-dnd-vtt-slot-pips
+                  [card]="card()"
+                  [level]="group.level"
+                  [editable]="canCast()"
+                  [busy]="busy()"
+                  (slotsChange)="onSlots($event)"
+                />
+              } @else {
+                <span class="g-text-body-sm">{{ slotsAt(group.level) }} slots</span>
+              }
+            }
+          </div>
+          <ul class="character-spells-list">
+            @for (spell of group.spells; track spell.key) {
+              <li class="character-spells-item">
+                <span class="character-spells-name">
+                  <lib-dnd-catalog-link
+                    class="g-text-body"
+                    path="spells"
+                    [slug]="spell.slug"
+                    [source]="spell.source_slug"
+                    [text]="spell.name"
+                  />
+                  <span class="g-text-body-sm">{{ meta(spell) }}</span>
+                  @if (fromLine(spell); as from) {
+                    <span class="g-text-body-sm">{{ from }}</span>
+                  }
+                </span>
+                @if (canCast() && !spell.in_book) {
+                  <button mat-stroked-button type="button" [disabled]="busy()" (click)="cast(spell)">Cast</button>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        @if (!spells.isLoading()) {
+          <p class="g-text-body m-0">No spells yet.</p>
+        }
+      }
+      @if (campaignId() && !card()) {
+        <p class="g-text-body-sm m-0">Slots used and casting come from the campaign's table.</p>
+      }
+      @if (canPrepare()) {
+        <div>
+          <button mat-button type="button" [attr.aria-expanded]="preparing()" (click)="preparing.set(!preparing())">
+            <mat-icon>{{ preparing() ? 'expand_less' : 'expand_more' }}</mat-icon> Change prepared spells
+          </button>
+        </div>
+        @if (preparing()) {
+          <ng-content select="[sheetPrepare]" />
+        }
+      }
+    </div>
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,39 @@
+.dnd-vtt-links,
+.dnd-vtt-links-form,
+.dnd-vtt-links-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-links-heading,
+.dnd-vtt-links-end,
+.dnd-vtt-links-actions {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-links-actions {
+  justify-content: flex-end;
+}
+
+.dnd-vtt-links-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-sm);
+  list-style: none;
+}
+
+.dnd-vtt-links-item {
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border: thin solid var(--g-color-outline-variant);
+  border-radius: 0.5rem;
+}
+
+// the icon beside its end's two lines, not on their baseline
+.dnd-vtt-links-icon {
+  align-self: center;
+}

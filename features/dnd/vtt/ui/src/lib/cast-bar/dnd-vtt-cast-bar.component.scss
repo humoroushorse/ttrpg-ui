@@ -1,0 +1,39 @@
+.dnd-vtt-cast {
+  display: flex;
+  max-width: 28rem;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-cast-options {
+  flex-wrap: wrap;
+}
+
+.dnd-vtt-cast-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-cast-size {
+  width: 7rem;
+}
+
+.dnd-vtt-cast-keys {
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border: thin dashed var(--g-color-outline);
+  border-radius: 0.5rem;
+
+  &:focus-visible {
+    outline: medium solid var(--g-color-primary);
+  }
+}
+
+.dnd-vtt-cast-actions {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}

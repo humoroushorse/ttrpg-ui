@@ -1,19 +1,34 @@
 import { inject, Signal } from '@angular/core';
 import { signalStoreFeature, type, withMethods } from '@ngrx/signals';
-import { VttRole, VttScene, VttToken } from '@ttrpg-ui/shared/vtt/models';
+import { Observable } from 'rxjs';
+import { VttRole, VttScene, VttSystemFeed, VttToken } from '@ttrpg-ui/shared/vtt/models';
+import { VttRefusedMove } from '@ttrpg-ui/shared/vtt/data-access';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { tableRequests } from './dnd-vtt-requests';
 import { DndVttTransport } from './dnd-vtt.transport';
+import { withDndSpells } from './dnd-vtt-spells.store';
+import { withDndTurn } from './dnd-vtt-turn.store';
 
 type Data = DndVttModels.Vtt.DndTokenData;
 
-/** Play on the scene shown: hit points, effects, concentration, and who sees a token. After withVttTable */
+/**
+ * Play on the scene shown: hit points, effects, concentration, and who sees a token; casting and active spells
+ * (withDndSpells), a turn's actions and movement (withDndTurn), here since a signalStore takes 15 features. After
+ * withVttTable
+ */
 export function withDndPlay() {
   return signalStoreFeature(
     {
-      state: type<{ tableId: string | null; scene: VttScene | null; role: VttRole | null; busy: boolean }>(),
-      props: type<{ tokens: Signal<ReadonlyMap<string, VttToken<Data>>> }>(),
+      state: type<{
+        tableId: string | null;
+        scene: VttScene | null;
+        role: VttRole | null;
+        userId: string | null;
+        busy: boolean;
+        refusedMove: VttRefusedMove | null;
+      }>(),
+      props: type<{ tokens: Signal<ReadonlyMap<string, VttToken<Data>>>; systemFeed: Observable<VttSystemFeed> }>(),
     },
     withMethods((store, transport = inject(DndVttTransport), notifications = inject(SharedNotificationService)) => {
       const { command } = tableRequests(store, transport, notifications);
@@ -77,5 +92,7 @@ export function withDndPlay() {
         },
       };
     }),
+    withDndSpells(),
+    withDndTurn(),
   );
 }

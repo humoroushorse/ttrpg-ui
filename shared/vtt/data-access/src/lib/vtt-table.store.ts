@@ -14,6 +14,7 @@ import {
   Cell,
   isVttError,
   VTT_TRANSPORT,
+  VttError,
   VttEvent,
   VttPing,
   VttRole,
@@ -86,6 +87,15 @@ export interface VttTableState<TData = unknown> {
   /** The last few pings, newest last */
   pings: readonly VttPing[];
   notice: VttNotice | null;
+  /** the last move the server refused with a game's own reason (VttError.code), for the game to explain */
+  refusedMove: VttRefusedMove | null;
+}
+
+export interface VttRefusedMove {
+  /** increasing, so the same refusal twice still shows twice */
+  id: number;
+  moves: readonly VttTokenMove[];
+  error: VttError;
 }
 
 const KEEP_PINGS = 20;
@@ -116,6 +126,7 @@ function initialState<TData>(): VttTableState<TData> {
     tool: 'select',
     pings: [],
     notice: null,
+    refusedMove: null,
   };
 }
 
@@ -212,6 +223,10 @@ export function withVttTable<TData = unknown>() {
               patchState(store, { moves: answeredMoves(store.moves(), ids, ticket, seq, store.seq()) }),
             error: (error: unknown) => {
               patchState(store, { moves: failedMoves(store.moves(), ids, ticket) });
+              if (isVttError(error) && error.code) {
+                patchState(store, { refusedMove: { id: ++noticeIds, moves, error } });
+                return;
+              }
               say(
                 moveError(
                   error,

@@ -27,6 +27,8 @@ interface Press {
   map: VttPathMap | null;
   /** one token's stops on the way (its top-left at each); the drop still moves it where it's let go */
   stops: Cell[];
+  /** one token's path as last shown, sent with the move for a game that counts it */
+  path: Cell[] | null;
 }
 
 /** Off the grid: kept to a hundredth of a cell, so positions stay short */
@@ -103,6 +105,7 @@ class SelectTool implements VttToolHandler {
       moves: [],
       map: snaps && scene ? pathMap(scene, inTheWay, token, this.ctx.system, this.ctx.terrain(), this.explain()) : null,
       stops: [],
+      path: null,
     };
     if (token.canMove) {
       this.ctx.tokens.startDrag(this.press.group.map((t) => t.id));
@@ -160,6 +163,7 @@ class SelectTool implements VttToolHandler {
   /** the path: one token's through its stops, warned of or found round; a group's lead, and every end */
   private showDrag(press: Press, offGrid: boolean): void {
     const { moves, token } = press;
+    press.path = null;
     if (!moves.length) {
       this.ctx.preview.clear();
       return;
@@ -168,9 +172,10 @@ class SelectTool implements VttToolHandler {
     const map = offGrid ? null : press.map;
     if (press.group.length > 1 && map) {
       const sizes = new Map(press.group.map((t) => [t.id, t.sizeCells]));
+      press.path = null;
       previewGroup(this.ctx, token, moves, sizes, map);
     } else {
-      previewDrag(this.ctx, token, moves[0].cell, map, press.group.length === 1 ? press.stops : []);
+      press.path = previewDrag(this.ctx, token, moves[0].cell, map, press.group.length === 1 ? press.stops : []);
     }
   }
 
@@ -203,7 +208,11 @@ class SelectTool implements VttToolHandler {
       );
       this.ctx.setCursor('grab');
     }
-    if (moves.length) this.ctx.emit.move(moves);
+    const path = press.path;
+    const ends = path?.at(-1);
+    if (moves.length === 1 && path && ends && sameCell(ends, moves[0].cell))
+      this.ctx.emit.move([{ ...moves[0], path }]);
+    else if (moves.length) this.ctx.emit.move(moves);
     else if (press.aloneOnClick) this.ctx.emit.select(press.token.id);
     this.hoverKey = '';
   }

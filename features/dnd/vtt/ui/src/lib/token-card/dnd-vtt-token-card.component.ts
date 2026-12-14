@@ -27,6 +27,13 @@ interface Numbers {
   armorClass: number | null;
 }
 
+/** A scene link the token is on, as the frame offers it */
+export interface DndVttPassage {
+  linkId: string;
+  /** "Go Upstairs" */
+  label: string;
+}
+
 /**
  * The clicked token's frame, docked in the corner like a game's target frame: its portrait and name, hit
  * points (numbers for the DM and whoever plays it, the cue or a locked bar for others), AC and the sheet's
@@ -73,12 +80,20 @@ export class DndVttTokenCardComponent {
   readonly onMap = input(true);
   /** DMs: scene names, to say where an away token's players are */
   readonly sceneNames = input<ReadonlyMap<string, string>>(new Map());
+  /** a marker's controlling character's name ("Kira's summon"); null: none */
+  readonly controllerName = input<string | null>(null);
+  /** DMs: the scene links it's on, to send it through ("Go Upstairs") */
+  readonly passages = input<readonly DndVttPassage[]>([]);
 
   /** "only its players see it", "hidden from players"; empty when everyone sees it */
   protected readonly visibilityWords = computed(
     () => DndVttModels.Vtt.VISIBILITY_WORDS[DndVttModels.Vtt.visibilityOf(this.token())],
   );
   readonly tokenRemove = output<string>();
+  /** DMs: a summon breaks free of its controller (hostile, controlled by nobody) */
+  readonly breakFree = output<string>();
+  /** a link's id: through it */
+  readonly goThrough = output<string>();
   readonly dismiss = output<void>();
   readonly healthChange = output<{ target: Target; change: DndVttModels.Vtt.DndHealthChange }>();
   readonly undo = output<Target>();

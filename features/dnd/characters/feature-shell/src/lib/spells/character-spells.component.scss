@@ -1,0 +1,49 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+.character-spells {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.character-spells-header,
+.character-spells-row,
+.character-spells-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.character-spells-stats {
+  display: grid;
+  gap: var(--g-spacing-md);
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.character-spells-stat,
+.character-spells-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.character-spells-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.character-spells-item {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.character-spells-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}

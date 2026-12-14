@@ -31,11 +31,8 @@ export class TableAreaPicker {
     const areas = this.store.areas();
     if (this.store.role() === 'gm') return new Set(areas.map((a) => a.id));
     const mine = new Set(this.store.mine().map((c) => c.id));
-    return new Set(
-      areas
-        .filter((a) => a.kind === 'spell' && a.caster_character_id && mine.has(a.caster_character_id))
-        .map((a) => a.id),
-    );
+    const userId = this.store.userId();
+    return new Set(areas.filter((a) => DndVttModels.Areas.ownSpellArea(a, mine, userId)).map((a) => a.id));
   });
   /** whether the viewer gets the Areas tool: DMs, and players with spell areas of their own */
   readonly offered = computed(() => this.store.role() === 'gm' || this.movable().size > 0);

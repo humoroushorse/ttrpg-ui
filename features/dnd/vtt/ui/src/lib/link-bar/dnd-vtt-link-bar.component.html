@@ -1,0 +1,19 @@
+<section class="dnd-vtt-link-bar" [attr.aria-label]="title()">
+  <p class="g-text-title m-0">{{ title() }}</p>
+  <p class="g-text-body-sm m-0" role="status">{{ hint() }}</p>
+  <!-- the keyboard's way to pick: its own focus, so the arrows don't move tokens or the page -->
+  <div
+    #keys
+    class="dnd-vtt-link-bar-keys g-text-body-sm"
+    tabindex="0"
+    role="group"
+    aria-roledescription="cell cursor"
+    [attr.aria-label]="'Pick with the keyboard: arrow keys move the cursor, Enter places it there. ' + cursorLabel()"
+    (keydown)="onKey($event)"
+  >
+    {{ cursorLabel() || 'Arrow keys move the cursor' }}
+  </div>
+  <div class="dnd-vtt-link-bar-actions">
+    <button mat-button type="button" (click)="linkCancel.emit()">Cancel</button>
+  </div>
+</section>

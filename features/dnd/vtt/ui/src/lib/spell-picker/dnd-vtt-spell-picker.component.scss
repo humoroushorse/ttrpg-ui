@@ -1,0 +1,38 @@
+.dnd-vtt-spells {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-vtt-spells-row {
+  display: grid;
+  gap: var(--g-spacing-sm);
+  grid-template-columns: 1fr 1fr;
+}
+
+.dnd-vtt-spells-row-one {
+  grid-template-columns: 1fr;
+}
+
+.dnd-vtt-spells-list-pick {
+  align-self: flex-start;
+}
+
+.dnd-vtt-spells-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-vtt-spells-item {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-spells-meta {
+  display: block;
+}

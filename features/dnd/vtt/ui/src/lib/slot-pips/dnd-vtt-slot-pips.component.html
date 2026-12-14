@@ -1,0 +1,28 @@
+@for (row of rows(); track row.label) {
+  <div
+    class="dnd-vtt-slot-pips"
+    role="group"
+    [attr.aria-label]="row.label + ': ' + row.used + ' of ' + row.have + ' used'"
+  >
+    <span class="g-text-body-sm dnd-vtt-slot-pips-level">{{ row.label }}</span>
+    @for (pip of row.pips; track pip) {
+      @if (editable()) {
+        <button
+          mat-icon-button
+          type="button"
+          [attr.aria-pressed]="pip < row.used"
+          [matTooltip]="pipLabel(row, pip)"
+          [attr.aria-label]="pipLabel(row, pip)"
+          [disabled]="busy()"
+          (click)="togglePip(row, pip)"
+        >
+          <mat-icon>{{ pip < row.used ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+        </button>
+      } @else {
+        <mat-icon [attr.aria-label]="pipLabel(row, pip)" aria-hidden="false">
+          {{ pip < row.used ? 'radio_button_checked' : 'radio_button_unchecked' }}
+        </mat-icon>
+      }
+    }
+  </div>
+}

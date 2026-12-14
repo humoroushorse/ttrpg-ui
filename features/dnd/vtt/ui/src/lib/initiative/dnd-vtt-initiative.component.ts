@@ -37,6 +37,8 @@ interface Row {
   current: boolean;
   /** its player is on another scene */
   away: boolean;
+  /** its token went to another scene through a link; still in this fight */
+  elsewhere: boolean;
 }
 
 /** The fight's order along the top: the round, whose turn it is, and the turn and initiative controls */
@@ -104,6 +106,7 @@ export class DndVttInitiativeComponent {
       ...combatantFace(combatant, this.tokens()),
       current: combatant.id === encounter.turn_combatant_id,
       away: this.tokens().get(combatant.token_id)?.data.away ?? false,
+      elsewhere: combatant.elsewhere ?? false,
     }));
   });
   /** the order turns go round */

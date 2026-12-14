@@ -22,6 +22,9 @@
           · {{ words }}
         }
       </p>
+      @if (controllerName(); as owner) {
+        <p class="g-text-body-sm m-0">{{ owner }}'s summon</p>
+      }
     </div>
     @if (onMap()) {
       <lib-vtt-panel-move />
@@ -230,6 +233,16 @@
     @if (gm() && selected.data.monsterId; as monsterId) {
       <button mat-stroked-button type="button" (click)="statBlockOpen.emit(monsterId)">
         <mat-icon>menu_book</mat-icon> Stat block
+      </button>
+    }
+    @for (passage of passages(); track passage.linkId) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="goThrough.emit(passage.linkId)">
+        <mat-icon>meeting_room</mat-icon> {{ passage.label }}
+      </button>
+    }
+    @if (gm() && selected.data.controllerCharacterId) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="breakFree.emit(selected.id)">
+        <mat-icon>link_off</mat-icon> Breaks free
       </button>
     }
     @if (gm()) {

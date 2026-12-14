@@ -23,6 +23,7 @@ import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/loca
 import { SHARED_CORE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/core/models';
 import { AppTheme, SHARED_THEME_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/theme/models';
 import { AuthInterceptors } from '@ttrpg-ui/features/auth/util';
+import { provideSharedSnackbar } from '@ttrpg-ui/shared/notification/ui';
 
 const themes: AppTheme[] = [
   { viewValue: 'dark', path: 'default-theme-dark.css', isDark: true },
@@ -44,6 +45,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
     provideAnimationsAsync(),
+    provideSharedSnackbar({ horizontalPosition: 'center', verticalPosition: 'bottom' }),
     provideZonelessChangeDetection(),
     provideRouter(appRoutes),
     provideHttpClient(withFetch(), withInterceptors([AuthInterceptors.authInterceptor])),

@@ -21,6 +21,9 @@
   left: var(--g-spacing-sm);
   display: flex;
   align-items: flex-start;
+
+  // the bar's own width, so the panels and a narrow window squeeze it alike
+  container: dnd-vtt-top / inline-size;
   gap: var(--g-spacing-sm);
   pointer-events: none;
 }
@@ -122,6 +125,18 @@
   flex-direction: column;
 }
 
+// bottom right, beside the token list
+.dnd-vtt-active-spells {
+  position: absolute;
+  right: calc(var(--g-spacing-sm) * 2 + 20rem);
+  bottom: var(--g-spacing-sm);
+  display: flex;
+  width: 20rem;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  max-height: 40%;
+  flex-direction: column;
+}
+
 // beside DM tools, where it opens from
 .dnd-vtt-stat-block {
   position: absolute;
@@ -191,10 +206,63 @@
   pointer-events: auto;
 }
 
-.dnd-vtt-curtain-banner {
+.dnd-vtt-curtain-banner,
+.dnd-vtt-viewing {
   display: inline-flex;
-  align-items: baseline;
+  min-width: 0;
+  align-items: center;
   gap: var(--g-spacing-xs);
+}
+
+// whom the view is as, over where they really are: two short lines rather than a wrapped block
+.dnd-vtt-viewing-text {
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 16rem;
+  flex-direction: column;
+}
+
+.dnd-vtt-viewing-line,
+.dnd-vtt-action-label,
+.dnd-vtt-back-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// a button down to its icon, where the bar is short of room; its tooltip and aria-label say what it does
+@mixin icon-only {
+  --mat-button-filled-horizontal-padding: var(--g-spacing-sm);
+  --mat-button-filled-icon-offset: 0;
+  --mat-button-filled-icon-spacing: 0;
+  --mat-button-outlined-horizontal-padding: var(--g-spacing-sm);
+  --mat-button-outlined-icon-offset: 0;
+  --mat-button-outlined-icon-spacing: 0;
+
+  min-width: 0;
+}
+
+// the DM's buttons first, in a window narrower than they all need
+@container dnd-vtt-top (width < 80rem) {
+  .dnd-vtt-action {
+    @include icon-only;
+  }
+
+  .dnd-vtt-action-label {
+    display: none;
+  }
+}
+
+// a player's bar has room for Back to DM view down to a narrow window
+@container dnd-vtt-top (width < 48rem) {
+  .dnd-vtt-back {
+    @include icon-only;
+  }
+
+  .dnd-vtt-back-label {
+    display: none;
+  }
 }
 
 // beside the pointer, never in its way
@@ -218,4 +286,11 @@
   max-width: calc(100% - 2 * var(--g-spacing-sm));
   max-height: 40%;
   flex-direction: column;
+}
+
+// the tray's spell picker, under its heading
+.dnd-vtt-tray-spells {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
 }

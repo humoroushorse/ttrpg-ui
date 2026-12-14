@@ -8,6 +8,7 @@ import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttNewArea } from '@ttrpg-ui/features/dnd/vtt/ui';
 import { TableAreaPicker } from './table-area-picker';
+import { TableLinks } from './table-links';
 
 const { AREA_KINDS, areaDescription } = DndVttModels.Areas;
 
@@ -38,6 +39,7 @@ export class TableAreas {
   private readonly settings = inject(VttSettingsService);
   private readonly system = inject(VTT_SYSTEM);
   private readonly picker = inject(TableAreaPicker);
+  private readonly links = inject(TableLinks);
   readonly drawing = signal<Drawing | null>(null);
   /** how the mouse and the keyboard draw: the brush, or a shape that marks or unmarks */
   readonly pen = signal<VttCellsPen>({ shape: 'brush', mark: true });
@@ -62,15 +64,17 @@ export class TableAreas {
     return `${place}; the ${this.pen().shape} ${this.pen().mark ? 'marks' : 'unmarks'} ${countOf(this.shapeCells().length)}`;
   });
 
-  /** the areas under the mouse, and where */
+  /** the areas and scene link ends under the mouse, and where */
   readonly hover = signal<{ areaIds: string[]; client: VttPoint } | null>(null);
   readonly hoverText = computed(() => {
     const hover = this.hover();
     if (!hover) return null;
-    const areas = this.store.areas().filter((area) => hover.areaIds.includes(area.id));
-    return areas.length
-      ? { client: hover.client, areas: areas.map((a) => ({ id: a.id, name: a.name, description: areaDescription(a) })) }
-      : null;
+    const areas = this.store
+      .areas()
+      .filter((area) => hover.areaIds.includes(area.id))
+      .map((a) => ({ id: a.id, name: a.name, description: areaDescription(a) }));
+    const entries = [...areas, ...this.links.hoverEntries(hover.areaIds)];
+    return entries.length ? { client: hover.client, areas: entries } : null;
   });
 
   /**
@@ -108,12 +112,11 @@ export class TableAreas {
     return out;
   });
 
-  /** A player's own spell areas (characters they own), which they change and remove themselves */
+  /** A player's own spell areas (characters they own, or drawn by them with no caster), which they change themselves */
   readonly ownSpellAreas = computed(() => {
     const mine = new Set(this.store.mine().map((c) => c.id));
-    return this.store
-      .areas()
-      .filter((a) => a.kind === 'spell' && !!a.caster_character_id && mine.has(a.caster_character_id));
+    const userId = this.store.userId();
+    return this.store.areas().filter((a) => DndVttModels.Areas.ownSpellArea(a, mine, userId));
   });
 
   /** Who a player's new spell area can be cast by: their own characters, when the table lets players draw them */

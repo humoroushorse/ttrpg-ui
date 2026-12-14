@@ -18,14 +18,22 @@ export interface TableMenuActions {
   removeToken(tokenId: string): void;
   /** DM tools at a tab (1 tokens, 2 monsters, 3 saved markers), with the spot picked for the next one */
   openGmTab(cell: Cell, tab: number): void;
-  /** a player's tray, with the spot picked for their next summon */
-  summonAt(cell: Cell): void;
+  /** the summon panel, its cursor at the spot */
+  summonCreature(cell: Cell): void;
+  /** DMs: a summon out of its summoner's control */
+  breakFree(tokenId: string): void;
   redrawArea(areaId: string): void;
+  /** a cast picked up again, on the cursor with its bar */
+  editCast(area: DndVttModels.Areas.VttAreaSchema): void;
   /** asks first */
   removeArea(area: DndVttModels.Areas.VttAreaSchema): void;
+  /** DMs: the scene link end on the tile, as a submenu */
+  linksAt(cell: Cell): MenuItem[];
+  /** "Go Upstairs" for each link the token is on that the viewer may send it through */
+  passagesOf(token: VttToken<DndVttModels.Vtt.DndTokenData>): MenuItem[];
 }
 
-/** A right-click on the map: what can be done on the token there, or the empty spot, then the areas there */
+/** A right-click on the map: what can be done on the token there, or the empty spot, then the areas and link there */
 export function tableMenuItems(
   at: VttContextMenu,
   store: InstanceType<typeof DndVttTableStore>,
@@ -34,7 +42,11 @@ export function tableMenuItems(
 ): MenuItem[] {
   const here = floorCell(at.cell);
   const areas = store.areas().filter((area) => runsContain(area.cells, here));
-  return [...spotItems(at, store, gm, actions), ...areas.flatMap((area) => areaItem(area, store, gm, actions) ?? [])];
+  return [
+    ...spotItems(at, store, gm, actions),
+    ...areas.flatMap((area) => areaItem(area, store, gm, actions) ?? []),
+    ...actions.linksAt(here),
+  ];
 }
 
 /**
@@ -47,7 +59,8 @@ export function areaItem(
   gm: boolean,
   actions: TableMenuActions,
 ): MenuItem | null {
-  const theirs = area.kind === 'spell' && store.mine().some((c) => c.id === area.caster_character_id);
+  const mine = new Set(store.mine().map((c) => c.id));
+  const theirs = DndVttModels.Areas.ownSpellArea(area, mine, store.userId());
   if (!gm && !theirs) return null;
   const change = (fields: DndVttModels.Areas.DndAreaFields) => () => store.updateArea(area.id, fields);
   return {
@@ -64,7 +77,9 @@ export function areaItem(
             run: change({ shown: false }),
           }
         : { label: gm ? 'Show to players' : 'Show to the others', icon: 'visibility', run: change({ shown: true }) },
-      { label: 'Redraw', icon: 'draw', run: () => actions.redrawArea(area.id) },
+      area.shape && area.spell_id
+        ? { label: 'Edit cast', icon: 'auto_fix_high', run: () => actions.editCast(area) }
+        : { label: 'Redraw', icon: 'draw', run: () => actions.redrawArea(area.id) },
       { label: 'Delete…', icon: 'delete', run: () => actions.removeArea(area) },
     ],
   };
@@ -81,6 +96,7 @@ function spotItems(
   const items: MenuItem[] = [];
   if (token) {
     items.push({ label: `${token.name || 'Token'}: details`, icon: 'info', run: () => store.select(token.id) });
+    items.push(...actions.passagesOf(token));
     const sheet = actions.sheetOf(token);
     if (sheet) items.push({ label: 'View sheet', icon: 'open_in_new', run: () => actions.openSheet(sheet) });
     // the server decides who may add what; a player with a character can cast on anything they see
@@ -97,6 +113,9 @@ function spotItems(
       items.push(whoSeesIt(token, store));
       if (token.data.monsterId) {
         items.push({ label: 'Stat block', icon: 'menu_book', run: () => store.openStatBlockOf(token.id) });
+      }
+      if (token.data.controllerCharacterId && !token.data.characterId) {
+        items.push({ label: 'Breaks free', icon: 'link_off', run: () => actions.breakFree(token.id) });
       }
       if (token.data.kind === 'marker') {
         // its settings, to place again in any scene (DM tools → Saved)
@@ -146,11 +165,12 @@ function spotItems(
     items.push({ label: 'Place a marker here…', icon: 'add_location', run: () => actions.openGmTab(cell, 1) });
     items.push({ label: 'Place a monster here…', icon: 'pets', run: () => actions.openGmTab(cell, 2) });
     items.push({ label: 'Place a saved marker here…', icon: 'bookmarks', run: () => actions.openGmTab(cell, 3) });
+    items.push({ label: 'Summon here…', icon: 'pets', run: () => actions.summonCreature(cell) });
     return items;
   }
   for (const c of store.placeable()) items.push(place(c));
   if (store.canSummon() && store.mine().length) {
-    items.push({ label: 'Summon here…', icon: 'pets', run: () => actions.summonAt(cell) });
+    items.push({ label: 'Summon here…', icon: 'pets', run: () => actions.summonCreature(cell) });
   }
   return items;
 }

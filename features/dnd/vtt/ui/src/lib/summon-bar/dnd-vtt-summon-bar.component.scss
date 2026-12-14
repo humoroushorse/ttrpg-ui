@@ -1,0 +1,72 @@
+.dnd-vtt-summon {
+  display: flex;
+  overflow: auto;
+  max-width: 28rem;
+  max-height: 36rem;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-summon-options {
+  flex-wrap: wrap;
+}
+
+.dnd-vtt-summon-list {
+  display: flex;
+  overflow: auto;
+  max-height: 16rem;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-vtt-summon-item {
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-summon-grip {
+  flex: none;
+}
+
+.dnd-vtt-summon-meta {
+  display: block;
+}
+
+.dnd-vtt-summon-custom {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-vtt-summon-size {
+  width: 8rem;
+}
+
+.dnd-vtt-summon-keys {
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border: thin dashed var(--g-color-outline);
+  border-radius: 0.5rem;
+
+  &:focus-visible {
+    outline: medium solid var(--g-color-primary);
+  }
+}
+
+.dnd-vtt-summon-actions {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}
+
+// the creature being placed: filled, as the toolbar's current tool is
+.dnd-vtt-summon-current {
+  background: var(--g-color-primary-container, color-mix(in srgb, var(--g-color-primary) 20%, transparent));
+}

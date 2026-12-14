@@ -1,0 +1,121 @@
+<section class="dnd-vtt-summon" [attr.aria-label]="summon().title">
+  <p class="g-text-title m-0">{{ summon().title }}</p>
+  @if (summon().spell; as spell) {
+    <p class="g-text-body-sm m-0">
+      From
+      <lib-dnd-catalog-link path="spells" [slug]="spell.slug" [source]="spell.source" [text]="spell.name" />
+    </p>
+  }
+  @if (summon().options.length > 1) {
+    <mat-button-toggle-group
+      class="dnd-vtt-summon-options"
+      aria-label="Which"
+      [value]="summon().option"
+      (change)="optionChange.emit($event.value)"
+    >
+      @for (option of summon().options; track option.index) {
+        <mat-button-toggle [value]="option.index">{{ option.label }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  }
+  @if (summon().controlNote; as note) {
+    <p class="g-text-body-sm g-color-warning m-0">Control can end: {{ note }}.</p>
+  }
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Controlled by</mat-label>
+    <mat-select canSelectNullableOptions [value]="summon().controllerId" (valueChange)="controllerChange.emit($event)">
+      @if (summon().gm) {
+        <mat-option [value]="null">Nobody (the DM moves it)</mat-option>
+      }
+      @for (c of summon().controllers; track c.id) {
+        <mat-option [value]="c.id">{{ c.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  @if (summon().searchable) {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Search by name</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput type="search" [formField]="searchForm.name" />
+    </mat-form-field>
+  }
+  <ul class="dnd-vtt-summon-list" aria-label="Creatures">
+    @for (row of summon().rows; track row.creature.id) {
+      <li class="dnd-vtt-summon-item" draggable="true" (dragstart)="onDragStart($event, row.creature)">
+        <mat-icon class="dnd-vtt-summon-grip" aria-hidden="true">drag_indicator</mat-icon>
+        <span class="grow">
+          <lib-dnd-catalog-link
+            class="g-text-body"
+            path="monsters"
+            [slug]="row.creature.slug"
+            [source]="row.creature.source_slug"
+            [text]="row.creature.name"
+          />
+          <span class="g-text-body-sm dnd-vtt-summon-meta">
+            CR {{ row.creature.challenge_rating ?? '—' }} · {{ sizeLabel(row.creature) }}
+            @if (!row.creature.is_srd) {
+              <span class="g-color-warning">· Not in the SRD</span>
+            }
+            @if (row.placed.length) {
+              · {{ row.placed.length }} placed: {{ row.placed.join(', ') }}
+            }
+          </span>
+        </span>
+        <button
+          mat-stroked-button
+          type="button"
+          [class.dnd-vtt-summon-current]="row.creature.id === summon().currentId"
+          [attr.aria-pressed]="row.creature.id === summon().currentId"
+          (click)="pick.emit(row.creature.id)"
+        >
+          {{ row.creature.id === summon().currentId ? 'Placing' : 'Pick' }}
+        </button>
+      </li>
+    } @empty {
+      <li class="g-text-body-sm">No creatures match.</li>
+    }
+  </ul>
+  @if (!summon().spell) {
+    <form class="dnd-vtt-summon-custom" aria-label="A custom summon" [formRoot]="customForm">
+      <mat-form-field class="grow">
+        <mat-label>Or a custom one: its name</mat-label>
+        <input matInput [formField]="customForm.name" />
+        <mat-error>Give it a name</mat-error>
+      </mat-form-field>
+      <mat-form-field class="dnd-vtt-summon-size">
+        <mat-label>Size</mat-label>
+        <mat-select [formField]="customForm.sizeCells">
+          @for (s of sizes; track s.cells) {
+            <mat-option [value]="s.cells">{{ s.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button type="submit">Place it</button>
+    </form>
+  }
+  <p class="g-text-body-sm m-0" role="status" [class.g-color-error]="summon().warning">{{ summon().label }}</p>
+  <!-- the keyboard's way to place one: its own focus, so the arrows don't move tokens or the page -->
+  <div
+    #keys
+    class="dnd-vtt-summon-keys g-text-body-sm"
+    tabindex="0"
+    role="group"
+    aria-roledescription="cell cursor"
+    [attr.aria-label]="
+      'Place with the keyboard: arrow keys move the cursor, Space or Enter puts one down, Esc stops. ' + cursorLabel()
+    "
+    (keydown)="onKey($event)"
+  >
+    {{ cursorLabel() }}
+  </div>
+  <div class="dnd-vtt-summon-actions">
+    <span class="g-text-label-sm grow">
+      @if (summon().progress; as progress) {
+        Next: {{ progress.next }} of {{ progress.count }}{{ progress.upTo ? ' at most' : '' }}
+      } @else {
+        Click the map or drag a creature to put one down
+      }
+    </span>
+    <button mat-flat-button type="button" (click)="done.emit()">Done</button>
+  </div>
+</section>

@@ -27,7 +27,7 @@ export function movesToSend(
 export function moveCommand(sceneId: string, moves: readonly VttTokenMove[]): VttCommand {
   const commandId = newId();
   return moves.length === 1
-    ? { type: 'token.move', commandId, sceneId, tokenId: moves[0].tokenId, cell: moves[0].cell }
+    ? { type: 'token.move', commandId, sceneId, tokenId: moves[0].tokenId, cell: moves[0].cell, path: moves[0].path }
     : { type: 'tokens.move', commandId, sceneId, moves: [...moves] };
 }
 

@@ -29,44 +29,14 @@
     </ul>
   }
   @if (canSummon() && mine().length) {
-    <form class="dnd-vtt-player-tray-form" aria-label="Summon or familiar" [formRoot]="summonForm">
-      <h4 class="g-text-h4 m-0">Summon or familiar</h4>
-      <mat-form-field>
-        <mat-label>Name</mat-label>
-        <input matInput [formField]="summonForm.name" />
-        <mat-error>Give it a name</mat-error>
-      </mat-form-field>
-      <div class="dnd-vtt-player-tray-row">
-        <mat-form-field>
-          <mat-label>Controlled by</mat-label>
-          <mat-select [formField]="summonForm.controllerCharacterId">
-            @for (c of mine(); track c.id) {
-              <mat-option [value]="c.id">{{ c.name }}</mat-option>
-            }
-          </mat-select>
-          <mat-error>Pick whose it is</mat-error>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>Size</mat-label>
-          <mat-select [formField]="summonForm.sizeCells">
-            @for (s of sizes; track s.cells) {
-              <mat-option [value]="s.cells">{{ s.label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
-      @if (summonAt(); as at) {
-        <p class="g-text-body-sm m-0">
-          Goes at the spot picked on the map ({{ at.x }}, {{ at.y }}).
-          <button mat-button type="button" (click)="clearSummonAt.emit()">Next to them</button>
-        </p>
-      }
-      <button mat-flat-button type="submit" [showProgress]="busy()">
-        <mat-icon>add</mat-icon> Place it
-        <mat-spinner progressIndicator diameter="18" aria-label="Placing it" />
+    <section class="dnd-vtt-player-tray-form" aria-labelledby="dnd-vtt-tray-summons">
+      <h4 id="dnd-vtt-tray-summons" class="g-text-h4 m-0">Summons and familiars</h4>
+      <p class="g-text-body-sm m-0">A creature from the catalog, or a custom one, for a character of yours.</p>
+      <button mat-stroked-button type="button" (click)="summonCreature.emit()">
+        <mat-icon>pets</mat-icon> Summon a creature
       </button>
       <p class="g-text-body-sm m-0">You move it; right-click it to dismiss it.</p>
-    </form>
+    </section>
   }
   <!-- the page's own parts: a player's spell areas -->
   <ng-content />

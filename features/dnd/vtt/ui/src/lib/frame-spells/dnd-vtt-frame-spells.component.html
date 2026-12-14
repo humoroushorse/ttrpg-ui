@@ -1,0 +1,54 @@
+<div class="dnd-vtt-frame-spells">
+  <div class="dnd-vtt-frame-spells-row" role="group" aria-label="What it can do">
+    <button mat-stroked-button type="button" (click)="listOpen.emit('action')">Action</button>
+    <button mat-stroked-button type="button" (click)="listOpen.emit('bonus_action')">Bonus action</button>
+    <button mat-stroked-button type="button" (click)="listOpen.emit('reaction')">Reaction</button>
+  </div>
+  @if (hasSlots()) {
+    <div class="dnd-vtt-frame-spells-slots">
+      <span class="g-text-label">Spell slots</span>
+      <lib-dnd-vtt-slot-pips [card]="card()" [busy]="busy()" (slotsChange)="onSlots($event)" />
+      <div class="dnd-vtt-frame-spells-row">
+        <button
+          mat-button
+          type="button"
+          [disabled]="busy()"
+          (click)="rest.emit({ characterId: characterId(), kind: 'short' })"
+        >
+          Short rest
+        </button>
+        <button
+          mat-button
+          type="button"
+          [disabled]="busy()"
+          (click)="rest.emit({ characterId: characterId(), kind: 'long' })"
+        >
+          Long rest
+        </button>
+      </div>
+    </div>
+  }
+  @if (spells().length) {
+    <ul class="dnd-vtt-frame-spells-list" aria-label="Active spells">
+      @for (spell of spells(); track spell.id) {
+        <li class="dnd-vtt-frame-spells-spell">
+          <span class="dnd-vtt-frame-spells-name">
+            <span class="g-text-body">
+              @if (spell.concentration) {
+                <mat-icon class="dnd-vtt-frame-spells-mark" aria-hidden="true">psychology</mat-icon>
+              }
+              {{ spell.spell_name }}
+            </span>
+            <span class="g-text-body-sm">{{ spellLine(spell) }}</span>
+          </span>
+          @if (spell.placement === 'waiting') {
+            <button mat-button type="button" [disabled]="busy()" (click)="spellPlace.emit(spell.id)">Place</button>
+            <button mat-button type="button" [disabled]="busy()" (click)="spellCancel.emit(spell.id)">Cancel</button>
+          } @else {
+            <button mat-button type="button" [disabled]="busy()" (click)="spellEnd.emit(spell.id)">End</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

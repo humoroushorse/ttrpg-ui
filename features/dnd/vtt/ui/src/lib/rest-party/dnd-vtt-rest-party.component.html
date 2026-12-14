@@ -1,0 +1,20 @@
+<fieldset class="dnd-vtt-rest-party">
+  <legend class="g-text-h4">Rest the party</legend>
+  <p class="g-text-body-sm m-0">Short: pact slots back. Long: every spell slot back.</p>
+  <ul class="dnd-vtt-rest-party-list">
+    @for (character of characters(); track character.id) {
+      <li>
+        <mat-checkbox [checked]="!leftOut().has(character.id)" (change)="tick(character.id, $event.checked)">
+          {{ character.name }}
+        </mat-checkbox>
+      </li>
+    }
+  </ul>
+  <div class="dnd-vtt-rest-party-row">
+    <button mat-stroked-button type="button" [disabled]="busy()" (click)="onRest('short')">Short rest</button>
+    <button mat-stroked-button type="button" [disabled]="busy()" (click)="onRest('long')">Long rest</button>
+  </div>
+  @if (!resting().length) {
+    <p class="g-text-body-sm m-0">Tick who rests.</p>
+  }
+</fieldset>

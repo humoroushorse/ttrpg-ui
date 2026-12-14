@@ -34,13 +34,13 @@ import {
   DndProficiencyMarkComponent,
   DndSheetStatComponent,
   signed,
-  SpellNamePipe,
 } from '@ttrpg-ui/features/dnd/characters/ui';
 import { DndCharacterDetailsComponent } from '../../details/character-details.component';
 import { DndInventoryComponent } from '../../inventory/inventory.component';
 import { DndModifiersComponent } from '../../modifiers/modifiers.component';
 import { DndCharacterSharingComponent } from '../../sharing/character-sharing.component';
 import { DndPreparedSpellsComponent } from '../../spells/prepared-spells.component';
+import { DndCharacterSpellsComponent } from '../../spells/character-spells.component';
 
 type Character = DndCharacterModels.Characters.CharacterDetail;
 type Sheet = DndCharacterModels.Sheet.CharacterSheet;
@@ -108,19 +108,7 @@ const viewOf = (sheet: Sheet, character: Character) => {
     })),
     issues: [...sheet.issues].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]),
     prepared: character.prepared_spells,
-    // the class's own spell picks, by the choice points they answer
-    classSpells: [
-      { label: 'Cantrips', names: spellPicks(/:cantrips(:\d+|_known)$/) },
-      { label: 'Learned', names: spellPicks(/:spells:\d+$/) },
-      { label: 'Spellbook', names: spellPicks(/:spellbook:/) },
-    ].filter((g) => g.names.length),
   };
-
-  function spellPicks(slot: RegExp): string[] {
-    return sheet.choice_points
-      .filter((p) => slot.test(p.slot) && !p.granted_by_id)
-      .flatMap((p) => (p.choice_ids ?? []).map((id) => choicesById.get(id)?.ref_name ?? '?'));
-  }
 };
 
 @Component({
@@ -128,7 +116,6 @@ const viewOf = (sheet: Sheet, character: Character) => {
   imports: [
     TitleCasePipe,
     UpperCasePipe,
-    SpellNamePipe,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -139,6 +126,7 @@ const viewOf = (sheet: Sheet, character: Character) => {
     MatSelectModule,
     DndSheetStatComponent,
     DndPreparedSpellsComponent,
+    DndCharacterSpellsComponent,
     DndProficiencyMarkComponent,
     DndInventoryComponent,
     DndModifiersComponent,
