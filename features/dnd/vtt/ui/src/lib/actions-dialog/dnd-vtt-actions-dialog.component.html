@@ -1,13 +1,15 @@
 <lib-shared-dialog-header [title]="title" />
 <mat-dialog-content>
   <div class="dnd-vtt-actions">
-    <mat-button-toggle-group aria-label="Which spells" [formField]="filterForm.source">
-      <mat-button-toggle value="yours">Your spells</mat-button-toggle>
-      <mat-button-toggle value="castable">All you can cast</mat-button-toggle>
-      @if (data.gm) {
-        <mat-button-toggle value="every">Every spell</mat-button-toggle>
-      }
-    </mat-button-toggle-group>
+    @if (data.spells) {
+      <mat-button-toggle-group aria-label="Which spells" [formField]="filterForm.source">
+        <mat-button-toggle value="yours">Your spells</mat-button-toggle>
+        <mat-button-toggle value="castable">All you can cast</mat-button-toggle>
+        @if (data.gm) {
+          <mat-button-toggle value="every">Every spell</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    }
     @if (filterForm.source().value() === 'every') {
       <mat-form-field subscriptSizing="dynamic">
         <mat-label>Search by name</mat-label>
@@ -24,20 +26,24 @@
         <ul class="dnd-vtt-actions-list">
           @for (item of section.entries; track item.entry.key) {
             <li class="dnd-vtt-actions-item">
-              <button
-                mat-icon-button
-                type="button"
-                [attr.aria-pressed]="item.entry.favorite"
-                [matTooltip]="(item.entry.favorite ? 'Unstar ' : 'Star ') + item.entry.name"
-                [attr.aria-label]="(item.entry.favorite ? 'Unstar ' : 'Star ') + item.entry.name"
-                (click)="toggleStar(item)"
-              >
-                <mat-icon>{{ item.entry.favorite ? 'star' : 'star_outline' }}</mat-icon>
-              </button>
+              @if (data.star) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-pressed]="item.entry.favorite"
+                  [matTooltip]="(item.entry.favorite ? 'Unstar ' : 'Star ') + item.entry.name"
+                  [attr.aria-label]="(item.entry.favorite ? 'Unstar ' : 'Star ') + item.entry.name"
+                  (click)="toggleStar(item)"
+                >
+                  <mat-icon>{{ item.entry.favorite ? 'star' : 'star_outline' }}</mat-icon>
+                </button>
+              }
               <button mat-button type="button" class="dnd-vtt-actions-pick" (click)="pick(item)">
                 <span class="g-text-body">{{ item.entry.name }}</span>
                 @if (item.kind === 'spell') {
                   <span class="dnd-vtt-actions-meta g-text-body-sm">{{ meta(item.entry) }}</span>
+                } @else if (actionMeta(item.entry); as line) {
+                  <span class="dnd-vtt-actions-meta g-text-body-sm">{{ line }}</span>
                 }
               </button>
             </li>

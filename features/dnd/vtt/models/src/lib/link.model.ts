@@ -85,3 +85,20 @@ export function linkOnScene(link: VttSceneLink, sceneId: string): boolean {
 export function otherEnd(link: VttSceneLink, side: DndLinkSide): VttSceneLinkEnd | null {
   return link.ends.find((end) => end.side !== side) ?? null;
 }
+
+/** One end of a trip through a link: x, y the tile it went in at, or where it landed */
+export interface VttWentEnd {
+  scene_id: string;
+  x: number;
+  y: number;
+  /** that end's, as read there; empty for a player when it's another scene's, or the link is hidden from them */
+  description: string;
+}
+
+/** token.went: a token went through a link, on the scene it left and the one it reached */
+export interface VttTokenWentPayload {
+  token_id: string;
+  link_id: string;
+  from: VttWentEnd;
+  to: VttWentEnd;
+}

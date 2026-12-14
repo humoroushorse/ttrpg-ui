@@ -328,6 +328,13 @@ export interface VttPing {
   actorId: string;
   /** This viewer's own: drawn at once, and its echo from the stream skipped */
   own: boolean;
+  /**
+   * went: a token arrived somewhere else (through a scene link), its footprint `sizeCells` with its top-left at
+   * `at`; `from` where it left, on this scene. Drawn as an arrow and a ring on it
+   */
+  kind?: 'ping' | 'went';
+  from?: Cell;
+  sizeCells?: number;
 }
 
 /** A game adds its own ids */

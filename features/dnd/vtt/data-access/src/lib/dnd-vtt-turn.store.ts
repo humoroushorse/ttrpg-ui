@@ -48,12 +48,22 @@ export function withDndTurn() {
       const forget = (requestId: string) =>
         patchState(store, { moveRequests: store.moveRequests().filter((r) => r.request_id !== requestId) });
       return {
-        loadActions(characterId: string): void {
+        /** a character's lists, or a marker's */
+        loadActions(target: DndVttModels.Vtt.DndPlayTarget): void {
           const tableId = store.tableId();
           if (!tableId) return;
-          if (store.characterActions()?.character_id !== characterId) patchState(store, { characterActions: null });
+          const shown = store.characterActions();
+          const same =
+            'character_id' in target
+              ? shown?.character_id === target.character_id
+              : shown?.token_id === target.token_id;
+          if (!same) patchState(store, { characterActions: null });
           patchState(store, { actionsLoading: true });
-          transport.characterActions(tableId, characterId).subscribe({
+          const read =
+            'character_id' in target
+              ? transport.characterActions(tableId, target.character_id)
+              : transport.tokenActions(tableId, target.token_id);
+          read.subscribe({
             next: (characterActions) => patchState(store, { characterActions, actionsLoading: false }),
             error: (error: unknown) => {
               patchState(store, { actionsLoading: false });
@@ -65,14 +75,15 @@ export function withDndTurn() {
         setFavorite(key: string, favorite: boolean): void {
           const tableId = store.tableId();
           const lists = store.characterActions();
-          if (!tableId || !lists) return;
+          const characterId = lists?.character_id;
+          if (!tableId || !lists || !characterId) return;
           const mark = (on: boolean): Actions => ({
             ...lists,
             actions: lists.actions.map((a) => (a.key === key ? { ...a, favorite: on } : a)),
             spells: lists.spells.map((s) => (s.key === key ? { ...s, favorite: on } : s)),
           });
           patchState(store, { characterActions: mark(favorite) });
-          transport.setActionFavorite(tableId, lists.character_id, key, favorite).subscribe({
+          transport.setActionFavorite(tableId, characterId, key, favorite).subscribe({
             error: (error: unknown) => {
               if (store.characterActions()?.character_id === lists.character_id)
                 patchState(store, { characterActions: mark(!favorite) });
@@ -80,9 +91,24 @@ export function withDndTurn() {
             },
           });
         },
-        /** a standard action: Dash adds the speed, Dodge and Disengage their effects; the rest mark what it used */
-        takeAction(target: DndVttModels.Vtt.DndPlayTarget, code: string, uses: 'action' | 'bonus_action'): void {
-          command({ type: 'action.take', ...target, action: code, uses }, "Couldn't take the action", warned);
+        /**
+         * an entry of the lists: Dash adds the speed, Dodge and Disengage their effects; the rest (an attack, a feature)
+         * mark what it takes. entryKey: an attack's or a feature's own, for Recently used
+         */
+        takeAction(
+          target: DndVttModels.Vtt.DndPlayTarget,
+          code: string,
+          uses: DndVttModels.Spells.DndTurnUse,
+          entryKey?: string,
+        ): void {
+          const body = {
+            type: 'action.take' as const,
+            ...target,
+            action: code,
+            uses,
+            ...(entryKey ? { entry_key: entryKey } : {}),
+          };
+          command(body, "Couldn't take the action", warned);
         },
         standUp(target: DndVttModels.Vtt.DndPlayTarget): void {
           command({ type: 'stand.up', ...target }, "Couldn't stand up", warned);

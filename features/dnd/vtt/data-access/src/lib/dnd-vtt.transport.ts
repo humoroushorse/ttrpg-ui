@@ -314,6 +314,14 @@ export class DndVttTransport implements VttTransport<Data> {
       )
       .pipe(catchError(fail));
   }
+  /** What a marker can do: the standard actions and its monster's (DMs, and a summon's player) */
+  tokenActions(campaignId: string, tokenId: string): Observable<DndVttModels.Spells.VttCharacterActionsSchema> {
+    return this.http
+      .get<DndVttModels.Spells.VttCharacterActionsSchema>(
+        `${this.campaign(campaignId)}/tokens/${encodeURIComponent(tokenId)}/actions`,
+      )
+      .pipe(catchError(fail));
+  }
   /** Stars an entry of a character's lists, or takes the star off */
   setActionFavorite(campaignId: string, characterId: string, key: string, favorite: boolean): Observable<void> {
     if (this.viewing) return refused(this.viewing.name);

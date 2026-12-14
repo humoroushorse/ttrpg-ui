@@ -120,23 +120,29 @@ export class TableTurn {
     });
   }
 
-  /** A character's Action, Bonus action or Reaction list; what's picked is taken or cast */
+  /** A character's or a marker's Action, Bonus action or Reaction list; what's picked is taken or cast */
   openList(token: Token, uses: DndVttModels.Spells.DndTurnUse): void {
     const characterId = token.data.characterId;
-    if (!characterId) return;
-    this.store.loadActions(characterId);
+    const target: DndVttModels.Vtt.DndPlayTarget = characterId ? { character_id: characterId } : { token_id: token.id };
+    this.store.loadActions(target);
     this.actionsDialog
       .open({
-        characterName: token.name || this.nameOf(characterId),
+        characterName: token.name || (characterId ? this.nameOf(characterId) : 'The marker'),
         uses,
         gm: this.gm(),
         lists: this.store.characterActions,
         loading: this.store.actionsLoading,
         everySpells: this.every,
         searchEvery: (name) => this.everyName.next(name),
-        star: (key, favorite) => this.store.setFavorite(key, favorite),
+        star: characterId ? (key, favorite) => this.store.setFavorite(key, favorite) : null,
+        spells: !!characterId,
       })
-      .subscribe((pick) => pick && this.picked(token, characterId, uses, pick));
+      .subscribe((pick) => {
+        if (pick?.kind === 'action') {
+          const { code, uses: takes, kind, key } = pick.entry;
+          this.store.takeAction(target, code, takes, kind === 'standard' ? undefined : key);
+        } else if (pick && characterId) this.picked(token, characterId, uses, pick);
+      });
   }
 
   /** Put a waiting cast on the map, from its caster's token here when it has one */
@@ -164,10 +170,7 @@ export class TableTurn {
     uses: DndVttModels.Spells.DndTurnUse,
     pick: DndVttActionPick,
   ): void {
-    if (pick.kind === 'action') {
-      this.store.takeAction({ character_id: characterId }, pick.entry.code, pick.entry.uses);
-      return;
-    }
+    if (pick.kind === 'action') return;
     const spell = pick.entry;
     const canDraw = this.gm() || this.store.tableSettings().spell_areas === 'players';
     if (spell.level === 0) {

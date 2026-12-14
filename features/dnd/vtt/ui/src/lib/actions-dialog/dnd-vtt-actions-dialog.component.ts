@@ -10,7 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedDialogHeaderComponent } from '@ttrpg-ui/shared/dialog/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { DndSpellSource, DndTurnEntry, spellMeta, turnSections, usesLabel } from './turn-lists';
+import { actionMeta, DndSpellSource, DndTurnEntry, spellMeta, turnSections, usesLabel } from './turn-lists';
 
 export interface DndVttActionsData {
   characterName: string;
@@ -21,7 +21,10 @@ export interface DndVttActionsData {
   /** DMs' Every spell: the edition's, by name */
   everySpells: Signal<readonly DndVttModels.Spells.VttSpellEntrySchema[]>;
   searchEvery: (name: string) => void;
-  star: (key: string, favorite: boolean) => void;
+  /** null for a marker: stars are a character's */
+  star: ((key: string, favorite: boolean) => void) | null;
+  /** a marker has no spells to pick from */
+  spells: boolean;
 }
 
 /** What was picked: the dialog closes with it, and the caller takes the action or opens the cast */
@@ -59,6 +62,7 @@ export class DndVttActionsDialogComponent {
     turnSections(this.data.lists(), this.data.uses, this.filterForm.source().value(), this.data.everySpells()),
   );
   protected readonly meta = spellMeta;
+  protected readonly actionMeta = actionMeta;
 
   constructor() {
     // Every spell searches the catalog by name
@@ -73,6 +77,6 @@ export class DndVttActionsDialogComponent {
   }
 
   protected toggleStar(entry: DndTurnEntry): void {
-    this.data.star(entry.entry.key, !entry.entry.favorite);
+    this.data.star?.(entry.entry.key, !entry.entry.favorite);
   }
 }

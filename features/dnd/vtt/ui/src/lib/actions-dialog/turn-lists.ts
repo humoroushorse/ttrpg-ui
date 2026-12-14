@@ -21,8 +21,9 @@ const RECENT = 5;
 const keyOf = (e: DndTurnEntry) => e.entry.key;
 
 /**
- * An action, bonus action or reaction's list: Favorites, Recently used, the standard actions, then the spells cast
- * with it (from `source`), and for an action, the spells that take longer. Empty sections are left out
+ * An action, bonus action or reaction's list: Favorites, Recently used, attacks, the standard actions, features (a
+ * monster's stat block), then the spells cast with it (from `source`), and for an action, the spells that take
+ * longer. Empty sections are left out
  */
 export function turnSections(
   lists: DndVttModels.Spells.VttCharacterActionsSchema | null,
@@ -31,9 +32,15 @@ export function turnSections(
   every: readonly Spell[] = [],
 ): DndTurnSection[] {
   if (!lists) return [];
-  const actions = lists.actions
-    .filter((a) => a.uses === uses)
-    .map((entry): DndTurnEntry => ({ kind: 'action', entry }));
+  const ofKind = (kind: DndVttModels.Spells.DndActionKind) =>
+    lists.actions
+      .filter((a) => a.uses === uses && a.kind === kind)
+      .map((entry): DndTurnEntry => ({ kind: 'action', entry }));
+  const attacks = ofKind('attack');
+  const standard = ofKind('standard');
+  const features = ofKind('feature');
+  const actions = [...attacks, ...standard, ...features];
+  const monster = lists.actions.some((a) => a.uses === uses && a.source === 'Stat block');
   const spells = source === 'every' ? every : lists.spells.filter((s) => source === 'castable' || s.yours);
   const castWith = spells.filter((s) => s.uses === uses).map((entry): DndTurnEntry => ({ kind: 'spell', entry }));
   const longer =
@@ -50,7 +57,9 @@ export function turnSections(
   const sections: DndTurnSection[] = [
     { title: 'Favorites', entries: favorites },
     { title: 'Recently used', entries: recent },
-    { title: uses === 'bonus_action' ? 'Cunning Action' : 'Actions', entries: actions },
+    { title: 'Attacks', entries: attacks },
+    { title: uses === 'bonus_action' ? 'Bonus actions' : 'Actions', entries: standard },
+    { title: monster ? 'Stat block' : 'Features', entries: features },
     { title: 'Spells', entries: castWith },
     { title: 'Takes longer', entries: longer },
   ];
@@ -84,4 +93,10 @@ export function spellMeta(spell: Spell): string {
 /** The heading's word for what it takes */
 export function usesLabel(uses: DndVttModels.Spells.DndTurnUse): string {
   return uses === 'bonus_action' ? 'Bonus action' : uses === 'reaction' ? 'Reaction' : 'Action';
+}
+
+/** An action entry's line under its name: its numbers or first sentence, and where it comes from */
+export function actionMeta(action: DndVttModels.Spells.VttActionEntrySchema): string {
+  const source = action.source && action.source !== 'Stat block' ? action.source : '';
+  return [action.detail ?? '', source].filter(Boolean).join(' · ');
 }

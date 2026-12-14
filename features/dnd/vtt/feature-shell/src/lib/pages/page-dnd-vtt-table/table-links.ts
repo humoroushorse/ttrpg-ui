@@ -9,6 +9,7 @@ import { DndVttTableStore, footprint } from '@ttrpg-ui/features/dnd/vtt/data-acc
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttLayerLink, DndVttNewLink, DndVttPassage, LINKS_LAYER } from '@ttrpg-ui/features/dnd/vtt/ui';
 import { MenuItem } from './table-menu';
+import { TableWent } from './table-went';
 import { TableSceneActions } from './table-scene-actions';
 
 type Link = DndVttModels.Links.VttSceneLink;
@@ -64,7 +65,6 @@ export class TableLinks {
   private readonly confirm = inject(SharedConfirmService);
   private readonly notifications = inject(SharedNotificationService);
   private readonly announcer = inject(LiveAnnouncer);
-
   readonly placing = signal<Placing | null>(null);
   private readonly cursor = signal<Cell | null>(null);
   /** clears the tool's preview, as picking ends without the pointer moving (Esc) */
@@ -165,6 +165,8 @@ export class TableLinks {
   );
 
   constructor() {
+    // made with the links, so it hears token.went from the start
+    inject(TableWent);
     // another tool picked: picking stops, the link as it is
     effect(() => {
       if (this.store.tool() !== LINK_TOOL && untracked(this.placing)) untracked(() => this.end(false));
@@ -328,29 +330,14 @@ export class TableLinks {
   }
 
   /**
-   * Through the link: on this scene a jump; to another, a DM stays here with a snackbar to open it, and a player's
-   * tab follows their character there (its member.moved)
+   * Through the link: on this scene a jump; to another, a DM stays here, and a player's tab follows their character
+   * there (its member.moved). Everyone who sees it is shown where it went (token.went, TableWent)
    */
   goThrough(tokenId: string, linkId: string): void {
     const token = this.store.tokens().get(tokenId);
     const passage = token && this.passagesOf(token).find((p) => p.link.id === linkId);
     if (!token || !passage) return;
-    const name = token.name || 'The token';
-    const { far } = passage;
-    this.store.goThroughLink(linkId, tokenId, () => {
-      if (far.scene_id === this.store.scene()?.id || !this.gm()) {
-        void this.announcer.announce(`${name} went ${far.description}`, 'polite');
-        return;
-      }
-      const scene = this.sceneNames().get(far.scene_id) ?? 'another scene';
-      this.notifications
-        .open({
-          message: `${name} went ${far.description}, to ${scene}.`,
-          state: 'success',
-          actions: [{ label: 'Open' }],
-        })
-        .subscribe((used) => used === 'Open' && this.sceneActions.open(far.scene_id));
-    });
+    this.store.goThroughLink(linkId, tokenId);
   }
 
   /** Delete…, from DM tools or the menu: asks first */

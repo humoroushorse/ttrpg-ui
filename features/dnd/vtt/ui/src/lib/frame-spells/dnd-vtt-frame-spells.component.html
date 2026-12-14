@@ -1,9 +1,5 @@
 <div class="dnd-vtt-frame-spells">
-  <div class="dnd-vtt-frame-spells-row" role="group" aria-label="What it can do">
-    <button mat-stroked-button type="button" (click)="listOpen.emit('action')">Action</button>
-    <button mat-stroked-button type="button" (click)="listOpen.emit('bonus_action')">Bonus action</button>
-    <button mat-stroked-button type="button" (click)="listOpen.emit('reaction')">Reaction</button>
-  </div>
+  <lib-dnd-vtt-frame-actions (listOpen)="listOpen.emit($event)" />
   @if (hasSlots()) {
     <div class="dnd-vtt-frame-spells-slots">
       <span class="g-text-label">Spell slots</span>

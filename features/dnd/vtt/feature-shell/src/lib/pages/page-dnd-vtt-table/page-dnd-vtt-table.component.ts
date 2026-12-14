@@ -58,6 +58,7 @@ import {
   DndVttLinksPanelComponent,
   DndVttDownDialogService,
   DndVttActiveSpellsComponent,
+  DndVttFrameActionsComponent,
   DndVttFrameCombatComponent,
   DndVttFrameSpellsComponent,
   DndVttGmPanelComponent,
@@ -82,6 +83,7 @@ import { castTool } from './table-cast.tool';
 import { TableCasts } from './table-casts';
 import { linkTool } from './table-link.tool';
 import { TableLinks } from './table-links';
+import { TableWent } from './table-went';
 import { TablePlayerView } from './table-player-view';
 import { summonTool } from './table-summon.tool';
 import { TableSummons } from './table-summons';
@@ -104,6 +106,7 @@ const ZOOM_STEP = 1.25;
   selector: 'lib-page-dnd-vtt-table',
   imports: [
     DndVttActiveSpellsComponent,
+    DndVttFrameActionsComponent,
     DndVttFrameCombatComponent,
     DndVttFrameSpellsComponent,
     DndVttGmPanelComponent,
@@ -157,6 +160,7 @@ const ZOOM_STEP = 1.25;
     TableCasts,
     TableSummons,
     TableLinks,
+    TableWent,
     TablePlayerView,
     TableTurn,
     { provide: VTT_TOOLS, multi: true, useFactory: () => castTool(inject(TableCasts)) },

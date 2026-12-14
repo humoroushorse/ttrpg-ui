@@ -34,3 +34,4 @@ export * from './lib/cast-dialog/dnd-vtt-cast-dialog.component';
 export type { DndSlotsInHand } from './lib/cast-dialog/cast-levels';
 export * from './lib/slot-pips/dnd-vtt-slot-pips.component';
 export { spellMeta } from './lib/actions-dialog/turn-lists';
+export * from './lib/frame-actions/dnd-vtt-frame-actions.component';

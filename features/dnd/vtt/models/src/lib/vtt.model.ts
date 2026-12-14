@@ -457,6 +457,7 @@ export const VTT_EVENT_TYPES = [
   'token.updated',
   'token.moved',
   'token.removed',
+  'token.went',
   'token.can_move',
   'token.away',
   'area.added',

@@ -512,6 +512,25 @@ export function withVttTable<TData = unknown>() {
             }),
           );
         },
+        /**
+         * A token arrived at `at` (its top-left) on the scene shown, from `from` (on it too) or from elsewhere: an
+         * arrow and a ring on it for a few seconds, here only
+         */
+        markWent(at: Cell, sizeCells: number, from?: Cell): void {
+          const scene = store.scene();
+          if (!scene) return;
+          const went: VttPing = {
+            id: ++pingIds,
+            sceneId: scene.id,
+            at,
+            actorId: '',
+            own: false,
+            kind: 'went',
+            sizeCells,
+            from,
+          };
+          patchState(store, { pings: [...store.pings(), went].slice(-KEEP_PINGS) });
+        },
         /** One token, or none */
         select(tokenId: string | null): void {
           patchState(store, { selectedIds: tokenId === null ? [] : [tokenId] });

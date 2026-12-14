@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndSlotsChange, DndVttSlotPipsComponent } from '../slot-pips/dnd-vtt-slot-pips.component';
+import { DndVttFrameActionsComponent } from '../frame-actions/dnd-vtt-frame-actions.component';
 
 type ActiveSpell = DndVttModels.Spells.VttActiveSpellSchema;
 type TurnUse = DndVttModels.Spells.DndTurnUse;
@@ -14,7 +15,7 @@ type TurnUse = DndVttModels.Spells.DndTurnUse;
  */
 @Component({
   selector: 'lib-dnd-vtt-frame-spells',
-  imports: [DndVttSlotPipsComponent, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [DndVttFrameActionsComponent, DndVttSlotPipsComponent, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './dnd-vtt-frame-spells.component.html',
   styleUrl: './dnd-vtt-frame-spells.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

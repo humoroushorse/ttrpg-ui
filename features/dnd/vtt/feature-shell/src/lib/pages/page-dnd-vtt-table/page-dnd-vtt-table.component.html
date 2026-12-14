@@ -474,6 +474,9 @@
         (undoMove)="store.undoMove()"
       />
     }
+    @if (!token.data.characterId && (gm() || token.canMove)) {
+      <lib-dnd-vtt-frame-actions (listOpen)="tableTurn.openList(token, $event)" />
+    }
     @if (token.data.characterId && cardFor(token)?.can_edit) {
       <lib-dnd-vtt-frame-spells
         [characterId]="token.data.characterId"

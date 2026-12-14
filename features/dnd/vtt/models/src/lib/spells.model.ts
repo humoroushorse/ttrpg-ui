@@ -88,20 +88,29 @@ export type DndTurnCommand =
   | { type: 'spell.cancel' | 'spell.end'; active_spell_id: string }
   | { type: 'slots.update'; character_id: string; slots_used?: number[]; pact_slots_used?: number }
   | { type: 'rest'; rest: DndRest; character_ids: string[] }
-  | (DndPlayTarget & { type: 'action.take'; action: string; uses?: 'action' | 'bonus_action' })
+  /** entry_key: an attack's or a feature's own, for Recently used (required with action feature) */
+  | (DndPlayTarget & { type: 'action.take'; action: string; uses?: DndTurnUse; entry_key?: string })
   | (DndPlayTarget & { type: 'stand.up' })
   | { type: 'move.request'; token_id: string; x: number; y: number; path?: number[][] }
   | { type: 'move.refuse'; request_id: string; user_id: string; token_id: string }
   | { type: 'move.undo' };
 
-/** A standard action in the lists */
+/** A standard action; an attack the sheet has; a feature (or a monster's action) whose text names what it takes */
+export type DndActionKind = 'standard' | 'attack' | 'feature';
+
+/** An entry of the lists besides the spells */
 export interface VttActionEntrySchema {
-  /** action:<code> or bonus_action:<code>: the star's key */
+  /** action:<code>, bonus_action:<code>, attack:<slug> or feature:<slug>: the star's key */
   key: string;
-  /** action.take's action */
+  /** action.take's action: a standard action's code, attack, or feature */
   code: string;
   name: string;
-  uses: 'action' | 'bonus_action';
+  uses: DndTurnUse;
+  kind: DndActionKind;
+  /** an attack's numbers ("+5 to hit, 1d8+3 Slashing"), a feature's first sentence */
+  detail?: string;
+  /** a feature's class, subclass or species; "Stat block" for a monster's */
+  source?: string;
   favorite: boolean;
   used_at?: string;
 }
@@ -142,9 +151,10 @@ export interface VttCharacterSpellsSchema {
   spells: VttSpellEntrySchema[];
 }
 
-/** GET .../characters/{character_id}/actions */
+/** GET .../characters/{character_id}/actions, or a marker's (.../tokens/{token_id}/actions) */
 export interface VttCharacterActionsSchema {
-  character_id: string;
+  character_id?: string;
+  token_id?: string;
   edition: 2014 | 2024;
   actions: VttActionEntrySchema[];
   spells: VttSpellEntrySchema[];

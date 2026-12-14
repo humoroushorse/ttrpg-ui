@@ -56,7 +56,7 @@ const EMPTY: LinkDraft = {
   farSceneId: '',
   farDescription: '',
   players: 'shown',
-  throughOnArrival: false,
+  throughOnArrival: true,
 };
 
 /**
