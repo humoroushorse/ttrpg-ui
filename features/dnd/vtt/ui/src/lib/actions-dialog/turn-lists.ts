@@ -2,6 +2,7 @@ import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
 type Action = DndVttModels.Spells.VttActionEntrySchema;
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
+type LimitedUse = DndVttModels.Spells.VttLimitedUseSchema;
 
 /** Which spells a list shows: those the character has, all it could cast, or (DMs) every spell of the edition */
 export type DndSpellSource = 'yours' | 'castable' | 'every';
@@ -21,9 +22,9 @@ const RECENT = 5;
 const keyOf = (e: DndTurnEntry) => e.entry.key;
 
 /**
- * An action, bonus action or reaction's list: Favorites, Recently used, attacks, the standard actions, features (a
- * monster's stat block), then the spells cast with it (from `source`), and for an action, the spells that take
- * longer. Empty sections are left out
+ * An action, bonus action or reaction's list: Favorites, Recently used, attacks, the standard actions, features and
+ * feats (a monster's stat block), items, then the spells cast with it (from `source`), and for an action, the spells
+ * that take longer. Empty sections are left out
  */
 export function turnSections(
   lists: DndVttModels.Spells.VttCharacterActionsSchema | null,
@@ -38,8 +39,13 @@ export function turnSections(
       .map((entry): DndTurnEntry => ({ kind: 'action', entry }));
   const attacks = ofKind('attack');
   const standard = ofKind('standard');
-  const features = ofKind('feature');
-  const actions = [...attacks, ...standard, ...features];
+  const features = [...ofKind('feature'), ...ofKind('feat')];
+  const items = ofKind('item');
+  // uses but no cost named (Lucky): offered with every list, and picking one only spends a use
+  const other = lists.actions
+    .filter((a) => a.uses === 'other')
+    .map((entry): DndTurnEntry => ({ kind: 'action', entry }));
+  const actions = [...attacks, ...standard, ...features, ...items, ...other];
   const monster = lists.actions.some((a) => a.uses === uses && a.source === 'Stat block');
   const spells = source === 'every' ? every : lists.spells.filter((s) => source === 'castable' || s.yours);
   const castWith = spells.filter((s) => s.uses === uses).map((entry): DndTurnEntry => ({ kind: 'spell', entry }));
@@ -60,6 +66,8 @@ export function turnSections(
     { title: 'Attacks', entries: attacks },
     { title: uses === 'bonus_action' ? 'Bonus actions' : 'Actions', entries: standard },
     { title: monster ? 'Stat block' : 'Features', entries: features },
+    { title: 'Items', entries: items },
+    { title: 'Other', entries: other },
     { title: 'Spells', entries: castWith },
     { title: 'Takes longer', entries: longer },
   ];
@@ -95,8 +103,65 @@ export function usesLabel(uses: DndVttModels.Spells.DndTurnUse): string {
   return uses === 'bonus_action' ? 'Bonus action' : uses === 'reaction' ? 'Reaction' : 'Action';
 }
 
-/** An action entry's line under its name: its numbers or first sentence, and where it comes from */
-export function actionMeta(action: DndVttModels.Spells.VttActionEntrySchema): string {
+/** An action entry's line under its name: its numbers or first sentence, where it comes from, what's left of it */
+export function actionMeta(action: DndVttModels.Spells.VttActionEntrySchema, limited?: LimitedUse): string {
   const source = action.source && action.source !== 'Stat block' ? action.source : '';
-  return [action.detail ?? '', source].filter(Boolean).join(' · ');
+  const item = action.item;
+  const charges = item?.charges_max
+    ? `${chargesLine(item)}${item.recharge_pending ? ', recharge to roll' : ''}`
+    : item?.used_up && item.quantity !== undefined
+      ? `${item.quantity} left`
+      : '';
+  return [action.detail ?? '', source, limited ? limitedLine(limited) : '', charges].filter(Boolean).join(' · ');
+}
+
+/** "2 of 3 left", "4 of 5 points left" */
+export function limitedLine(use: LimitedUse): string {
+  return `${use.max - use.used} of ${use.max}${use.pool ? ' points' : ''} left`;
+}
+
+/** "4 of 7 charges left" */
+export function chargesLine(item: DndVttModels.Spells.VttActionItemSchema): string {
+  const max = item.charges_max ?? 0;
+  return `${max - item.charges_used} of ${max} charges left`;
+}
+
+/** What a limited use's rests give back: "Long rest", "Short or long rest", "One back on a short rest" */
+export function restLine(use: LimitedUse): string {
+  if (use.short_rest_regains === 'all') return 'Short or long rest';
+  return use.short_rest_regains === 'one' ? 'One back on a short rest, all on a long rest' : 'Long rest';
+}
+
+/** The sheet's Actions tab filter */
+export type DndSheetFilter = 'all' | 'attack' | DndVttModels.Spells.DndActionUses | 'limited';
+
+export interface DndSheetSection {
+  uses: DndVttModels.Spells.DndActionUses;
+  title: string;
+  /** the standard actions, shown as one line */
+  standard: Action[];
+  /** features, feats and items */
+  entries: Action[];
+}
+
+const SHEET_USES: { uses: DndVttModels.Spells.DndActionUses; title: string }[] = [
+  { uses: 'action', title: 'Actions' },
+  { uses: 'bonus_action', title: 'Bonus actions' },
+  { uses: 'reaction', title: 'Reactions' },
+  { uses: 'other', title: 'Other' },
+];
+
+/**
+ * The sheet's sections by what they take, for a filter: all of them, or the one it names. Attacks are the sheet's
+ * own table and limited uses their own list, so neither is here. Empty sections are left out
+ */
+export function sheetSections(actions: readonly Action[], filter: DndSheetFilter): DndSheetSection[] {
+  return SHEET_USES.filter(({ uses }) => filter === 'all' || filter === uses)
+    .map(({ uses, title }) => ({
+      uses,
+      title,
+      standard: actions.filter((a) => a.uses === uses && a.kind === 'standard'),
+      entries: actions.filter((a) => a.uses === uses && a.kind !== 'standard' && a.kind !== 'attack'),
+    }))
+    .filter((s) => s.standard.length || s.entries.length);
 }

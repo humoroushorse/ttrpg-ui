@@ -1,58 +1,67 @@
 @let current = character();
 <div class="flex flex-col gap-3">
   @if (current.modifiers.length) {
-    <table class="g-table">
-      <thead>
-        <tr>
-          <th>Boon or bane</th>
-          <th>Effect</th>
-          <th>From level</th>
-          <th>Active</th>
-          <th><span class="sr-only">Remove</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (modifier of current.modifiers; track modifier.id) {
-          <tr [class.modifiers-off]="!modifier.active">
-            <td class="g-text-body">
-              {{ modifier.label }}
-              @if (modifier.added_as === 'dm') {
-                <span class="g-text-caption">from the DM</span>
-              }
-              @if (outOfCampaign(modifier)) {
-                <div class="g-text-caption g-color-warning">Counts only in the campaign that gave it</div>
-              }
-              @if (modifier.note) {
-                <div class="g-text-caption">{{ modifier.note }}</div>
-              }
-            </td>
-            <td class="g-text-body">{{ describe(modifier) }}</td>
-            <td class="g-text-body">{{ modifier.from_level ?? 'any' }}</td>
-            <td>
-              <mat-slide-toggle
-                [checked]="modifier.active"
-                [disabled]="saving() || !mayChange(modifier)"
-                [attr.aria-label]="(modifier.active ? 'Switch off ' : 'Switch on ') + modifier.label"
-                (change)="onActive(modifier, $event.checked)"
-              />
-            </td>
-            <td>
-              @if (mayChange(modifier)) {
-                <button
-                  mat-icon-button
-                  type="button"
-                  [disabled]="saving()"
-                  [attr.aria-label]="'Remove ' + modifier.label"
-                  (click)="onRemove(modifier)"
-                >
-                  <mat-icon>delete</mat-icon>
-                </button>
-              }
-            </td>
+    <div class="g-table-reflow-host">
+      <table class="g-table g-table-reflow" role="table" aria-label="Boons and banes">
+        <thead>
+          <tr role="row">
+            <th role="columnheader">Boon or bane</th>
+            <th role="columnheader">Effect</th>
+            <th role="columnheader">From level</th>
+            <th role="columnheader">Active</th>
+            <th role="columnheader"><span class="sr-only">Remove</span></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (modifier of current.modifiers; track modifier.id) {
+            <tr role="row" [class.modifiers-off]="!modifier.active">
+              <td role="cell" class="g-table-reflow-full g-text-body">
+                {{ modifier.label }}
+                @if (modifier.added_as === 'dm') {
+                  <span class="g-text-caption">from the DM</span>
+                }
+                @if (outOfCampaign(modifier)) {
+                  <div class="g-text-caption g-color-warning">Counts only in the campaign that gave it</div>
+                }
+                @if (modifier.note) {
+                  <div class="g-text-caption">{{ modifier.note }}</div>
+                }
+              </td>
+              <td role="cell" class="g-text-body">
+                <span class="g-table-reflow-label" aria-hidden="true">Effect</span>{{ describe(modifier) }}
+              </td>
+              <td role="cell" class="g-text-body">
+                <span class="g-table-reflow-label" aria-hidden="true">From level</span
+                >{{ modifier.from_level ?? 'any' }}
+              </td>
+              <td role="cell">
+                <span class="g-table-reflow-label" aria-hidden="true">Active</span>
+                <mat-slide-toggle
+                  [checked]="modifier.active"
+                  [disabled]="saving() || !mayChange(modifier)"
+                  [attr.aria-label]="(modifier.active ? 'Switch off ' : 'Switch on ') + modifier.label"
+                  (change)="onActive(modifier, $event.checked)"
+                />
+              </td>
+              <td role="cell" class="g-table-reflow-end">
+                @if (mayChange(modifier)) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [disabled]="saving()"
+                    [matTooltip]="'Remove ' + modifier.label"
+                    [attr.aria-label]="'Remove ' + modifier.label"
+                    (click)="onRemove(modifier)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   } @else if (canEdit()) {
     <p class="g-text-body-sm m-0">None yet. Add a DM's blessing, a curse, or a spell's effect like Mage Armor.</p>
   } @else {

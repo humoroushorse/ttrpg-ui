@@ -1,0 +1,24 @@
+@let shown = state();
+@switch (shown.status) {
+  @case ('loading') {
+    <p class="g-text-body-sm m-0">Loading…</p>
+  }
+  @case ('error') {
+    <p class="g-text-body-sm m-0">Couldn't load it.</p>
+    @if (shown.link) {
+      <a mat-button [attr.href]="shown.link">Open</a>
+    }
+  }
+  @case ('ready') {
+    <div class="rich-popup-head">
+      <span class="g-text-title">{{ shown.content.title }}</span>
+      @if (shown.content.link) {
+        <a mat-button [attr.href]="shown.content.link">Open</a>
+      }
+    </div>
+    @if (shown.content.meta) {
+      <p class="g-text-body-sm m-0">{{ shown.content.meta }}</p>
+    }
+    <div class="g-prose g-text-body-sm" [innerHTML]="shown.content.html"></div>
+  }
+}

@@ -1,0 +1,80 @@
+<section class="dnd-vtt-dice" aria-label="Dice">
+  <header class="dnd-vtt-dice-row" libVttPanelHandle>
+    <h3 class="g-text-h3 m-0 grow">Dice</h3>
+    <lib-vtt-panel-move />
+    <button mat-icon-button type="button" matTooltip="Close dice" aria-label="Close dice" (click)="dismiss.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  <form class="dnd-vtt-dice-form" [formRoot]="diceForm">
+    <div class="dnd-vtt-dice-buttons" role="group" aria-label="Add a die">
+      @for (sides of dice; track sides) {
+        <button mat-stroked-button type="button" [attr.aria-label]="'Add a d' + sides" (click)="addDie(sides)">
+          <svg class="dnd-vtt-die" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="shapes[sides]" /></svg>
+          d{{ sides }}
+        </button>
+      }
+      <button mat-stroked-button type="button" [attr.aria-pressed]="custom()" (click)="custom.set(!custom())">
+        Custom
+      </button>
+    </div>
+    @if (custom()) {
+      <mat-form-field>
+        <mat-label>Dice</mat-label>
+        <input matInput autocomplete="off" [formField]="diceForm.expression" />
+        <mat-hint>Like 1d8 + 3d10 + 4</mat-hint>
+        <mat-error>{{ problem() }}</mat-error>
+      </mat-form-field>
+    } @else {
+      <p class="g-text-body m-0" aria-live="polite">{{ model().expression || 'No dice yet' }}</p>
+      @if (diceForm.expression().touched() && problem()) {
+        <p class="g-text-body-sm g-color-error m-0">{{ problem() }}</p>
+      }
+    }
+    @if (canAdvantage()) {
+      <mat-button-toggle-group aria-label="How the d20 is rolled" [value]="mode()" (change)="mode.set($event.value)">
+        <mat-button-toggle value="normal">Normal</mat-button-toggle>
+        <mat-button-toggle value="advantage">Advantage</mat-button-toggle>
+        <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+    <div class="dnd-vtt-dice-row">
+      <button mat-flat-button type="submit">Roll</button>
+      <button mat-stroked-button type="button" (click)="showAverage()">Average</button>
+      <button mat-button type="button" (click)="clear()">Clear</button>
+    </div>
+    <p class="g-text-body-sm m-0" role="status">{{ average() }}</p>
+    <div class="dnd-vtt-dice-row">
+      <mat-form-field subscriptSizing="dynamic" class="grow">
+        <mat-label>Who sees it</mat-label>
+        <mat-select [value]="share()" (selectionChange)="shareChange.emit($event.value)">
+          @for (option of shares; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-checkbox [checked]="clearAfter()" (change)="clearAfterChange.emit($event.checked)">
+        Clear after rolling
+      </mat-checkbox>
+    </div>
+  </form>
+  <h4 class="g-text-h4 m-0">Rolls</h4>
+  @if (lines().length) {
+    <ul class="dnd-vtt-dice-list">
+      @for (item of lines(); track item.roll.id) {
+        <li class="dnd-vtt-dice-roll">
+          <span class="g-text-body-strong">{{ item.who }}: {{ item.roll.total }}</span>
+          <span class="g-text-body-sm">{{ item.line }}</span>
+          @if (item.roll.mode !== 'normal') {
+            <span class="g-text-body-sm">With {{ item.roll.mode }}</span>
+          }
+          @if (item.to.value !== 'everyone') {
+            <span class="g-text-label-sm">{{ item.to.label }}</span>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="g-text-body-sm m-0">No rolls yet.</p>
+  }
+</section>

@@ -18,6 +18,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Observable } from 'rxjs';
@@ -32,6 +33,7 @@ import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { rulesSummary } from '../../rules/rules-text';
 import { DndCampaignGiftComponent } from '../../members/campaign-gift.component';
+import { DndCampaignInventoryComponent } from '../../inventory/campaign-inventory.component';
 import { DndCampaignInvitesComponent } from '../../members/campaign-invites.component';
 import { DndCampaignMembersComponent } from '../../members/campaign-members.component';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
@@ -66,10 +68,12 @@ const MY_CHARACTERS_LIMIT = 200;
     MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
+    MatTooltipModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
     SharedFormsSingleSelectComponent,
     DndCampaignGiftComponent,
+    DndCampaignInventoryComponent,
     DndCampaignInvitesComponent,
     DndCampaignMembersComponent,
   ],

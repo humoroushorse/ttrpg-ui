@@ -58,6 +58,23 @@
             <p class="g-text-caption m-0">
               DMs always see every sheet, read-only. Only DMs approve exceptions and give gifts.
             </p>
+            <h2 class="g-text-h2 m-0">Play</h2>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>Who rolls the game's dice</mat-label>
+              <mat-select [formField]="campaignForm.dice">
+                <mat-option value="app">The app</mat-option>
+                <mat-option value="players">Players enter their rolls</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <p class="g-text-caption m-0">
+              For initiative and item recharges. Players can still let the app roll. The dice panel always rolls itself.
+            </p>
+            <h3 class="g-text-h3 m-0">Parts of the day</h3>
+            <lib-dnd-campaign-day-parts-form
+              [parts]="dayParts()"
+              [defaults]="defaultDayParts"
+              (partsChange)="dayParts.set($event)"
+            />
           </form>
 
           <h2 class="g-text-h2 m-0">Rules</h2>

@@ -124,6 +124,8 @@ export interface Attack {
   bonus: Stat;
   /** "1d8+3 Slashing" */
   damage: string;
+  /** "Monk: Martial Arts die" */
+  damage_note?: string;
   versatile?: string;
   range?: string;
   properties: string[];

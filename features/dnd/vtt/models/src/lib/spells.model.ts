@@ -1,3 +1,4 @@
+import type { VttItemOptionSchema, VttItemRechargeSchema } from './items.model';
 import type { DndCastShape } from './area.model';
 import { roundsLeft, type VttEffectDeadlineSchema, type VttEncounterSchema } from './encounter.model';
 import type { DndPlayTarget } from './vtt.model';
@@ -79,6 +80,11 @@ export interface DndSpellCast {
   /** its area to be placed later */
   waiting?: boolean;
   uses?: DndTurnUse;
+  /** cast from the character's item, spending its charges instead of a slot (slot none) */
+  item_id?: string;
+  item_charges?: number;
+  /** its last charge's d20, rolled at the table */
+  last_charge_roll?: number;
 }
 
 /** The commands of casting, slots, rests and the turn's actions and movement */
@@ -87,32 +93,93 @@ export type DndTurnCommand =
   | { type: 'spell.place'; active_spell_id: string; area: DndCastArea }
   | { type: 'spell.cancel' | 'spell.end'; active_spell_id: string }
   | { type: 'slots.update'; character_id: string; slots_used?: number[]; pact_slots_used?: number }
+  | { type: 'use.set'; character_id: string; use_key: string; used: number }
   | { type: 'rest'; rest: DndRest; character_ids: string[] }
-  /** entry_key: an attack's or a feature's own, for Recently used (required with action feature) */
-  | (DndPlayTarget & { type: 'action.take'; action: string; uses?: DndTurnUse; entry_key?: string })
+  /** entry_key: an attack's, a feature's or an item's own, for Recently used (required with feature and item) */
+  | (DndPlayTarget & {
+      type: 'action.take';
+      action: string;
+      uses?: DndTurnUse;
+      entry_key?: string;
+      /** an item's: charges spent (default 1), and its last charge's d20 rolled at the table */
+      item_charges?: number;
+      last_charge_roll?: number;
+    })
+  | { type: 'item.undo'; undo_id: string }
+  /** rolled: each die of the recharge as rolled at the table; left out, the app rolls */
+  | { type: 'item.recharge'; character_id: string; character_item_id: string; rolled?: number[] }
   | (DndPlayTarget & { type: 'stand.up' })
   | { type: 'move.request'; token_id: string; x: number; y: number; path?: number[][] }
   | { type: 'move.refuse'; request_id: string; user_id: string; token_id: string }
   | { type: 'move.undo' };
 
-/** A standard action; an attack the sheet has; a feature (or a monster's action) whose text names what it takes */
-export type DndActionKind = 'standard' | 'attack' | 'feature';
-
+/**
+ * A standard action; an attack the sheet has; a feature (or a monster's action) or a feat whose text names what it
+ * takes, or that has limited uses; an item carried whose text names what using it takes
+ */
+export type DndActionKind = 'standard' | 'attack' | 'feature' | 'feat' | 'item';
+/** What an entry takes on a turn; other: none named (a feature with limited uses), not for action.take */
+export type DndActionUses = DndTurnUse | 'other';
+/** What a short rest gives back of a limited use; a long rest gives back every one */
+export type DndShortRestRegains = 'all' | 'one' | 'none';
+/** An item entry's inventory row and tags */
+export interface VttActionItemSchema {
+  character_item_id: string;
+  category?: string;
+  subcategory?: string;
+  /** a magic item's: common, uncommon, rare, very rare, legendary, artifact, varies */
+  rarity?: string;
+  requires_attunement: boolean;
+  attuned: boolean;
+  /** from its text ("has 7 charges"); absent when it names none */
+  charges_max?: number;
+  charges_used: number;
+  quantity?: number;
+  /** using it takes one: a potion, a scroll */
+  used_up?: boolean;
+  recharge?: VttItemRechargeSchema;
+  /** the clock passed its recharge, the players' roll waiting (item.recharge) */
+  recharge_pending?: boolean;
+  /** the spells it casts, and their cost */
+  options?: VttItemOptionSchema[];
+  /** what a 1 on its last charge's d20 does */
+  last_charge?: string;
+}
 /** An entry of the lists besides the spells */
 export interface VttActionEntrySchema {
-  /** action:<code>, bonus_action:<code>, attack:<slug> or feature:<slug>: the star's key */
+  /** action:<code>, bonus_action:<code>, attack:<slug>, feature:<slug>, feat:<slug> or item:<id>: the star's key */
   key: string;
-  /** action.take's action: a standard action's code, attack, or feature */
+  /** action.take's action: a standard action's code, attack, feature or item */
   code: string;
   name: string;
-  uses: DndTurnUse;
+  uses: DndActionUses;
   kind: DndActionKind;
   /** an attack's numbers ("+5 to hit, 1d8+3 Slashing"), a feature's first sentence */
   detail?: string;
-  /** a feature's class, subclass or species; "Stat block" for a monster's */
+  /** a feature's class, subclass or species; "Feat"; an item's category; "Stat block" for a monster's */
   source?: string;
+  /** a standard action's rules text (HTML), from the 2024 rules glossary */
+  rules_html?: string;
+  /** its entry in limited_uses */
+  limited_key?: string;
+  item?: VttActionItemSchema;
+  /** always false on the sheet */
   favorite: boolean;
   used_at?: string;
+}
+/** Something a character can do only so often between rests (a class resource, a feature, a granted spell) */
+export interface VttLimitedUseSchema {
+  /** resource:<code>, feature:<slug>, feat:<slug> or spell:<slug>: use.set's use_key */
+  key: string;
+  name: string;
+  /** its class, subclass, species or feat */
+  source?: string;
+  max: number;
+  /** in the campaign's play state; 0 outside a campaign, or for a viewer who may not edit it */
+  used: number;
+  short_rest_regains: DndShortRestRegains;
+  /** points spent a few at a time (Focus Points, Sorcery Points), not uses taken one by one */
+  pool: boolean;
 }
 
 /** A spell in the lists */
@@ -150,6 +217,15 @@ export interface VttCharacterSpellsSchema {
   character_id: string;
   spells: VttSpellEntrySchema[];
 }
+/** GET /characters/{id}/actions: the sheet's Actions tab */
+export interface VttSheetActionsSchema {
+  character_id: string;
+  edition: 2014 | 2024;
+  /** whose play state the used counts are from; null: totals only */
+  campaign_id: string | null;
+  actions: VttActionEntrySchema[];
+  limited_uses: VttLimitedUseSchema[];
+}
 
 /** GET .../characters/{character_id}/actions, or a marker's (.../tokens/{token_id}/actions) */
 export interface VttCharacterActionsSchema {
@@ -157,6 +233,8 @@ export interface VttCharacterActionsSchema {
   token_id?: string;
   edition: 2014 | 2024;
   actions: VttActionEntrySchema[];
+  /** a character's; a marker's are empty */
+  limited_uses: VttLimitedUseSchema[];
   spells: VttSpellEntrySchema[];
 }
 

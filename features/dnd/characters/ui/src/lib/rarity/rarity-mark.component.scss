@@ -1,0 +1,34 @@
+// layout only; the colors are the theme's rarity tokens
+
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.rarity-mark {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--g-color-rarity-common);
+
+  &[data-rarity='uncommon'] {
+    background: var(--g-color-rarity-uncommon);
+  }
+
+  &[data-rarity='rare'] {
+    background: var(--g-color-rarity-rare);
+  }
+
+  &[data-rarity='very rare'] {
+    background: var(--g-color-rarity-very-rare);
+  }
+
+  &[data-rarity='legendary'] {
+    background: var(--g-color-rarity-legendary);
+  }
+
+  &[data-rarity='artifact'] {
+    background: var(--g-color-rarity-artifact);
+  }
+}

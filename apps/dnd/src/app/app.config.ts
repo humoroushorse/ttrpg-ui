@@ -32,7 +32,10 @@ import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
 import { provideSharedSnackbar } from '@ttrpg-ui/shared/notification/ui';
-
+import { DndConditionModels } from '@ttrpg-ui/features/dnd/conditions/models';
+import { DndGlossaryModels } from '@ttrpg-ui/features/dnd/glossary/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+import { dndRefLoader } from './service/dnd-ref-loader';
 const themes: AppTheme[] = [
   { viewValue: 'dark', path: 'default-theme-dark.css', isDark: true },
   { viewValue: 'light', path: 'default-theme-light.css', isDark: false },
@@ -163,6 +166,24 @@ export const appConfig: ApplicationConfig = {
       }),
       deps: [AppConfigService],
     },
+    {
+      provide: DndConditionModels.Service.DND_CONDITION_API_SERVICE_CONFIG_TOKEN,
+      useFactory: (appConfigService: AppConfigService) => ({
+        appConfig: appConfigService.appConfig,
+        initialized: appConfigService.initialized,
+      }),
+      deps: [AppConfigService],
+    },
+    {
+      provide: DndGlossaryModels.Service.DND_GLOSSARY_API_SERVICE_CONFIG_TOKEN,
+      useFactory: (appConfigService: AppConfigService) => ({
+        appConfig: appConfigService.appConfig,
+        initialized: appConfigService.initialized,
+      }),
+      deps: [AppConfigService],
+    },
+    // the popups of references in catalog text
+    { provide: DndCatalogModels.Refs.DND_REF_LOADER, useFactory: dndRefLoader },
     {
       provide: AUTH_SERVICE_CONFIG_TOKEN,
       useFactory: (appConfigService: AppConfigService) => ({

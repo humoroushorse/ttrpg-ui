@@ -51,14 +51,14 @@
   >
     <mat-icon>fit_screen</mat-icon>
   </button>
-  @if (panels().length) {
+  @if (panels().length || closeAllShown()) {
     <div class="vtt-toolbar-divider" role="separator"></div>
     <div class="vtt-toolbar-group" role="group" aria-label="Panels">
       @for (p of panels(); track p.id) {
         <button
           mat-icon-button
           type="button"
-          [class.g-color-primary]="p.shown"
+          [class.vtt-toolbar-current]="p.shown"
           [attr.aria-pressed]="p.shown"
           [attr.aria-label]="p.label"
           [matTooltip]="p.label"
@@ -66,6 +66,18 @@
           (click)="panelShownChange.emit({ id: p.id, shown: !p.shown })"
         >
           <mat-icon>{{ p.icon }}</mat-icon>
+        </button>
+      }
+      @if (closeAllShown()) {
+        <button
+          mat-icon-button
+          type="button"
+          aria-label="Close all panels"
+          matTooltip="Close all panels"
+          matTooltipPosition="right"
+          (click)="panelsClose.emit()"
+        >
+          <mat-icon>clear_all</mat-icon>
         </button>
       }
     </div>

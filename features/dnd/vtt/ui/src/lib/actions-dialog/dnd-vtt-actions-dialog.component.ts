@@ -62,7 +62,6 @@ export class DndVttActionsDialogComponent {
     turnSections(this.data.lists(), this.data.uses, this.filterForm.source().value(), this.data.everySpells()),
   );
   protected readonly meta = spellMeta;
-  protected readonly actionMeta = actionMeta;
 
   constructor() {
     // Every spell searches the catalog by name
@@ -70,6 +69,14 @@ export class DndVttActionsDialogComponent {
       const { source, name } = this.filter();
       if (source === 'every') this.data.searchEvery(name);
     });
+  }
+
+  /** an action entry's line, with what's left of its limited use */
+  protected actionLine(item: DndTurnEntry): string {
+    if (item.kind !== 'action') return '';
+    const key = item.entry.limited_key;
+    const limited = key ? this.data.lists()?.limited_uses.find((u) => u.key === key) : undefined;
+    return actionMeta(item.entry, limited);
   }
 
   protected pick(entry: DndTurnEntry): void {

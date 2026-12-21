@@ -90,6 +90,7 @@ export class DndVttTransport implements VttTransport<Data> {
         token: r.token ? toToken(r.token) : null,
         tokens: (r.tokens ?? []).map(toToken),
         warnings: r.warnings ?? [],
+        item: r.item,
       })),
       catchError(fail),
     );

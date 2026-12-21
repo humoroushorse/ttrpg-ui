@@ -27,6 +27,7 @@ import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService, DndCampaignsStore } from '@ttrpg-ui/features/dnd/campaigns/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCampaignRulesFormComponent } from '../../rules/rules-form.component';
+import { DndCampaignDayPartsFormComponent } from '../../day-parts/day-parts-form.component';
 
 type Campaign = DndCampaignModels.Campaigns.CampaignSchema;
 type CampaignCharacter = DndCampaignModels.Campaigns.CampaignCharacter;
@@ -37,7 +38,21 @@ interface CampaignFields {
   description: string;
   whoCanInvite: DndCampaignModels.Campaigns.InviteSetting;
   partySheets: DndCampaignModels.Campaigns.PartySheetsSetting;
+  dice: DndCampaignModels.Campaigns.DiceSetting;
 }
+
+/** Earth's hours, with Twilight after Dusk (go_dnd `clock.DefaultParts`), for a campaign read before it had them */
+const DEFAULT_DAY_PARTS: readonly DndCampaignModels.Campaigns.DayPart[] = [
+  { name: 'Midnight', start: 0 },
+  { name: 'Dawn', start: 300, role: 'dawn' },
+  { name: 'Morning', start: 420 },
+  { name: 'Midday', start: 660 },
+  { name: 'Afternoon', start: 780 },
+  { name: 'Dusk', start: 1020, role: 'dusk' },
+  { name: 'Twilight', start: 1080 },
+  { name: 'Evening', start: 1140 },
+  { name: 'Night', start: 1320 },
+];
 
 /** `value()` throws while a resource is in error, so read it through this */
 const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
@@ -64,6 +79,7 @@ const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
     MatProgressSpinnerModule,
     MatSelectModule,
     DndCampaignRulesFormComponent,
+    DndCampaignDayPartsFormComponent,
   ],
   templateUrl: './page-dnd-campaigns-edit.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +106,7 @@ export class PageDndCampaignsEditComponent {
       description: campaign?.description ?? '',
       whoCanInvite: campaign?.settings.access.invite ?? 'dms',
       partySheets: campaign?.settings.access.party_sheets ?? 'summary',
+      dice: campaign?.settings.play?.dice ?? 'app',
     };
   });
 
@@ -104,6 +121,8 @@ export class PageDndCampaignsEditComponent {
   );
 
   protected readonly rules = linkedSignal<Rules | undefined>(() => this.loaded()?.rules);
+  protected readonly dayParts = linkedSignal(() => this.loaded()?.settings.play?.day_parts ?? DEFAULT_DAY_PARTS);
+  protected readonly defaultDayParts = DEFAULT_DAY_PARTS;
 
   /** The rules last checked (as JSON) and the characters with unapproved issues under them */
   private readonly checked = signal<{ rules: string; flagged: CampaignCharacter[] } | null>(null);
@@ -173,7 +192,10 @@ export class PageDndCampaignsEditComponent {
         name: fields.name.trim(),
         description: fields.description.trim(),
         rules,
-        settings: { access: { invite: fields.whoCanInvite, party_sheets: fields.partySheets } },
+        settings: {
+          access: { invite: fields.whoCanInvite, party_sheets: fields.partySheets },
+          play: { dice: fields.dice, day_parts: [...this.dayParts()] },
+        },
       },
       onUpdated: (updated) => this.router.navigate(DndCampaignModels.Campaigns.campaignRoute(updated)),
     });

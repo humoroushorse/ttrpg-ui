@@ -1,2 +1,3 @@
 export * as Campaigns from './campaigns.model';
+export * as Inventory from './inventory.model';
 export * as Service from './service.model';

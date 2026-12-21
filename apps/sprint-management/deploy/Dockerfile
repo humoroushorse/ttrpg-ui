@@ -1,7 +1,8 @@
 ################################################################################
 # Stage 1: Build the Angular application
 ################################################################################
-FROM node:26.5-alpine AS builder
+# The build's output is JavaScript, so it runs on the building machine's platform (no emulation)
+FROM --platform=$BUILDPLATFORM node:26.5-alpine AS builder
 ARG BUILD_BASE_HREF=/
 WORKDIR /app
 COPY package*.json ./
@@ -20,13 +21,13 @@ RUN addgroup -g 101 -S appgroup && \
 
 WORKDIR /app
 
-# Change ownership before switching user
-COPY --from=builder --chown=101:101 /app/dist/apps/sprint-management ./
-COPY --from=builder --chown=101:101 /app/package*.json ./
+# Installed as root, then run as 101: /app belongs to root, so 101 can't create node_modules in it, and
+# the server only reads these files (the pod's root filesystem is read-only).
+COPY --from=builder /app/dist/apps/sprint-management ./
+COPY --from=builder /app/package*.json ./
+RUN npm ci --legacy-peer-deps --omit=dev --ignore-scripts && npm cache clean --force
 
 USER 101
-
-RUN npm ci --legacy-peer-deps --omit=dev --ignore-scripts
 
 ENV PORT=4204
 ENV NODE_ENV=production

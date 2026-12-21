@@ -24,6 +24,8 @@ export interface VttSystem<TData = unknown> {
   distance(route: VttRoute, scene: VttScene): number;
   /** "30 ft" */
   label(distance: number, scene: VttScene): string;
+  /** what the game masters are called, as a group ("DMs"); without it, GMs */
+  gms?: string;
   /** What each step of a steps route costs, in the scene's units, the first step first: shown on its cell */
   stepCosts?(route: VttRoute, scene: VttScene): number[];
   /** Where shapes start on the grid unless the viewer picks; without it, the middle of a square */

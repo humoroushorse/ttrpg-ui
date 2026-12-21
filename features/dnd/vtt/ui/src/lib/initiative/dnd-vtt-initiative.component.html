@@ -20,6 +20,15 @@
       </button>
     }
     <lib-vtt-panel-move />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close the turn tracker"
+      aria-label="Close the turn tracker"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
   </header>
   <div class="dnd-vtt-initiative-actions">
     @if (gm()) {

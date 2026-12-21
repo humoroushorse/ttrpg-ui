@@ -17,6 +17,8 @@ interface SpellsState {
   activeSpells: readonly ActiveSpell[];
   /** a waiting cast to put on the map (a DM's Place in a snackbar); the page starts the cast tool */
   spellToPlace: string | null;
+  /** what the last cast from an item spent of it, for the page to tell */
+  castItemUse: { characterId: string; item: DndVttModels.Items.VttItemUseSchema } | null;
 }
 
 /** The warnings in a command's answer ("Action already used this turn"), as a snackbar */
@@ -47,7 +49,7 @@ export function withDndSpells() {
       }>(),
       props: type<{ systemFeed: Observable<VttSystemFeed>; tokens: Signal<ReadonlyMap<string, VttToken<Data>>> }>(),
     },
-    withState<SpellsState>({ activeSpells: [], spellToPlace: null }),
+    withState<SpellsState>({ activeSpells: [], spellToPlace: null, castItemUse: null }),
     withComputed((store) => ({
       /** by caster */
       activeSpellsByCharacter: computed(() => {
@@ -66,6 +68,7 @@ export function withDndSpells() {
         castSpell(cast: DndVttModels.Spells.DndSpellCast, then?: () => void): void {
           command({ type: 'spell.cast', ...cast }, "Couldn't cast the spell", (result) => {
             warned(result);
+            if (result.item) patchState(store, { castItemUse: { characterId: cast.character_id, item: result.item } });
             then?.();
           });
         },

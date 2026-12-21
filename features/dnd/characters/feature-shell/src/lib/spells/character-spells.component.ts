@@ -33,7 +33,7 @@ interface SpellLevel {
 
 /**
  * The sheet's Spells card (docs/vtt/lld-dnd.md, "The sheet's Spells card"): its spellcasting numbers, then the
- * spells it has by level. In a campaign, each level's slots as the table has them, rests, Cast (the table's dialog;
+ * spells it has by level. In a campaign, each level's slots as the table has them, Cast (the table's dialog;
  * a spell with an area waits to be placed on the table) and its active spells; read again after each change, and
  * with Refresh. The prepared-spells picker is projected (`[sheetPrepare]`), behind Change prepared spells.
  */
@@ -144,13 +144,6 @@ export class DndCharacterSpellsComponent {
       ...(change.slotsUsed ? { slots_used: change.slotsUsed } : {}),
       ...(change.pactSlotsUsed === null ? {} : { pact_slots_used: change.pactSlotsUsed }),
     });
-  }
-
-  protected rest(kind: DndVttModels.Spells.DndRest): void {
-    this.send(
-      { type: 'rest', rest: kind, character_ids: [this.character().id] },
-      `${kind === 'short' ? 'Short' : 'Long'} rest taken`,
-    );
   }
 
   protected endSpell(spell: DndVttModels.Spells.VttActiveSpellSchema): void {

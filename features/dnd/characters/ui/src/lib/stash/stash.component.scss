@@ -1,0 +1,47 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.stash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.stash-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.stash-charges,
+.stash-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.stash-actions {
+  justify-content: flex-end;
+}
+
+.stash-add {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-sm);
+}
+
+.stash-add-field {
+  flex: 1 1 auto;
+}
+
+@container (width < 40rem) {
+  .stash-add {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

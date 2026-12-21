@@ -10,7 +10,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { SharedCoreService } from '@ttrpg-ui/shared/core/data-access';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { catalogPage } from '@ttrpg-ui/features/dnd/catalog/data-access';
-import { DndCatalogNotFoundComponent, DndCatalogVersionsComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
+import {
+  DndCatalogHtmlComponent,
+  DndCatalogNotFoundComponent,
+  DndCatalogVersionsComponent,
+} from '@ttrpg-ui/features/dnd/catalog/ui';
 import { DndSpellModels } from '@ttrpg-ui/features/dnd/spells/models';
 
 type Spell = DndSpellModels.Spells.SpellSchema;
@@ -29,35 +33,7 @@ const count = (amount: number | null, unit: string): string =>
 
 const yesNo = (value: boolean | null): string => (value === null ? '?' : value ? 'Yes' : 'No');
 
-const ordinal = (value: number): string =>
-  `${value}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[value] ?? 'th'}`;
-
-/** Worded like the spell's own book: "3rd-level evocation (ritual)" (2014), "Level 3 Evocation" (2024) */
-const levelSchool = (spell: Spell): string => {
-  if (spell.dnd_version_year >= 2024) {
-    const school = capitalize(spell.school);
-    return spell.level === 0 ? `${school} Cantrip` : `Level ${spell.level} ${school}`;
-  }
-  const line =
-    spell.level === 0 ? `${capitalize(spell.school)} cantrip` : `${ordinal(spell.level)}-level ${spell.school}`;
-  return spell.is_ritual ? `${line} (ritual)` : line;
-};
-
-/** The book's upcast heading, by edition */
-const higherLevelsLead = (spell: Spell): string => {
-  if (spell.dnd_version_year < 2024) return 'At Higher Levels.';
-  return spell.level === 0 ? 'Cantrip Upgrade.' : 'Using a Higher-Level Spell Slot.';
-};
-
-/**
- * Description, then the upcast paragraph, as one HTML string so `.g-prose` spaces them as siblings.
- * Still sanitized by `[innerHTML]`.
- */
-const bodyHtml = (spell: Spell): string =>
-  spell.at_higher_levels
-    ? `${spell.description}<p><strong><em>${higherLevelsLead(spell)}</em></strong> ${spell.at_higher_levels}</p>`
-    : spell.description;
-
+const { levelSchool, bodyHtml, components } = DndSpellModels.SpellText;
 /** "Player's Handbook (2024), p. 241": the year tells the 2014 and 2024 books apart */
 const sourceLine = (spell: Spell): string =>
   [
@@ -67,15 +43,6 @@ const sourceLine = (spell: Spell): string =>
   ]
     .filter(Boolean)
     .join(', ');
-
-const components = (spell: Spell): string =>
-  [
-    spell.has_verbal_component && 'V',
-    spell.has_somatic_component && 'S',
-    spell.has_material_component && (spell.materials ? `M (${spell.materials})` : 'M'),
-  ]
-    .filter(Boolean)
-    .join(', ') || 'None';
 
 /** Book order, then D&D Beyond's attack/save and damage when the spell has them */
 const castingStats = (spell: Spell): Stat[] =>
@@ -132,6 +99,7 @@ const metaDescription = (spell: Spell): string => {
 @Component({
   selector: 'lib-page-dnd-spells-view',
   imports: [
+    DndCatalogHtmlComponent,
     DndCatalogNotFoundComponent,
     DndCatalogVersionsComponent,
     RouterLink,

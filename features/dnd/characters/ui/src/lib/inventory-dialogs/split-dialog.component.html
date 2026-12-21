@@ -1,0 +1,33 @@
+<lib-shared-dialog-header title="Split coins" />
+<form [formRoot]="splitForm">
+  <mat-dialog-content>
+    <div class="flex flex-col gap-3">
+      <p class="g-text-body-sm m-0">Shared evenly; what's left over stays in the stash.</p>
+      <div class="inventory-dialog-coins">
+        @for (coin of coins; track coin) {
+          <mat-form-field class="inventory-dialog-coin">
+            <mat-label>{{ coin | uppercase }} to share</mat-label>
+            <input matInput type="number" [formField]="splitForm.amounts[coin]" />
+            <mat-error>0 to {{ data.currency[coin] }}</mat-error>
+          </mat-form-field>
+        }
+      </div>
+      <ul class="inventory-dialog-shares" aria-label="Who gets a share">
+        @for (person of splitForm.people; track person().value().id; let i = $index) {
+          <li>
+            <mat-checkbox [formField]="splitForm.people[i].included">{{ model().people[i].name }}</mat-checkbox>
+            <span class="g-text-body-sm">{{ model().people[i].included ? coinsLine(share()) : 'No share' }}</span>
+          </li>
+        }
+      </ul>
+      @if (splitForm.people().touched() && splitForm.people().errors().length) {
+        <p class="g-text-body-sm g-color-error m-0" role="alert">Tick at least one character.</p>
+      }
+      <p class="g-text-body m-0" aria-live="polite">Left in the stash: {{ coinsLine(left()) }}</p>
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit">Split</button>
+  </mat-dialog-actions>
+</form>

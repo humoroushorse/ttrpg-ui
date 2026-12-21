@@ -39,11 +39,14 @@ export interface VttViewSettings {
 }
 export type VttDragPath = 'straight' | 'smart';
 
+/** Who sees what the viewer shows: everyone on the scene, the viewer and the game masters, or the viewer alone */
+export type VttShare = 'everyone' | 'gms' | 'self';
+export const VTT_SHARES: readonly VttShare[] = ['everyone', 'gms', 'self'];
 /** How the viewer measures: the last measure tool, who sees it, whether it stays, and how shapes show */
 export interface VttMeasureSettings {
   kind: VttMeasureKind;
-  /** everyone on the scene sees it, with the viewer's name; otherwise only they do */
-  shared: boolean;
+  /** who sees it besides the viewer, with their name: everyone on the scene, the game masters, or nobody */
+  share: VttShare;
   /** it stays when the pointer lets go, until cleared or the next one */
   sticky: boolean;
   /** shapes show the squares they cover, their outline, or both (at least one) */
@@ -88,7 +91,7 @@ export const VTT_DEFAULT_VIEW_SETTINGS: Readonly<VttViewSettings> = {
   layers: { hidden: [], hiddenItems: [] },
   measure: {
     kind: 'squares',
-    shared: false,
+    share: 'self',
     sticky: false,
     squares: true,
     outline: true,

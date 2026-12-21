@@ -47,6 +47,11 @@ export class DndCharacterApiService {
       `${this.url()}/${encodeURIComponent(id)}/spells`,
     );
   }
+  /** What it can do, for the sheet's Actions tab: the table's lists without spells or stars, and its limited uses */
+  getActions(id: string): Observable<DndVttModels.Spells.VttSheetActionsSchema> {
+    return this.http.get<DndVttModels.Spells.VttSheetActionsSchema>(`${this.url()}/${encodeURIComponent(id)}/actions`);
+  }
+
   /** The computed sheet at its current level, or at `level` to preview another planned level */
   getSheet(id: string, level?: number): Observable<CharacterSheet> {
     const params = level ? new HttpParams().set('level', level) : undefined;

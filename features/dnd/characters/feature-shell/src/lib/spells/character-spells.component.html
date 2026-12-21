@@ -49,12 +49,6 @@
           }
         </div>
       }
-      @if (canCast()) {
-        <div class="character-spells-row">
-          <button mat-stroked-button type="button" [disabled]="busy()" (click)="rest('short')">Short rest</button>
-          <button mat-stroked-button type="button" [disabled]="busy()" (click)="rest('long')">Long rest</button>
-        </div>
-      }
       @if (pactSlots()) {
         @if (card()) {
           <lib-dnd-vtt-slot-pips

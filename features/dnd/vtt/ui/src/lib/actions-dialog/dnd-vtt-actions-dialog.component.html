@@ -42,7 +42,7 @@
                 <span class="g-text-body">{{ item.entry.name }}</span>
                 @if (item.kind === 'spell') {
                   <span class="dnd-vtt-actions-meta g-text-body-sm">{{ meta(item.entry) }}</span>
-                } @else if (actionMeta(item.entry); as line) {
+                } @else if (actionLine(item); as line) {
                   <span class="dnd-vtt-actions-meta g-text-body-sm">{{ line }}</span>
                 }
               </button>

@@ -114,7 +114,14 @@
       "@ttrpg-ui/features/dnd/monsters/feature-shell": ["./features/dnd/monsters/feature-shell/src/index.ts"],
       "@ttrpg-ui/features/dnd/catalog/models": ["./features/dnd/catalog/models/src/index.ts"],
       "@ttrpg-ui/features/dnd/catalog/data-access": ["./features/dnd/catalog/data-access/src/index.ts"],
-      "@ttrpg-ui/features/dnd/catalog/ui": ["./features/dnd/catalog/ui/src/index.ts"]
+      "@ttrpg-ui/features/dnd/catalog/ui": ["./features/dnd/catalog/ui/src/index.ts"],
+      "@ttrpg-ui/features/dnd/conditions/models": ["./features/dnd/conditions/models/src/index.ts"],
+      "@ttrpg-ui/features/dnd/conditions/data-access": ["./features/dnd/conditions/data-access/src/index.ts"],
+      "@ttrpg-ui/features/dnd/conditions/feature-shell": ["./features/dnd/conditions/feature-shell/src/index.ts"],
+      "@ttrpg-ui/features/dnd/glossary/models": ["./features/dnd/glossary/models/src/index.ts"],
+      "@ttrpg-ui/features/dnd/glossary/data-access": ["./features/dnd/glossary/data-access/src/index.ts"],
+      "@ttrpg-ui/features/dnd/glossary/feature-shell": ["./features/dnd/glossary/feature-shell/src/index.ts"],
+      "@ttrpg-ui/shared/rich-popup/ui": ["./shared/rich-popup/ui/src/index.ts"]
     },
     "strict": false,
     "noUncheckedSideEffectImports": false,

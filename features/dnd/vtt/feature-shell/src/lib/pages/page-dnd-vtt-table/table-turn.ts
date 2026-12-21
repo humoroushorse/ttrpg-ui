@@ -2,6 +2,7 @@ import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } f
 import { debounceTime, Subject, switchMap } from 'rxjs';
 import { VttSharedMeasure, VttToken } from '@ttrpg-ui/shared/vtt/models';
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
+import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { VttPanelToggle } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttTableStore, DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
@@ -14,9 +15,11 @@ import {
   DndVttCastService,
 } from '@ttrpg-ui/features/dnd/vtt/ui';
 import { TableCasts } from './table-casts';
+import { TableItems } from './table-items';
 
 type Token = VttToken<DndVttModels.Vtt.DndTokenData>;
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
+type Entry = DndVttModels.Spells.VttActionEntrySchema;
 type ActiveSpell = DndVttModels.Spells.VttActiveSpellSchema;
 
 const NO_LEFT: ReadonlyMap<string, number> = new Map();
@@ -35,7 +38,9 @@ export class TableTurn {
   private readonly transport = inject(DndVttTransport);
   private readonly tableCasts = inject(TableCasts);
   private readonly actionsDialog = inject(DndVttActionsService);
+  private readonly items = inject(TableItems);
   private readonly castDialog = inject(DndVttCastService);
+  private readonly notifications = inject(SharedNotificationService);
   private readonly everyName = new Subject<string>();
   private readonly everyFound = signal<Spell[]>([]);
   private readonly settings = inject(VttSettingsService);
@@ -138,11 +143,40 @@ export class TableTurn {
         spells: !!characterId,
       })
       .subscribe((pick) => {
-        if (pick?.kind === 'action') {
-          const { code, uses: takes, kind, key } = pick.entry;
-          this.store.takeAction(target, code, takes, kind === 'standard' ? undefined : key);
-        } else if (pick && characterId) this.picked(token, characterId, uses, pick);
+        if (pick?.kind === 'action' && characterId && this.useItem(token, characterId, uses, pick.entry)) return;
+        if (pick?.kind === 'action') this.takeAction(target, characterId, pick.entry);
+        else if (pick && characterId) this.picked(token, characterId, uses, pick);
       });
+  }
+
+  /**
+   * an entry taken; one with limited uses spends one (a resource's points are spent from the sheet), none left
+   * refuses it. One under Other takes nothing of the turn: it only spends its use
+   */
+  private takeAction(
+    target: DndVttModels.Vtt.DndPlayTarget,
+    characterId: string | null,
+    entry: DndVttModels.Spells.VttActionEntrySchema,
+  ): void {
+    const use = this.store.characterActions()?.limited_uses.find((u) => u.key === entry.limited_key);
+    if (use && !use.pool && use.used >= use.max) {
+      this.notifications.open({ message: `No ${use.name} left until a rest`, state: 'warning' }).subscribe();
+      return;
+    }
+    if (entry.uses === 'other') {
+      if (use && characterId) this.store.spendUse(characterId, use.key);
+      return;
+    }
+    this.store.takeAction(target, entry.code, entry.uses, entry.kind === 'standard' ? undefined : entry.key);
+    if (use && !use.pool && characterId) this.store.spendUse(characterId, use.key);
+  }
+
+  /** an item's entry: TableItems spends it, and a spell cast from it comes back here, its charges for a slot */
+  private useItem(token: Token, characterId: string, uses: DndVttModels.Spells.DndTurnUse, entry: Entry): boolean {
+    return this.items.use(characterId, entry, (spell, level, item) => {
+      const canDraw = this.gm() || this.store.tableSettings().spell_areas === 'players';
+      this.cast(token, characterId, spell, uses, { level, slot: 'none', map: this.mapOf(spell, canDraw) }, item);
+    });
   }
 
   /** Put a waiting cast on the map, from its caster's token here when it has one */
@@ -194,8 +228,10 @@ export class TableTurn {
     spell: Spell,
     uses: DndVttModels.Spells.DndTurnUse,
     choice: DndVttCastChoice,
+    item?: Partial<DndVttModels.Spells.DndSpellCast>,
   ): void {
     const cast: DndVttModels.Spells.DndSpellCast = {
+      ...item,
       character_id: characterId,
       spell_id: spell.spell_id,
       level: choice.level,

@@ -1,6 +1,7 @@
 import { TitleCasePipe, UpperCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
+import { DndCatalogHtmlComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
 import { abilityRows, defenseLines, detailLines, kindLine, statSections } from './stat-block';
 
 /**
@@ -9,7 +10,7 @@ import { abilityRows, defenseLines, detailLines, kindLine, statSections } from '
  */
 @Component({
   selector: 'lib-dnd-monster-stat-block',
-  imports: [TitleCasePipe, UpperCasePipe],
+  imports: [DndCatalogHtmlComponent, TitleCasePipe, UpperCasePipe],
   templateUrl: './dnd-monster-stat-block.component.html',
   styleUrl: './dnd-monster-stat-block.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

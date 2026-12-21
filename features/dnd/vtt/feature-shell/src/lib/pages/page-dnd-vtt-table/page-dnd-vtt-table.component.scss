@@ -1,5 +1,3 @@
-@use 'shared/scss/tokens/elevation';
-
 // the whole tab: the app drops its toolbar and sidenav on this route (data.fullPage)
 :host {
   position: relative;
@@ -11,49 +9,6 @@
 .dnd-vtt-stage {
   position: absolute;
   inset: 0;
-}
-
-// overlays let the canvas take the pointer everywhere but on themselves
-.dnd-vtt-top {
-  position: absolute;
-  top: var(--g-spacing-sm);
-  right: var(--g-spacing-sm);
-  left: var(--g-spacing-sm);
-  display: flex;
-  align-items: flex-start;
-
-  // the bar's own width, so the panels and a narrow window squeeze it alike
-  container: dnd-vtt-top / inline-size;
-  gap: var(--g-spacing-sm);
-  pointer-events: none;
-}
-
-.dnd-vtt-bar {
-  display: flex;
-  overflow: hidden;
-  min-width: 0;
-  align-items: center;
-  padding: var(--g-spacing-xs) var(--g-spacing-sm);
-  border-radius: 0.75rem;
-  background: var(--g-color-surface);
-  gap: var(--g-spacing-sm);
-  pointer-events: auto;
-  @include elevation.raised;
-}
-
-.dnd-vtt-scene-pick {
-  min-width: 0;
-  max-width: 24rem;
-}
-
-.dnd-vtt-scene-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dnd-vtt-spacer {
-  flex: 1 1 auto;
 }
 
 .dnd-vtt-tools {
@@ -126,6 +81,17 @@
 }
 
 // bottom right, beside the token list
+.dnd-vtt-dice {
+  position: absolute;
+  bottom: var(--g-spacing-sm);
+  left: 4.5rem;
+  display: flex;
+  width: 22rem;
+  max-width: calc(100% - 5rem);
+  max-height: 70%;
+  flex-direction: column;
+}
+
 .dnd-vtt-active-spells {
   position: absolute;
   right: calc(var(--g-spacing-sm) * 2 + 20rem);
@@ -204,65 +170,6 @@
   background: var(--g-color-surface);
   overflow-y: auto;
   pointer-events: auto;
-}
-
-.dnd-vtt-curtain-banner,
-.dnd-vtt-viewing {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--g-spacing-xs);
-}
-
-// whom the view is as, over where they really are: two short lines rather than a wrapped block
-.dnd-vtt-viewing-text {
-  display: flex;
-  overflow: hidden;
-  min-width: 0;
-  max-width: 16rem;
-  flex-direction: column;
-}
-
-.dnd-vtt-viewing-line,
-.dnd-vtt-action-label,
-.dnd-vtt-back-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// a button down to its icon, where the bar is short of room; its tooltip and aria-label say what it does
-@mixin icon-only {
-  --mat-button-filled-horizontal-padding: var(--g-spacing-sm);
-  --mat-button-filled-icon-offset: 0;
-  --mat-button-filled-icon-spacing: 0;
-  --mat-button-outlined-horizontal-padding: var(--g-spacing-sm);
-  --mat-button-outlined-icon-offset: 0;
-  --mat-button-outlined-icon-spacing: 0;
-
-  min-width: 0;
-}
-
-// the DM's buttons first, in a window narrower than they all need
-@container dnd-vtt-top (width < 80rem) {
-  .dnd-vtt-action {
-    @include icon-only;
-  }
-
-  .dnd-vtt-action-label {
-    display: none;
-  }
-}
-
-// a player's bar has room for Back to DM view down to a narrow window
-@container dnd-vtt-top (width < 48rem) {
-  .dnd-vtt-back {
-    @include icon-only;
-  }
-
-  .dnd-vtt-back-label {
-    display: none;
-  }
 }
 
 // beside the pointer, never in its way

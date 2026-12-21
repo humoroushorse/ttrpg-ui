@@ -16,7 +16,9 @@ import {
   VTT_MEASURE_KINDS,
   VTT_COVER_RULES,
   VTT_SHAPE_ORIGINS,
+  VTT_SHARES,
   VttCoverRule,
+  VttShare,
   VttShapeOrigin,
   VttPanelOffset,
   VttProfile,
@@ -130,7 +132,7 @@ export class VttSettingsService {
     const line = saved?.gridLinePx;
     const badges = (saved?.badges ?? {}) as Partial<Record<keyof VttBadgeView, unknown>>;
     const layers = (saved?.layers ?? {}) as Partial<Record<keyof VttLayerView, unknown>>;
-    const measure = (saved?.measure ?? {}) as Partial<Record<keyof VttMeasureSettings | 'display', unknown>>;
+    const measure = (saved?.measure ?? {}) as Partial<Record<keyof VttMeasureSettings | 'display' | 'shared', unknown>>;
     // before squares and outline, one or the other
     const squares = typeof measure.squares === 'boolean' ? measure.squares : measure.display !== 'exact';
     const outline = typeof measure.outline === 'boolean' ? measure.outline : measure.display !== 'squares';
@@ -168,7 +170,12 @@ export class VttSettingsService {
         kind: VTT_MEASURE_KINDS.includes(measure.kind as VttMeasureSettings['kind'])
           ? (measure.kind as VttMeasureSettings['kind'])
           : defaults.measure.kind,
-        shared: measure.shared === true,
+        // saved before there were three: shared on or off
+        share: VTT_SHARES.includes(measure.share as VttShare)
+          ? (measure.share as VttShare)
+          : measure.shared === true
+            ? 'everyone'
+            : 'self',
         sticky: measure.sticky === true,
         squares: squares || !outline,
         outline,

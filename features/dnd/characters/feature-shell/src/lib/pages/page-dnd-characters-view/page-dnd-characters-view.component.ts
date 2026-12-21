@@ -9,129 +9,64 @@ import {
   ResourceRef,
   signal,
 } from '@angular/core';
-import { TitleCasePipe, UpperCasePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTabsModule } from '@angular/material/tabs';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
-import { titleWords } from '@ttrpg-ui/shared/util';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCharacterApiService, DndCharactersStore } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
-import {
-  choiceLabel,
-  codeLabel,
-  DndProficiencyMarkComponent,
-  DndSheetStatComponent,
-  signed,
-} from '@ttrpg-ui/features/dnd/characters/ui';
-import { DndCharacterDetailsComponent } from '../../details/character-details.component';
-import { DndInventoryComponent } from '../../inventory/inventory.component';
-import { DndModifiersComponent } from '../../modifiers/modifiers.component';
-import { DndCharacterSharingComponent } from '../../sharing/character-sharing.component';
 import { DndPreparedSpellsComponent } from '../../spells/prepared-spells.component';
 import { DndCharacterSpellsComponent } from '../../spells/character-spells.component';
+import { DndSheetActionsComponent } from '../../sheet/sheet-actions.component';
+import { DndSheetBelowComponent } from '../../sheet/sheet-below.component';
+import { DndSheetFeaturesComponent } from '../../sheet/sheet-features.component';
+import { DndSheetInventoryComponent } from '../../sheet/sheet-inventory.component';
+import { sectionsIn } from '../../sheet/sheet-layout';
+import { DndSheetSideComponent } from '../../sheet/sheet-side.component';
+import { DndSheetStatsComponent } from '../../sheet/sheet-stats.component';
+import { viewOf } from '../../sheet/sheet-view';
 
 type Character = DndCharacterModels.Characters.CharacterDetail;
 type Sheet = DndCharacterModels.Sheet.CharacterSheet;
-type Choice = DndCharacterModels.Characters.CharacterChoice;
-
-const { ABILITIES, SKILLS } = DndCharacterModels.Sheet;
 
 /** `value()` throws while a resource is in error, so read it through this */
 const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
   resource.hasValue() ? resource.value() : undefined;
 
-const SEVERITY_ORDER = { error: 0, warning: 1, info: 2 };
-
-/** A choice point's options in words: "from Arcana, History", "any Musical Instrument" */
-const pointOptions = (point: DndCharacterModels.Sheet.ChoicePoint): string => {
-  if (point.text) return point.text;
-  if (point.any) return `any ${point.kinds.join(' or ')}`;
-  return point.from?.length ? `from ${point.from.map(codeLabel).join(', ')}` : '';
-};
-
-/** The sheet in sections, with the build's own picks next to the choice points they answer */
-const viewOf = (sheet: Sheet, character: Character) => {
-  const choicesById = new Map(character.choices.map((choice) => [choice.id, choice]));
-  // only picks made by the viewed level (a subclass chosen at 3 isn't there at 1)
-  const picked = (kind: string): Choice | undefined =>
-    character.choices.find((choice) => choice.kind === kind && choice.level <= sheet.level);
-  const level = character.levels.find((entry) => entry.level === sheet.level) ?? character.levels.at(-1);
-  const byLevel = new Map<number, DndCharacterModels.Sheet.Feature[]>();
-  for (const feature of sheet.features) {
-    byLevel.set(feature.level, [...(byLevel.get(feature.level) ?? []), feature]);
-  }
-  return {
-    summary: [
-      level ? `${level.class.name} ${sheet.level}` : `Level ${sheet.level}, no class yet`,
-      picked('subclass')?.ref_name,
-      picked('species')?.ref_name,
-      picked('background')?.ref_name && `${picked('background')?.ref_name} background`,
-    ]
-      .filter(Boolean)
-      .join(' · '),
-    abilities: ABILITIES.map((a) => ({
-      ...a,
-      ...sheet.abilities[a.code],
-      modifierText: signed(sheet.abilities[a.code].modifier),
-    })),
-    saves: ABILITIES.map((a) => ({ ...a, stat: sheet.saving_throws[a.code] })),
-    skills: SKILLS.map((s) => ({ ...s, stat: sheet.skills[s.code] })).filter((s) => s.stat),
-    speeds: Object.entries(sheet.speed).map(([kind, stat]) => ({ label: `${titleWords(kind)} speed`, stat })),
-    senses: Object.entries(sheet.senses).map(([kind, stat]) => ({ label: titleWords(kind), stat })),
-    passive: Object.entries(sheet.passive).map(([kind, stat]) => ({ label: `Passive ${titleWords(kind)}`, stat })),
-    features: [...byLevel.entries()].sort(([a], [b]) => a - b).map(([lvl, features]) => ({ level: lvl, features })),
-    proficiencies: Object.entries(sheet.proficiencies)
-      .filter(([, list]) => list.length)
-      .map(([kind, list]) => ({ kind: titleWords(kind), list: list.join(', ') })),
-    // left out of the sheet when there's no class
-    classTable: Object.entries(sheet.class_table ?? {}).map(([column, value]) => ({ column, value })),
-    choicePoints: sheet.choice_points.map((p) => ({
-      ...p,
-      open: p.chosen < p.count,
-      options: pointOptions(p),
-      picks: (p.choice_ids ?? [])
-        .map((id) => choicesById.get(id))
-        .filter((c): c is Choice => !!c)
-        .map(choiceLabel),
-    })),
-    issues: [...sheet.issues].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]),
-    prepared: character.prepared_spells,
-  };
-};
-
+/**
+ * A character's sheet (docs/vtt/lld-dnd.md, "The sheet's Actions tab and limited uses"): the header, the stats on
+ * every tab, the side column, the tabs (`?tab=`, Actions by default), and the panels below, all from SHEET_LAYOUT
+ */
 @Component({
   selector: 'lib-page-dnd-characters-view',
   imports: [
-    TitleCasePipe,
-    UpperCasePipe,
     RouterLink,
     MatButtonModule,
     MatCardModule,
-    MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
     MatProgressBarModule,
     MatSelectModule,
-    DndSheetStatComponent,
-    DndPreparedSpellsComponent,
+    MatTabsModule,
     DndCharacterSpellsComponent,
-    DndProficiencyMarkComponent,
-    DndInventoryComponent,
-    DndModifiersComponent,
-    DndCharacterDetailsComponent,
-    DndCharacterSharingComponent,
+    DndPreparedSpellsComponent,
+    DndSheetActionsComponent,
+    DndSheetBelowComponent,
+    DndSheetFeaturesComponent,
+    DndSheetInventoryComponent,
+    DndSheetSideComponent,
+    DndSheetStatsComponent,
   ],
   templateUrl: './page-dnd-characters-view.component.html',
   styleUrl: './page-dnd-characters-view.component.scss',
@@ -167,13 +102,6 @@ export class PageDndCharactersViewComponent {
 
   protected readonly spellError = signal<string | null>(null);
 
-  protected readonly proficiencyLegend: { level: DndCharacterModels.Sheet.ProficiencyLevel; label: string }[] = [
-    { level: 'none', label: 'not proficient' },
-    { level: 'half', label: 'half proficiency' },
-    { level: 'proficient', label: 'proficient' },
-    { level: 'expertise', label: 'expertise' },
-  ];
-
   /** Keep the last ones on screen while the next load, e.g. when switching the level */
   protected readonly shownCharacter = linkedSignal<Character | undefined, Character | undefined>({
     source: () => valueOf(this.character()),
@@ -190,6 +118,23 @@ export class PageDndCharactersViewComponent {
     const character = this.shownCharacter();
     return sheet && character ? viewOf(sheet, character) : undefined;
   });
+
+  /** The tabs: Spells only for a character that casts or has spells */
+  protected readonly tabs = computed(() => {
+    const sheet = this.shownSheet();
+    const casts = !!sheet && (!!sheet.spellcasting || sheet.spells.length > 0 || !!this.view()?.prepared.length);
+    return sectionsIn('tab').filter((tab) => tab.id !== 'spells' || casts);
+  });
+
+  private readonly tabParam = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+
+  /** `?tab=`; none, or one not shown, is the first */
+  protected readonly tabIndex = computed(() =>
+    Math.max(
+      0,
+      this.tabs().findIndex((tab) => tab.id === this.tabParam().get('tab')),
+    ),
+  );
 
   /** The owner and editors (an API without `viewer` predates sharing: the caller owns it) */
   protected readonly canEdit = computed(() => this.shownCharacter()?.viewer?.can_edit ?? true);
@@ -219,6 +164,16 @@ export class PageDndCharactersViewComponent {
     this.router.navigate([], {
       queryParams: { level: level === current ? null : level },
       queryParamsHandling: 'merge',
+    });
+  }
+
+  /** The tab goes in the URL in place of the last one, so Back still leaves the page */
+  onTabSelected(index: number): void {
+    const tab = this.tabs()[index];
+    this.router.navigate([], {
+      queryParams: { tab: index === 0 ? null : tab?.id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

@@ -1,0 +1,74 @@
+@let stats = sheet();
+@let sheetView = view();
+<section class="sheet-abilities" aria-label="Ability scores">
+  @for (a of sheetView.abilities; track a.code) {
+    <mat-card class="sheet-ability">
+      <mat-card-content>
+        <div class="flex flex-col items-center gap-1">
+          <span class="g-text-label">{{ a.name }}</span>
+          <span class="g-text-title-lg"><lib-dnd-sheet-stat [stat]="a.score" [label]="a.name" /></span>
+          <span class="g-text-body-strong">{{ a.modifierText }}</span>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>
+
+<mat-card>
+  <mat-card-content>
+    <div class="flex flex-col gap-3">
+      <div class="sheet-stats">
+        <div class="sheet-stat-box">
+          <span class="g-text-label">Armor Class</span>
+          <span class="g-text-title"><lib-dnd-sheet-stat [stat]="stats.armor_class" label="Armor Class" /></span>
+        </div>
+        <div class="sheet-stat-box">
+          <span class="g-text-label">Hit Points</span>
+          <span class="g-text-title"><lib-dnd-sheet-stat [stat]="stats.hit_points.max" label="Max HP" /></span>
+          <span class="g-text-caption">Hit dice {{ stats.hit_points.hit_dice }}</span>
+        </div>
+        <div class="sheet-stat-box">
+          <span class="g-text-label">Initiative</span>
+          <span class="g-text-title"
+            ><lib-dnd-sheet-stat [stat]="stats.initiative" label="Initiative" [bonus]="true"
+          /></span>
+        </div>
+        <div class="sheet-stat-box">
+          <span class="g-text-label">Proficiency</span>
+          <span class="g-text-title">
+            <lib-dnd-sheet-stat [stat]="stats.proficiency_bonus" label="Proficiency bonus" [bonus]="true" />
+          </span>
+        </div>
+        @for (speed of sheetView.speeds; track speed.label) {
+          <div class="sheet-stat-box">
+            <span class="g-text-label">{{ speed.label }}</span>
+            <span class="g-text-title"><lib-dnd-sheet-stat [stat]="speed.stat" [label]="speed.label" /> ft</span>
+          </div>
+        }
+        <div class="sheet-stat-box">
+          <span class="g-text-label">Size</span>
+          <span class="g-text-title">{{ stats.size || '?' }}</span>
+        </div>
+        @for (sense of sheetView.senses; track sense.label) {
+          <div class="sheet-stat-box">
+            <span class="g-text-label">{{ sense.label }}</span>
+            <span class="g-text-title"><lib-dnd-sheet-stat [stat]="sense.stat" [label]="sense.label" /> ft</span>
+          </div>
+        }
+        @for (p of sheetView.passive; track p.label) {
+          <div class="sheet-stat-box">
+            <span class="g-text-label">{{ p.label }}</span>
+            <span class="g-text-title"><lib-dnd-sheet-stat [stat]="p.stat" [label]="p.label" /></span>
+          </div>
+        }
+      </div>
+      @if (canRest()) {
+        <div class="flex flex-row flex-wrap items-center gap-2">
+          <button mat-stroked-button type="button" [disabled]="resting()" (click)="rest('short')">Short rest</button>
+          <button mat-stroked-button type="button" [disabled]="resting()" (click)="rest('long')">Long rest</button>
+          <span class="g-text-caption">Gives back spell slots and limited uses</span>
+        </div>
+      }
+    </div>
+  </mat-card-content>
+</mat-card>

@@ -15,16 +15,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { SharedThemeService } from '@ttrpg-ui/shared/theme/data-access';
-import { SharedThemePickerComponent } from '@ttrpg-ui/shared/theme/ui';
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
-import { Cell, VTT_SYSTEM, VttArea, VttContextMenu, VttDrop, VttToken } from '@ttrpg-ui/shared/vtt/models';
+import { Cell, VttArea, VttContextMenu, VttDrop, VttToken } from '@ttrpg-ui/shared/vtt/models';
 import {
   VttAreasBarComponent,
   VttCanvasComponent,
@@ -32,8 +29,6 @@ import {
   VttGridFitComponent,
   VttMeasureBarComponent,
   VttPanelDirective,
-  VttPanelToggle,
-  VttSettingsMenuComponent,
   VTT_TOOL_BUTTONS,
   VttToolAction,
   VttToolButton,
@@ -58,6 +53,7 @@ import {
   DndVttLinksPanelComponent,
   DndVttDownDialogService,
   DndVttActiveSpellsComponent,
+  DndVttDiceComponent,
   DndVttFrameActionsComponent,
   DndVttFrameCombatComponent,
   DndVttFrameSpellsComponent,
@@ -71,7 +67,6 @@ import {
   DndVttStatusPanelComponent,
   DndVttTokenCardComponent,
   DndVttNewArea,
-  sceneTree,
   sheetLink,
 } from '@ttrpg-ui/features/dnd/vtt/ui';
 import { promptDownedMarkers } from './downed-markers';
@@ -93,7 +88,11 @@ import { TableGridFit } from './table-grid-fit';
 import { TableMeasure } from './table-measure';
 import { TableSceneActions } from './table-scene-actions';
 import { TableSelection } from './table-selection';
-import { ACTIVE_SPELLS, TableTurn } from './table-turn';
+import { TableTurn } from './table-turn';
+import { TableDice } from './table-dice';
+import { TablePanels } from './table-panels';
+import { TableItems } from './table-items';
+import { DndVttTableTopBarComponent } from './table-top-bar.component';
 
 /** each zoom button step */
 const ZOOM_STEP = 1.25;
@@ -106,6 +105,7 @@ const ZOOM_STEP = 1.25;
   selector: 'lib-page-dnd-vtt-table',
   imports: [
     DndVttActiveSpellsComponent,
+    DndVttDiceComponent,
     DndVttFrameActionsComponent,
     DndVttFrameCombatComponent,
     DndVttFrameSpellsComponent,
@@ -127,21 +127,18 @@ const ZOOM_STEP = 1.25;
     DndVttLinksPanelComponent,
     DndVttStatusPanelComponent,
     DndVttTokenCardComponent,
+    DndVttTableTopBarComponent,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
-    MatSlideToggleModule,
     MatProgressSpinnerModule,
-    MatTooltipModule,
     RouterLink,
-    SharedThemePickerComponent,
     VttAreasBarComponent,
     VttCanvasComponent,
     VttDragBarComponent,
     VttGridFitComponent,
     VttMeasureBarComponent,
     VttPanelDirective,
-    VttSettingsMenuComponent,
     VttToolbarComponent,
     VttTokenListComponent,
   ],
@@ -163,6 +160,9 @@ const ZOOM_STEP = 1.25;
     TableWent,
     TablePlayerView,
     TableTurn,
+    TableDice,
+    TablePanels,
+    TableItems,
     { provide: VTT_TOOLS, multi: true, useFactory: () => castTool(inject(TableCasts)) },
     { provide: VTT_TOOLS, multi: true, useFactory: () => linkTool(inject(TableLinks)) },
     { provide: VTT_TOOLS, multi: true, useFactory: () => summonTool(inject(TableSummons)) },
@@ -190,8 +190,9 @@ export class PageDndVttTableComponent {
   protected readonly tableCasts = inject(TableCasts);
   protected readonly tableSummons = inject(TableSummons);
   protected readonly tableLinks = inject(TableLinks);
-  protected readonly playerView = inject(TablePlayerView);
   protected readonly tableTurn = inject(TableTurn);
+  protected readonly tableDice = inject(TableDice);
+  protected readonly tablePanels = inject(TablePanels);
   protected readonly settings = inject(VttSettingsService);
   /** the theme once its stylesheet has loaded, so the canvas reads the new colors, not the old */
   protected readonly appliedTheme = inject(SharedThemeService).getAppliedTheme();
@@ -206,31 +207,9 @@ export class PageDndVttTableComponent {
   private readonly injector = inject(Injector);
 
   protected readonly gm = computed(() => this.store.role() === 'gm');
-  /** DMs: the scene picker on the scene's name, in the tree's order */
-  protected readonly sceneRows = computed(() => (this.gm() ? sceneTree(this.store.scenes()) : []));
   /** DMs: where an away token's players are */
   protected readonly sceneNames = computed(() => new Map(this.store.scenes().map((scene) => [scene.id, scene.name])));
-  /** what the settings menu lets the viewer show or hide on tokens */
-  protected readonly badgeGroups = inject(VTT_SYSTEM).badgeGroups ?? [];
   protected readonly gmOpen = signal(false);
-  protected readonly trackerShown = computed(() => !this.settings.hiddenPanels().includes('initiative'));
-  /** the toolbar's show/hide buttons: the turn tracker, while there's a fight */
-  /** the keyboard's and screen readers' way onto the map; closed until asked for */
-  protected readonly tokenListOpen = computed(() => this.settings.openPanels().includes('token-list'));
-  /** each viewer's own: hidden until asked for, and offered only when the scene has areas or links they see */
-  protected readonly layersOpen = computed(
-    () => this.tableLinks.layersOffered() && this.settings.openPanels().includes('layers'),
-  );
-  protected readonly panelToggles = computed<VttPanelToggle[]>(() => [
-    { id: 'token-list', label: 'Token list', icon: 'format_list_bulleted', shown: this.tokenListOpen() },
-    ...(this.tableLinks.layersOffered()
-      ? [{ id: 'layers', label: 'Layers', icon: 'layers', shown: this.layersOpen() }]
-      : []),
-    ...(this.store.encounter() || this.store.fightsElsewhere().length
-      ? [{ id: 'initiative', label: 'Turn tracker', icon: 'format_list_numbered', shown: this.trackerShown() }]
-      : []),
-    ...this.tableTurn.panelToggles(),
-  ]);
   /** where focus was when the right-click menu opened (a token list row), for when it closes */
   private menuOpener: HTMLElement | null = null;
   protected readonly campaignLink = computed(() =>
@@ -478,10 +457,13 @@ export class PageDndVttTableComponent {
     dropOnTable(drop, this.store, this.gm(), this.tableSummons);
   }
 
-  /** A right-click on the map: what can be done there, in a menu at the pointer */
-  protected onPanelShown(id: string, shown: boolean): void {
-    if (id === 'token-list' || id === 'layers' || id === ACTIVE_SPELLS) this.settings.setPanelOpen(id, shown);
-    else this.settings.setPanelShown(id, shown);
+  /** every panel, the toolbar's and the page's own */
+  protected closeAllPanels(): void {
+    this.tablePanels.closeAll();
+    this.gmOpen.set(false);
+    this.trayOpen.set(false);
+    this.statusOpen.set(false);
+    this.store.closeStatBlock();
   }
 
   protected onMenuClosed(): void {

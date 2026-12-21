@@ -80,6 +80,8 @@ export class DndVttInitiativeComponent {
   readonly end = output<void>();
   readonly move = output<{ combatantId: string; beforeId: string | null }>();
   readonly remove = output<string>();
+  /** hidden, not removed: it still announces each turn; the toolbar shows it again */
+  readonly dismiss = output<void>();
   /** DMs: Move to Away, and back into the fight */
   readonly movedAwayChange = output<{ combatantId: string; movedAway: boolean }>();
 

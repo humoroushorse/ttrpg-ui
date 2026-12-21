@@ -9,3 +9,6 @@ export * as Summons from './summon.model';
 export * as Links from './link.model';
 export * as PlayerView from './player-view.model';
 export * as Spells from './spells.model';
+export * as Dice from './dice.model';
+export * as Measures from './measure.model';
+export * as Items from './items.model';

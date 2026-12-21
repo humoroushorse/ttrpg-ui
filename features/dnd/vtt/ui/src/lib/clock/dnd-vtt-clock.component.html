@@ -1,0 +1,70 @@
+@let now = clock();
+<button
+  #trigger
+  mat-button
+  type="button"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="open()"
+  (click)="toggle()"
+>
+  <mat-icon>{{ icon() }}</mat-icon>
+  {{ label() }}
+</button>
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayFlexibleDimensions]="true"
+  [cdkConnectedOverlayPush]="true"
+  (overlayOutsideClick)="close(false)"
+  (detach)="close(false)"
+  (overlayKeydown)="onKey($event)"
+>
+  <section class="dnd-vtt-clock" role="dialog" aria-label="Time of day" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+    <p class="g-text-title m-0">Day {{ now.day }}, {{ now.part }}</p>
+    <p class="g-text-body-sm m-0">{{ now.exact ? timeText(now.minute) : 'No exact time' }}</p>
+    @if (gm()) {
+      <div class="dnd-vtt-clock-parts" role="group" aria-label="Go to a part of the day">
+        @for (part of parts(); track part.start) {
+          <button
+            mat-stroked-button
+            type="button"
+            [attr.aria-pressed]="part.name === now.part"
+            [class.dnd-vtt-clock-current]="part.name === now.part"
+            (click)="pickPart(part)"
+          >
+            {{ part.name }} · {{ timeText(part.start) }}
+          </button>
+        }
+      </div>
+      <button mat-flat-button type="button" (click)="clockNext.emit()">Next part of the day</button>
+      <!-- the slider's own bubble is too small for a time and a part; this says both, and the slider is read out -->
+      <p class="g-text-body m-0" aria-hidden="true">{{ timeText(sliding()) }}, {{ slidingPart() }}</p>
+      <mat-slider class="dnd-vtt-clock-slider" min="0" [max]="1425" step="15" [displayWith]="sliderText">
+        <input
+          matSliderThumb
+          aria-label="Time of day"
+          [value]="now.minute"
+          (input)="sliding.set(+$any($event.target).value)"
+          (valueChange)="slid($event)"
+        />
+      </mat-slider>
+      <div class="dnd-vtt-clock-fields">
+        <mat-form-field hideRequiredMarker>
+          <mat-label>Time</mat-label>
+          <input matInput [matTimepicker]="picker" [formField]="clockForm.time" (change)="setTime()" />
+          <mat-timepicker-toggle matIconSuffix [for]="picker" />
+          <mat-timepicker #picker [options]="options()" (selected)="setTime()" />
+          <mat-error>A quarter hour: 05:00, 05:15, …</mat-error>
+        </mat-form-field>
+        <mat-form-field hideRequiredMarker>
+          <mat-label>Day</mat-label>
+          <input matInput type="number" [formField]="clockForm.day" (change)="setDay()" />
+          <mat-error>A whole number, 1 to 100,000</mat-error>
+        </mat-form-field>
+      </div>
+    }
+  </section>
+</ng-template>

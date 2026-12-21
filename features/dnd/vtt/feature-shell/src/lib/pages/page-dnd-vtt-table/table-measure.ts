@@ -51,8 +51,13 @@ export class TableMeasure {
   private readonly rules = computed(() => shapeRules(this.settings.measure(), this.system));
   /** "20 ft", "15 ft cone" */
   private readonly label = computed(() => this.labelOf(this.own()));
-  /** the viewer's own is on the server for everyone (Show to everyone, kept) */
+  /** the viewer's own is on the server for the others (shown, kept) */
   private kept = false;
+  /** who else sees the viewer's measure; null: only they do */
+  private readonly shownTo = computed(() => {
+    const share = this.settings.measure().share;
+    return share === 'self' ? null : share;
+  });
   /** "row 4, column 7, 20 ft" */
   readonly cursorLabel = computed(() => {
     const cell = this.cursor();
@@ -111,16 +116,17 @@ export class TableMeasure {
     this.anchor.set(null);
     this.stops.set([]);
     this.own.set(measure);
-    if (!this.settings.measure().shared) return;
+    const shownTo = this.shownTo();
+    if (!shownTo) return;
     if (!done) {
       if (this.kept) this.store.clearMeasure();
       this.kept = false;
-      if (measure) this.store.dragMeasure(measure);
+      if (measure) this.store.dragMeasure(measure, shownTo);
     } else if (measure) {
-      this.store.showMeasure(measure);
+      this.store.showMeasure(measure, shownTo);
       this.kept = true;
     } else {
-      this.store.dragMeasure(null);
+      this.store.dragMeasure(null, shownTo);
     }
   }
   setSettings(changes: Partial<VttMeasureSettings>): void {
@@ -128,8 +134,14 @@ export class TableMeasure {
     // the keyboard's measure follows a new kind or rule
     if (this.anchor()) this.measureTo(this.cursor());
     const own = this.own();
-    if (changes.shared === false && this.kept) this.unshare();
-    else if (changes.shared && own && (this.settings.measure().sticky || this.anchor())) this.share(own);
+    if (changes.share === 'self' && this.kept) this.unshare();
+    else if (
+      changes.share &&
+      changes.share !== 'self' &&
+      own &&
+      (this.kept || this.settings.measure().sticky || this.anchor())
+    )
+      this.share(own);
   }
   clear(): void {
     const had = !!this.own();
@@ -237,13 +249,15 @@ export class TableMeasure {
     this.own.set(map ? withWarnings(stopped, map, geometry) : stopped);
     this.shareKeyboard();
   }
-  /** the keyboard's measure, shown to everyone, is kept at each step: a step is a key press, not a drag's flood */
+  /** the keyboard's measure, shown to others, is kept at each step: a step is a key press, not a drag's flood */
   private shareKeyboard(): void {
     const own = this.own();
-    if (own && this.settings.measure().shared) this.share(own);
+    if (own && this.shownTo()) this.share(own);
   }
   private share(measure: VttMeasure): void {
-    this.store.showMeasure(measure);
+    const shownTo = this.shownTo();
+    if (!shownTo) return;
+    this.store.showMeasure(measure, shownTo);
     this.kept = true;
   }
   private unshare(): void {

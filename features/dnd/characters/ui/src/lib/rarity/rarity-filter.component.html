@@ -1,0 +1,22 @@
+<div class="rarity-filter">
+  <mat-chip-listbox
+    class="rarity-filter-chips"
+    aria-label="Rarity"
+    [multiple]="true"
+    [value]="chipValue()"
+    (change)="onChips($event)"
+  >
+    <mat-chip-option value="any">Any rarity</mat-chip-option>
+    @for (rarity of rarities; track rarity) {
+      <mat-chip-option [value]="rarity">{{ label(rarity) }}</mat-chip-option>
+    }
+  </mat-chip-listbox>
+  <mat-form-field class="rarity-filter-select" subscriptSizing="dynamic">
+    <mat-label>Rarity</mat-label>
+    <mat-select multiple placeholder="Any rarity" [value]="value()" (selectionChange)="onSelect($event)">
+      @for (rarity of rarities; track rarity) {
+        <mat-option [value]="rarity">{{ label(rarity) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>

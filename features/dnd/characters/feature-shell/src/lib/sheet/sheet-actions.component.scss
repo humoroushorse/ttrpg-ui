@@ -1,0 +1,91 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+// the tab's own width: a narrow one gets a select for the tags
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-md);
+}
+
+.sheet-actions-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-sm);
+  list-style: none;
+}
+
+.sheet-actions-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--g-spacing-sm);
+}
+
+.sheet-actions-name {
+  display: flex;
+  min-width: 12rem;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.sheet-actions-counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.sheet-pips {
+  display: flex;
+  gap: var(--g-spacing-xs);
+}
+
+.sheet-pip {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: thin solid var(--g-color-primary);
+  border-radius: 50%;
+}
+
+.sheet-pip-used {
+  background: var(--g-color-primary);
+}
+
+.sheet-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--g-spacing-sm);
+}
+
+.sheet-actions-select {
+  display: none;
+  width: 12rem;
+}
+
+.sheet-actions-standard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--g-spacing-sm);
+}
+
+@container (width < 40rem) {
+  .sheet-actions-chips {
+    display: none;
+  }
+
+  .sheet-actions-select {
+    display: block;
+  }
+}

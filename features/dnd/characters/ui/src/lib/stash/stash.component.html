@@ -1,0 +1,165 @@
+@let stash = inventory();
+@let dm = stash.viewer.dm;
+<div class="stash">
+  <div class="stash-row">
+    <p class="g-text-body m-0 grow">Coins: {{ coinsLine(stash.currency) }}</p>
+    <button mat-stroked-button type="button" [disabled]="busy()" [matMenuTriggerFor]="coinsMenu">
+      Coins <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+    </button>
+    <mat-menu #coinsMenu="matMenu">
+      <button mat-menu-item type="button" [disabled]="!hasCoins()" (click)="takeCoins.emit()">
+        {{ coinsLabel() }}…
+      </button>
+      <button mat-menu-item type="button" [disabled]="!hasCoins()" (click)="splitCoins.emit()">Split coins…</button>
+    </mat-menu>
+  </div>
+
+  @if (stash.items.length) {
+    <lib-dnd-rarity-filter [(value)]="rarity" />
+    <div class="g-table-reflow-host">
+      <table class="g-table g-table-reflow" role="table" aria-label="The stash">
+        <thead>
+          <tr role="row">
+            <th role="columnheader">Item</th>
+            <th role="columnheader">Quantity</th>
+            <th role="columnheader">Charges</th>
+            <th role="columnheader"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of shown(); track item.id) {
+            <tr role="row">
+              <td role="cell" class="g-table-reflow-full g-text-body">
+                <span class="g-text-body-strong">{{ name(item) }}</span>
+                @if (!compact()) {
+                  <mat-chip-set [attr.aria-label]="name(item) + ' tags'">
+                    @if (item.rarity) {
+                      <mat-chip><lib-dnd-rarity-mark [rarity]="item.rarity" /></mat-chip>
+                    }
+                    @if (kind(item); as category) {
+                      <mat-chip>{{ category }}</mat-chip>
+                    }
+                    @if (item.requires_attunement) {
+                      <mat-chip>Requires attunement</mat-chip>
+                    }
+                    @if (item.quest) {
+                      <mat-chip>Quest item</mat-chip>
+                    }
+                  </mat-chip-set>
+                }
+              </td>
+              <td role="cell">
+                <span class="g-table-reflow-label" aria-hidden="true">Quantity</span>
+                <span class="g-text-body">{{ item.quantity }}</span>
+              </td>
+              <td role="cell">
+                @if (item.charges_max; as max) {
+                  <span class="g-table-reflow-label" aria-hidden="true">Charges</span>
+                  <div class="stash-charges">
+                    <span class="g-text-body-sm">{{ max - item.charges_used }} of {{ max }} left</span>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [disabled]="busy() || item.charges_used >= max"
+                      [matTooltip]="'Spend a charge of ' + name(item)"
+                      [attr.aria-label]="'Spend a charge of ' + name(item)"
+                      (click)="chargesChange.emit({ item, used: item.charges_used + 1 })"
+                    >
+                      <mat-icon>remove</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [disabled]="busy() || item.charges_used <= 0"
+                      [matTooltip]="'Get a charge of ' + name(item) + ' back'"
+                      [attr.aria-label]="'Get a charge of ' + name(item) + ' back'"
+                      (click)="chargesChange.emit({ item, used: item.charges_used - 1 })"
+                    >
+                      <mat-icon>add</mat-icon>
+                    </button>
+                  </div>
+                }
+              </td>
+              <td role="cell" class="g-table-reflow-end">
+                <div class="stash-actions">
+                  <button mat-button type="button" [disabled]="busy()" (click)="moveItem.emit(item)">
+                    {{ moveLabel() }}
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [disabled]="busy()"
+                    [matMenuTriggerFor]="itemMenu"
+                    [matMenuTriggerData]="{ item }"
+                    [matTooltip]="'More actions for ' + name(item)"
+                    [attr.aria-label]="'More actions for ' + name(item)"
+                  >
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr role="row">
+              <td role="cell" colspan="4" class="g-text-body-sm">None of those rarities.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="g-text-body-sm m-0">The stash is empty. Put things in from a character's inventory, or add one here.</p>
+  }
+
+  <div class="stash-add">
+    <mat-form-field subscriptSizing="dynamic" class="stash-add-field">
+      <mat-label>Add an item to the stash</mat-label>
+      <input
+        matInput
+        #term
+        [value]="search()"
+        [matAutocomplete]="auto"
+        [disabled]="busy()"
+        (input)="onSearch(term.value)"
+      />
+      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onPick($event.option.value)">
+        @for (item of matches(); track item.id) {
+          <mat-option [value]="item">{{ optionLabel(item) }}</mat-option>
+        }
+      </mat-autocomplete>
+    </mat-form-field>
+    <button mat-stroked-button type="button" [disabled]="busy() || !search().trim()" (click)="onCustom()">
+      Add as a custom item
+    </button>
+  </div>
+</div>
+
+<mat-menu #itemMenu="matMenu">
+  <ng-template matMenuContent let-item="item">
+    @if (dm) {
+      <button
+        mat-menu-item
+        type="button"
+        role="menuitemcheckbox"
+        [attr.aria-checked]="item.quest"
+        (click)="questChange.emit({ item, quest: !item.quest })"
+      >
+        <mat-icon>{{ item.quest ? 'flag' : 'outlined_flag' }}</mat-icon
+        ><span>Quest item</span>
+      </button>
+      <button
+        mat-menu-item
+        type="button"
+        role="menuitemcheckbox"
+        [attr.aria-checked]="!!item.holder_hidden"
+        (click)="holderHiddenChange.emit({ item, hidden: !item.holder_hidden })"
+      >
+        <mat-icon>{{ item.holder_hidden ? 'visibility_off' : 'visibility' }}</mat-icon
+        ><span>Hide who holds it</span>
+      </button>
+    }
+    <button mat-menu-item type="button" (click)="removeItem.emit(item)">
+      <mat-icon>delete</mat-icon><span>Take out for good</span>
+    </button>
+  </ng-template>
+</mat-menu>

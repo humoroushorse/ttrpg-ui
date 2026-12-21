@@ -9,6 +9,12 @@ server {
     root        /usr/share/nginx/html;
     index index.html;
 
+    # The runtime settings, written at startup by docker-entrypoint.sh (the image's own files are read-only)
+    location = /assets/app.config.json {
+        alias /tmp/nginx/app.config.json;
+        add_header Cache-Control "no-store";
+    }
+
     # Serve robots.txt at root
     location = /robots.txt {
         root /usr/share/nginx/html;

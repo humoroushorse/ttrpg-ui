@@ -1,23 +1,23 @@
 @let current = character();
 @let editable = canEdit();
-<div class="flex flex-col gap-2">
-  <div class="flex flex-row flex-wrap items-center gap-2">
-    @if (editingCoins()) {
-      <form class="flex flex-row flex-wrap items-baseline gap-2" aria-label="Coins" [formRoot]="coinForm">
-        @for (coin of allCoins; track coin) {
-          <mat-form-field class="inventory-quantity">
-            <mat-label>{{ coin | uppercase }}</mat-label>
-            <input matInput type="number" [formField]="coinForm[coin]" />
-            <mat-error>Whole, 0 or more</mat-error>
-          </mat-form-field>
-        }
-        <button mat-flat-button type="submit" [disabled]="saving()" [showProgress]="saving()">
-          Save coins
-          <mat-spinner progressIndicator diameter="18" aria-label="Saving" />
-        </button>
-        <button mat-button type="button" (click)="editingCoins.set(false)">Cancel</button>
-      </form>
-    } @else {
+<div class="inventory">
+  @if (editingCoins()) {
+    <form class="inventory-coins-form" aria-label="Coins" [formRoot]="coinForm">
+      @for (coin of allCoins; track coin) {
+        <mat-form-field class="inventory-coin">
+          <mat-label>{{ coin | uppercase }}</mat-label>
+          <input matInput type="number" [formField]="coinForm[coin]" />
+          <mat-error>Whole, 0 or more</mat-error>
+        </mat-form-field>
+      }
+      <button mat-flat-button type="submit" [disabled]="saving()" [showProgress]="saving()">
+        Save coins
+        <mat-spinner progressIndicator diameter="18" aria-label="Saving" />
+      </button>
+      <button mat-button type="button" (click)="editingCoins.set(false)">Cancel</button>
+    </form>
+  } @else {
+    <div class="inventory-row">
       <p class="g-text-body m-0 grow">
         Coins:
         @for (entry of coins(); track entry.coin) {
@@ -26,79 +26,155 @@
           none
         }
       </p>
-      @if (editable) {
+      @if (editable && inCampaign()) {
+        <button mat-stroked-button type="button" [disabled]="saving()" [matMenuTriggerFor]="coinsMenu">
+          Coins <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #coinsMenu="matMenu">
+          <button mat-menu-item type="button" (click)="onEditCoins()">Edit coins</button>
+          <button mat-menu-item type="button" [disabled]="!coins().length" (click)="putCoins.emit()">
+            Put in the stash…
+          </button>
+          <button mat-menu-item type="button" [disabled]="!coins().length" (click)="giveCoins.emit()">
+            Give coins…
+          </button>
+        </mat-menu>
+      } @else if (editable) {
         <button mat-stroked-button type="button" [disabled]="saving()" (click)="onEditCoins()">
           <mat-icon>edit</mat-icon> Edit coins
         </button>
       }
-    }
-  </div>
+    </div>
+  }
 
   @if (current.items.length) {
-    <table class="g-table">
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th>Quantity</th>
-          <th>Equipped</th>
-          <th><span class="sr-only">Remove</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (item of current.items; track item.id; let index = $index) {
-          <tr>
-            <td class="g-text-body">
-              {{ name(item) }}
-              @if (fromStartingEquipment(item)) {
-                <span class="g-text-caption">starting equipment</span>
-              }
-              @if (item.given_by) {
-                <span class="g-text-caption">from the DM</span>
-              }
-            </td>
-            <td>
-              @if (editable) {
-                <mat-form-field subscriptSizing="dynamic" class="inventory-quantity">
-                  <mat-label>Quantity</mat-label>
-                  <input
-                    matInput
-                    type="number"
-                    [formField]="quantityForm[index].quantity"
-                    (change)="onQuantity(item, index)"
-                  />
-                  <mat-error>Whole, 0 or more</mat-error>
-                </mat-form-field>
-              } @else {
-                <span class="g-text-body">{{ item.quantity }}</span>
-              }
-            </td>
-            <td>
-              <mat-checkbox
-                [checked]="item.equipped"
-                [disabled]="saving() || !editable"
-                [attr.aria-label]="'Equip ' + name(item)"
-                (change)="onEquipped(item, $event.checked)"
-              />
-            </td>
-            <td>
-              @if (editable) {
-                <button
-                  mat-icon-button
-                  type="button"
-                  [disabled]="saving()"
-                  [attr.aria-label]="'Remove ' + name(item)"
-                  (click)="onRemove(item)"
-                >
-                  <mat-icon>delete</mat-icon>
-                </button>
-              } @else if (canTakeBack(item)) {
-                <button mat-button type="button" [disabled]="saving()" (click)="onRemove(item)">Take back</button>
-              }
-            </td>
+    <lib-dnd-rarity-filter [(value)]="rarity" />
+    <div class="g-table-reflow-host">
+      <table class="g-table g-table-reflow" role="table" aria-label="Items">
+        <thead>
+          <tr role="row">
+            <th role="columnheader">Item</th>
+            <th role="columnheader">Quantity</th>
+            <th role="columnheader">Equipped</th>
+            <th role="columnheader">Attuned</th>
+            <th role="columnheader">Charges</th>
+            <th role="columnheader"><span class="sr-only">Actions</span></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (item of current.items; track item.id; let index = $index) {
+            @if (shown(item)) {
+              <tr role="row">
+                <td role="cell" class="g-table-reflow-full">
+                  <span class="g-text-body-strong">{{ name(item) }}</span>
+                  @if (!compact()) {
+                    @if (origin(item); as from) {
+                      <span class="g-text-caption">{{ from }}</span>
+                    }
+                    @let itemTags = tags(item);
+                    @if (itemTags.length || item.rarity) {
+                      <mat-chip-set [attr.aria-label]="name(item) + ' tags'">
+                        @if (item.rarity) {
+                          <mat-chip><lib-dnd-rarity-mark [rarity]="item.rarity" /></mat-chip>
+                        }
+                        @for (tag of itemTags; track tag) {
+                          <mat-chip>{{ tag }}</mat-chip>
+                        }
+                      </mat-chip-set>
+                    }
+                  }
+                </td>
+                <td role="cell">
+                  <span class="g-table-reflow-label" aria-hidden="true">Quantity</span>
+                  @if (editable) {
+                    <mat-form-field subscriptSizing="dynamic" class="g-form-field-inline inventory-quantity">
+                      <input
+                        matInput
+                        type="number"
+                        [attr.aria-label]="'Quantity of ' + name(item)"
+                        [formField]="quantityForm[index].quantity"
+                        (change)="onQuantity(item, index)"
+                      />
+                      <mat-error>Whole, 0 or more</mat-error>
+                    </mat-form-field>
+                  } @else {
+                    <span class="g-text-body">{{ item.quantity }}</span>
+                  }
+                </td>
+                <td role="cell">
+                  <span class="g-table-reflow-label" aria-hidden="true">Equipped</span>
+                  <mat-checkbox
+                    [checked]="item.equipped"
+                    [disabled]="saving() || !editable"
+                    [attr.aria-label]="'Equip ' + name(item)"
+                    (change)="onEquipped(item, $event.checked)"
+                  />
+                </td>
+                <td role="cell">
+                  @if (item.requires_attunement) {
+                    <span class="g-table-reflow-label" aria-hidden="true">Attuned</span>
+                    <mat-checkbox
+                      [checked]="item.attuned"
+                      [disabled]="saving() || !editable"
+                      [attr.aria-label]="'Attune to ' + name(item)"
+                      (change)="onAttuned(item, $event.checked)"
+                    />
+                  }
+                </td>
+                <td role="cell">
+                  @if (item.charges_max; as max) {
+                    <span class="g-table-reflow-label" aria-hidden="true">Charges</span>
+                    <div class="inventory-charges">
+                      <span class="g-text-body-sm">{{ max - (item.charges_used ?? 0) }} of {{ max }} left</span>
+                      @if (rechargeLine(item); as line) {
+                        <span class="g-text-body-sm" [class.g-color-warning]="item.recharge_pending">{{ line }}</span>
+                      }
+                      @if (editable) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          [disabled]="saving() || (item.charges_used ?? 0) >= max"
+                          [matTooltip]="'Spend a charge of ' + name(item)"
+                          [attr.aria-label]="'Spend a charge of ' + name(item)"
+                          (click)="onCharges(item, (item.charges_used ?? 0) + 1)"
+                        >
+                          <mat-icon>remove</mat-icon>
+                        </button>
+                        <button
+                          mat-icon-button
+                          type="button"
+                          [disabled]="saving() || (item.charges_used ?? 0) <= 0"
+                          [matTooltip]="'Get a charge of ' + name(item) + ' back'"
+                          [attr.aria-label]="'Get a charge of ' + name(item) + ' back'"
+                          (click)="onCharges(item, (item.charges_used ?? 0) - 1)"
+                        >
+                          <mat-icon>add</mat-icon>
+                        </button>
+                      }
+                    </div>
+                  }
+                </td>
+                <td role="cell" class="g-table-reflow-end">
+                  @if (hasMenu(item)) {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [disabled]="saving()"
+                      [matMenuTriggerFor]="itemMenu"
+                      [matMenuTriggerData]="{ item }"
+                      [matTooltip]="'More actions for ' + name(item)"
+                      [attr.aria-label]="'More actions for ' + name(item)"
+                    >
+                      <mat-icon>more_vert</mat-icon>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
   } @else {
     <p class="g-text-body-sm m-0">
       No items yet.
@@ -109,8 +185,8 @@
   }
 
   @if (editable) {
-    <div class="flex flex-row flex-wrap items-center gap-2">
-      <mat-form-field subscriptSizing="dynamic" class="grow">
+    <div class="inventory-add">
+      <mat-form-field subscriptSizing="dynamic" class="inventory-add-field">
         <mat-label>Add an item</mat-label>
         <input
           matInput
@@ -143,3 +219,44 @@
     <p class="g-text-body-sm g-color-error m-0">{{ errorMessage }}</p>
   }
 </div>
+
+<mat-menu #itemMenu="matMenu">
+  <ng-template matMenuContent let-item="item">
+    @if (inCampaign() && canEdit() && !item.pinned) {
+      <button mat-menu-item type="button" (click)="give.emit(item)">
+        <mat-icon>person_add</mat-icon><span>Give…</span>
+      </button>
+      <button mat-menu-item type="button" (click)="toGroup.emit(item)">
+        <mat-icon>inventory_2</mat-icon><span>To the group…</span>
+      </button>
+    }
+    @if (dm()) {
+      @for (flag of flagButtons; track flag.key) {
+        <button
+          mat-menu-item
+          type="button"
+          role="menuitemcheckbox"
+          [attr.aria-checked]="!!item[flag.key]"
+          (click)="onFlag(item, flag.key, !item[flag.key])"
+        >
+          <mat-icon>{{ item[flag.key] ? flag.iconOn : flag.iconOff }}</mat-icon
+          ><span>{{ flag.label }}</span>
+        </button>
+      }
+    }
+    @if (canEdit() && item.used_up && item.quantity > 0) {
+      <button mat-menu-item type="button" (click)="onUseOne(item)">
+        <mat-icon>local_drink</mat-icon><span>Use one</span>
+      </button>
+    }
+    @if (canEdit() && !item.pinned) {
+      <button mat-menu-item type="button" (click)="onRemove(item)">
+        <mat-icon>delete</mat-icon><span>Remove</span>
+      </button>
+    } @else if (canTakeBack(item)) {
+      <button mat-menu-item type="button" (click)="onRemove(item)">
+        <mat-icon>undo</mat-icon><span>Take back the gift</span>
+      </button>
+    }
+  </ng-template>
+</mat-menu>

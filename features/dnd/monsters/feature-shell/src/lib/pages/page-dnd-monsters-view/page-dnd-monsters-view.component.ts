@@ -8,7 +8,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { catalogPage } from '@ttrpg-ui/features/dnd/catalog/data-access';
-import { DndCatalogNotFoundComponent, DndCatalogVersionsComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
+import {
+  DndCatalogHtmlComponent,
+  DndCatalogNotFoundComponent,
+  DndCatalogVersionsComponent,
+} from '@ttrpg-ui/features/dnd/catalog/ui';
 import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
 import { DndMonsterStatBlockComponent } from '@ttrpg-ui/features/dnd/monsters/ui';
 
@@ -17,6 +21,7 @@ type Monster = DndMonsterModels.Monsters.MonsterSchema;
 @Component({
   selector: 'lib-page-dnd-monsters-view',
   imports: [
+    DndCatalogHtmlComponent,
     DndCatalogNotFoundComponent,
     DndCatalogVersionsComponent,
     DndMonsterStatBlockComponent,

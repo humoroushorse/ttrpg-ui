@@ -33,5 +33,19 @@ export * from './lib/cast-dialog/dnd-vtt-cast.service';
 export * from './lib/cast-dialog/dnd-vtt-cast-dialog.component';
 export type { DndSlotsInHand } from './lib/cast-dialog/cast-levels';
 export * from './lib/slot-pips/dnd-vtt-slot-pips.component';
-export { spellMeta } from './lib/actions-dialog/turn-lists';
+export {
+  actionMeta,
+  chargesLine,
+  limitedLine,
+  restLine,
+  sheetSections,
+  spellMeta,
+} from './lib/actions-dialog/turn-lists';
+export type { DndSheetFilter, DndSheetSection } from './lib/actions-dialog/turn-lists';
 export * from './lib/frame-actions/dnd-vtt-frame-actions.component';
+export * from './lib/dice/dnd-vtt-dice.component';
+export * from './lib/roll-prompt/dnd-vtt-roll-prompt.component';
+export { combatantFace } from './lib/combat';
+export * from './lib/clock/dnd-vtt-clock.component';
+export * from './lib/item-use/dnd-vtt-item-use.component';
+export { parseDice } from './lib/dice/dice-expression';

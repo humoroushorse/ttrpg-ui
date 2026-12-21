@@ -1,0 +1,28 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-lg);
+}
+
+.reading-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-xs);
+}
+
+.reading-letter {
+  min-width: 2.5rem;
+}
+
+.reading-group,
+.reading-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.reading-group {
+  gap: var(--g-spacing-md);
+}

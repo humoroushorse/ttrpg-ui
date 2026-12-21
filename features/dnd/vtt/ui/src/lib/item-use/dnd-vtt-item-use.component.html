@@ -1,0 +1,38 @@
+<lib-shared-dialog-header [title]="data.name" />
+<form [formRoot]="useForm">
+  <mat-dialog-content>
+    <div class="flex flex-col gap-3">
+      <p class="g-text-body m-0">{{ left }} of {{ max }} charges left{{ rechargeLine ? '. ' + rechargeLine : '' }}</p>
+      @if (item.recharge_pending) {
+        <div class="flex flex-row flex-wrap items-baseline gap-2">
+          <p class="g-text-body-strong m-0">Its recharge waits for your roll</p>
+          <button mat-stroked-button type="button" (click)="recharge()">Roll the recharge</button>
+        </div>
+      }
+      @if (left > 0) {
+        @if (options.length) {
+          <mat-radio-group class="flex flex-col gap-1" aria-label="What to use it for" [formField]="useForm.choice">
+            @for (option of options; track option.spell_id; let i = $index) {
+              <mat-radio-button [value]="i">{{ chargesLabel(option) }}</mat-radio-button>
+            }
+            <mat-radio-button [value]="other">Something else</mat-radio-button>
+          </mat-radio-group>
+        }
+        <mat-form-field>
+          <mat-label>Charges</mat-label>
+          <input matInput type="number" [formField]="useForm.charges" />
+          <mat-hint>{{ range().min === range().max ? 'Its cost' : range().min + ' to ' + range().max }}</mat-hint>
+          <mat-error>A whole number, {{ range().min }} to {{ range().max }}</mat-error>
+        </mat-form-field>
+      } @else {
+        <p class="g-text-body m-0">No charges left.</p>
+      }
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    @if (left > 0) {
+      <button mat-flat-button type="submit">{{ useLabel() }}</button>
+    }
+  </mat-dialog-actions>
+</form>

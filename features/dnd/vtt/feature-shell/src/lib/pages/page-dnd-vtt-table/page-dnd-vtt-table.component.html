@@ -108,196 +108,19 @@
   />
 }
 <h1 class="g-text-h1 sr-only">{{ shown?.name ?? 'Table' }}</h1>
-<header class="dnd-vtt-top">
-  <div class="dnd-vtt-bar">
-    <a
-      mat-icon-button
-      [routerLink]="campaignLink()"
-      aria-label="Back to the campaign"
-      matTooltip="Back to the campaign"
-    >
-      <mat-icon>arrow_back</mat-icon>
-    </a>
-    @if (gm() && sceneRows().length) {
-      <!-- DMs: another scene in this tab, as DM tools' Open does; players see only theirs -->
-      <button
-        mat-button
-        type="button"
-        class="dnd-vtt-scene-pick"
-        [matMenuTriggerFor]="scenePicker"
-        [attr.aria-label]="'Scene: ' + (shown?.name ?? 'none') + '. Open another'"
-        matTooltip="Open another scene"
-      >
-        <span class="g-text-title dnd-vtt-scene-name">{{ shown?.name ?? 'No scene' }}</span>
-        <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
-      </button>
-      <mat-menu #scenePicker="matMenu">
-        @if (store.requestedSceneId()) {
-          <button mat-menu-item type="button" (click)="sceneActions.open(null)">
-            <mat-icon>sync</mat-icon><span>Follow the table</span>
-          </button>
-        }
-        @for (row of sceneRows(); track row.scene.id) {
-          <button
-            mat-menu-item
-            type="button"
-            [attr.aria-current]="row.scene.id === shown?.id ? 'true' : null"
-            (click)="sceneActions.open(row.scene.id)"
-          >
-            <mat-icon>{{
-              row.scene.id === shown?.id ? 'check' : row.scene.id === store.activeSceneId() ? 'groups' : ''
-            }}</mat-icon>
-            <span [style.padding-inline-start.rem]="row.depth">
-              {{ row.scene.name }}{{ row.scene.id === store.activeSceneId() ? ' (everyone)' : '' }}
-            </span>
-          </button>
-        }
-      </mat-menu>
-    } @else {
-      <p class="g-text-title dnd-vtt-scene-name m-0">{{ shown?.name }}</p>
-    }
-    @if (status === 'ready' && !store.live()) {
-      <span class="g-text-label-sm g-color-warning" role="status">Reconnecting…</span>
-    }
-    <!-- always there, so the screen reader hears where the player went -->
-    <span class="dnd-vtt-viewing" role="status">
-      @if (playerView.banner(); as banner) {
-        <span class="dnd-vtt-viewing-text">
-          <span class="g-text-label g-color-info dnd-vtt-viewing-line"
-            ><mat-icon inline>visibility</mat-icon> {{ banner.title }}</span
-          >
-          @if (banner.where) {
-            <span class="g-text-label-sm dnd-vtt-viewing-line">{{ banner.where }}</span>
-          }
-        </span>
-        <button
-          mat-flat-button
-          class="dnd-vtt-back"
-          type="button"
-          matTooltip="Back to DM view"
-          aria-label="Back to DM view"
-          (click)="playerView.back()"
-        >
-          <mat-icon>undo</mat-icon><span class="dnd-vtt-back-label">Back to DM view</span>
-        </button>
-      }
-    </span>
-    <!-- always there, so the screen reader hears it when the curtain goes down -->
-    <span class="dnd-vtt-curtain-banner" role="status">
-      @if (curtain.banner(); as banner) {
-        <span class="g-text-label g-color-warning dnd-vtt-viewing-line"
-          ><mat-icon inline>visibility_off</mat-icon> {{ banner }}</span
-        >
-        <button mat-button type="button" [disabled]="store.busy()" (click)="curtain.lift()">Lift</button>
-      }
-    </span>
-  </div>
-  <span class="dnd-vtt-spacer"></span>
-  <div class="dnd-vtt-bar">
-    <lib-vtt-settings-menu
-      [profile]="settings.profileId()"
-      [gridLinePx]="settings.gridLinePx()"
-      [badges]="settings.badges()"
-      [badgeGroups]="badgeGroups"
-      [explainPassage]="settings.measure().explain"
-      (explainPassageChange)="settings.setMeasure({ explain: $event })"
-      (profileChange)="settings.setProfile($event)"
-      (gridLinePxChange)="settings.setGridLinePx($event)"
-      (badgeModeChange)="settings.setBadgeMode($event)"
-      (badgeGroupChange)="settings.setBadgeGroup($event.group, $event.shown)"
-      (resetPanels)="settings.resetPanels()"
-    />
-    <lib-shared-theme-picker />
-    @if (gm()) {
-      <!-- temporary, while developing: TODO.md, "SRD only toggle" -->
-      <mat-slide-toggle
-        aria-label="SRD only"
-        [checked]="store.srdOnly()"
-        matTooltip="Off lists and places monsters outside the SRD too, where the server allows it (TABLE_ALLOW_NON_SRD). For development only."
-        (change)="store.setSrdOnly($event.checked)"
-      >
-        <span class="dnd-vtt-action-label">SRD only</span>
-      </mat-slide-toggle>
-    }
-    @if (gm() && shown && !store.encounter()) {
-      <button
-        mat-stroked-button
-        class="dnd-vtt-action"
-        type="button"
-        matTooltip="Start a fight"
-        aria-label="Start a fight"
-        [disabled]="store.combatBusy()"
-        (click)="store.startEncounter()"
-      >
-        <mat-icon>flag</mat-icon><span class="dnd-vtt-action-label">Start a fight</span>
-      </button>
-    }
-    @if (gm() && shown) {
-      <button
-        mat-stroked-button
-        class="dnd-vtt-action"
-        type="button"
-        matTooltip="View as a player"
-        aria-label="View as a player"
-        [matMenuTriggerFor]="viewAsMenu"
-        (menuOpened)="playerView.loadPlayers()"
-      >
-        <mat-icon>visibility</mat-icon><span class="dnd-vtt-action-label">View as a player</span>
-      </button>
-      <mat-menu #viewAsMenu="matMenu">
-        @for (row of playerView.players(); track row.player.userId) {
-          <button mat-menu-item type="button" (click)="playerView.view(row.player)">
-            <mat-icon>person</mat-icon><span>{{ row.label }}</span>
-          </button>
-        }
-        <button mat-menu-item type="button" (click)="playerView.view(playerView.newPlayer)">
-          <mat-icon>person_outline</mat-icon><span>A new player</span>
-        </button>
-      </mat-menu>
-    }
-    @if (gm()) {
-      <button
-        mat-stroked-button
-        class="dnd-vtt-action"
-        type="button"
-        aria-haspopup="dialog"
-        matTooltip="Curtain"
-        aria-label="Curtain"
-        (click)="curtain.open()"
-      >
-        <mat-icon>visibility_off</mat-icon><span class="dnd-vtt-action-label">Curtain</span>
-      </button>
-      <button
-        mat-stroked-button
-        class="dnd-vtt-action"
-        type="button"
-        matTooltip="DM tools"
-        aria-label="DM tools"
-        [attr.aria-pressed]="gmOpen()"
-        (click)="gmOpen.set(!gmOpen())"
-      >
-        <mat-icon>tune</mat-icon><span class="dnd-vtt-action-label">DM tools</span>
-      </button>
-    } @else if (hasTray()) {
-      <button
-        mat-stroked-button
-        class="dnd-vtt-action"
-        type="button"
-        matTooltip="Your tokens"
-        aria-label="Your tokens"
-        [attr.aria-pressed]="trayOpen()"
-        (click)="trayOpen.set(!trayOpen())"
-      >
-        <mat-icon>person_add</mat-icon><span class="dnd-vtt-action-label">Your tokens</span>
-      </button>
-    }
-  </div>
-</header>
+<lib-dnd-vtt-table-top-bar
+  [campaignLink]="campaignLink()"
+  [hasTray]="hasTray()"
+  [(gmOpen)]="gmOpen"
+  [(trayOpen)]="trayOpen"
+/>
 @if (!gridFit.fitting()) {
   <lib-vtt-toolbar
     class="dnd-vtt-tools"
     [tool]="store.tool()"
-    [panels]="panelToggles()"
+    [panels]="tablePanels.toggles()"
+    [closeAllShown]="tablePanels.anyShown() || gmOpen() || trayOpen() || statusOpen() || !!store.statBlockId()"
+    (panelsClose)="closeAllPanels()"
     [tools]="toolButtons()"
     [flyout]="
       store.tool() === 'measure'
@@ -310,7 +133,7 @@
     "
     (toolChange)="store.setTool($event)"
     (zoom)="onZoom($event)"
-    (panelShownChange)="onPanelShown($event.id, $event.shown)"
+    (panelShownChange)="tablePanels.setShown($event.id, $event.shown)"
   />
 }
 <ng-template #areasBar>
@@ -362,7 +185,7 @@
     />
   }
 }
-@if (layersOpen()) {
+@if (tablePanels.layersOpen()) {
   <lib-dnd-vtt-layers-panel
     class="dnd-vtt-layers"
     [libVttPanel]="settings.panels()['layers']"
@@ -376,7 +199,7 @@
     (dismiss)="settings.setPanelOpen('layers', false)"
   />
 }
-@if (tokenListOpen()) {
+@if (tablePanels.tokenListOpen()) {
   <lib-vtt-token-list
     class="dnd-vtt-token-list"
     [libVttPanel]="settings.panels()['token-list']"
@@ -406,11 +229,26 @@
     (dismiss)="settings.setPanelOpen('active-spells', false)"
   />
 }
+@if (tableDice.open()) {
+  <lib-dnd-vtt-dice
+    class="dnd-vtt-dice"
+    [libVttPanel]="settings.panels()['dice']"
+    (libVttPanelChange)="settings.setPanel('dice', $event)"
+    [rolls]="store.diceRolls()"
+    [userId]="store.userId()"
+    [share]="tableDice.share()"
+    [clearAfter]="tableDice.clearAfter()"
+    (rollDice)="tableDice.roll($event.expression, $event.mode)"
+    (shareChange)="tableDice.setShare($event)"
+    (clearAfterChange)="tableDice.setClearAfter($event)"
+    (dismiss)="settings.setPanelOpen('dice', false)"
+  />
+}
 @if (store.encounter() ?? store.fightsElsewhere()[0] ?? null; as fight) {
   <!-- hidden, not removed, so it still announces each turn -->
   <lib-dnd-vtt-initiative
     class="dnd-vtt-initiative"
-    [class.dnd-vtt-closed]="!trackerShown()"
+    [class.dnd-vtt-closed]="!tablePanels.trackerShown()"
     [libVttPanel]="settings.panels()['initiative']"
     (libVttPanelChange)="settings.setPanel('initiative', $event)"
     [encounter]="fight"
@@ -419,7 +257,7 @@
     [elsewhere]="fight !== store.encounter()"
     [busy]="store.combatBusy()"
     (combatantSelect)="store.select($event)"
-    (roll)="store.rollInitiative($event, 'normal', fight)"
+    (roll)="tableDice.rollInitiative($event, 'normal', fight)"
     (initiativeChange)="store.updateCombatant($event.combatantId, { initiative: $event.initiative })"
     (next)="store.nextTurn(fight)"
     (previous)="store.previousTurn()"
@@ -427,6 +265,7 @@
     (end)="store.endEncounter()"
     (move)="store.updateCombatant($event.combatantId, { before_combatant_id: $event.beforeId })"
     (remove)="store.leaveFight($event)"
+    (dismiss)="tablePanels.setShown('initiative', false)"
     (movedAwayChange)="store.updateCombatant($event.combatantId, { moved_away: $event.movedAway })"
   />
 }
@@ -465,7 +304,7 @@
         [combatant]="store.combatantsByToken().get(token.id) ?? null"
         [gm]="gm()"
         [busy]="store.combatBusy()"
-        (roll)="store.rollInitiative([$event.combatantId], $event.mode)"
+        (roll)="tableDice.rollInitiative([$event.combatantId], $event.mode, fight)"
         (combatantChange)="store.updateCombatant($event.combatantId, $event.change)"
         (endTurn)="store.nextTurn()"
         (standUp)="

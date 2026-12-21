@@ -57,6 +57,9 @@ export class VttToolbarComponent {
   readonly zoom = output<VttZoom>();
   readonly panels = input<readonly VttPanelToggle[]>([]);
   readonly panelShownChange = output<{ id: string; shown: boolean }>();
+  /** a panel is open anywhere on the page, the toolbar's or not: Close all panels shows */
+  readonly closeAllShown = input(false);
+  readonly panelsClose = output<void>();
 
   constructor() {
     // a tool picked from a key, a menu or the page, not only its button: say which, after the first

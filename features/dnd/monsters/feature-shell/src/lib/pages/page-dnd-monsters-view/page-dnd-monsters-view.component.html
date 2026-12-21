@@ -46,7 +46,7 @@
           <lib-dnd-monster-stat-block [monster]="monster" [sectionLevel]="2" />
           @if (monster.description) {
             <mat-divider />
-            <div class="g-prose" [innerHTML]="monster.description"></div>
+            <lib-dnd-catalog-html [html]="monster.description" />
           }
         </div>
       </mat-card-content>

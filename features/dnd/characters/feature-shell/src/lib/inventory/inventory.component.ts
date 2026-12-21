@@ -14,15 +14,26 @@ import { applyEach, form, FormField, FormRoot, required } from '@angular/forms/s
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Observable, of } from 'rxjs';
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
+import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
+import { titleWords } from '@ttrpg-ui/shared/util';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
+import {
+  DndRarityFilter,
+  DndRarityFilterComponent,
+  DndRarityMarkComponent,
+  rarityShown,
+} from '@ttrpg-ui/features/dnd/characters/ui';
 
 type Character = DndCharacterModels.Characters.CharacterDetail;
 type Item = DndCharacterModels.Characters.CharacterItem;
@@ -39,7 +50,8 @@ interface QuantityRow {
 
 /**
  * The character's items and coins: add from the catalog or by name, change the quantity, equip,
- * remove; edit the coins. Items from a starting equipment pick say so; changing that pick takes back the untouched
+ * attune, spend and get back charges (read from the item's text), remove; edit the coins. Each catalog item shows
+ * its rarity, category and attunement as tags. Items from a starting equipment pick say so; changing that pick takes back the untouched
  * ones. A DM's gift says so, and that campaign's DMs can take it back while nobody has changed it.
  * Only the owner and editors change the rest (`viewer.can_edit`). Each write sends the version shown
  * (If-Match); `changed` asks the page to reload.
@@ -52,10 +64,15 @@ interface QuantityRow {
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
+    MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
+    DndRarityFilterComponent,
+    DndRarityMarkComponent,
     UpperCasePipe,
   ],
   templateUrl: './inventory.component.html',
@@ -64,10 +81,36 @@ interface QuantityRow {
 })
 export class DndInventoryComponent {
   private readonly api = inject(DndCharacterApiService);
+  private readonly notifications = inject(SharedNotificationService);
 
   readonly character = input.required<Character>();
 
   readonly changed = output<void>();
+
+  /** in a campaign: Give and To the group, which the parent asks about and sends */
+  readonly inCampaign = input(false);
+  readonly give = output<Item>();
+  readonly toGroup = output<Item>();
+  readonly putCoins = output<void>();
+  readonly giveCoins = output<void>();
+  /** one line per item: no tags or where it came from */
+  readonly compact = input(false);
+
+  protected readonly rarity = signal<DndRarityFilter>([]);
+
+  /** its campaign's DMs pin items, mark quest items and hide who holds them */
+  protected readonly dm = computed(() => !!this.character().viewer?.can_give);
+
+  protected readonly flagButtons: {
+    key: 'pinned' | 'quest' | 'holder_hidden';
+    label: string;
+    iconOn: string;
+    iconOff: string;
+  }[] = [
+    { key: 'pinned', label: 'Pinned to the character', iconOn: 'lock', iconOff: 'lock_open' },
+    { key: 'quest', label: 'Quest item', iconOn: 'flag', iconOff: 'outlined_flag' },
+    { key: 'holder_hidden', label: 'Hide who holds it', iconOn: 'visibility_off', iconOff: 'visibility' },
+  ];
 
   protected readonly saving = signal(false);
 
@@ -172,6 +215,91 @@ export class DndInventoryComponent {
     this.run((character) => this.api.updateItem(character.id, item.id, { equipped }, character.version));
   }
 
+  protected onAttuned(item: Item, attuned: boolean): void {
+    this.run((character) => this.api.updateItem(character.id, item.id, { attuned }, character.version));
+  }
+
+  protected onCharges(item: Item, used: number): void {
+    if (used < 0 || used > (item.charges_max ?? 0)) return;
+    this.run((character) => this.api.updateItem(character.id, item.id, { charges_used: used }, character.version));
+  }
+
+  /** "Starting equipment · From the DM": where it came from, under its name */
+  protected origin(item: Item): string {
+    return [this.fromStartingEquipment(item) ? 'Starting equipment' : '', item.given_by ? 'From the DM' : '']
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  /** whether its ⋮ menu has anything for the caller */
+  protected hasMenu(item: Item): boolean {
+    return this.dm() || this.canTakeBack(item) || (this.canEdit() && (!item.pinned || !!item.used_up));
+  }
+  /** "Regains 1d6 + 1 at dawn", and a recharge waiting at the table */
+  protected rechargeLine(item: Item): string {
+    const recharge = item.recharge;
+    if (!recharge) return '';
+    const line = `Regains ${recharge.all ? 'all' : recharge.dice} at ${recharge.at}`;
+    return item.recharge_pending ? `${line}. Recharge to roll at the table` : line;
+  }
+
+  /** "Wand", "Requires attunement" until attuned, "Pinned by the DM", "Quest item" (the rarity has its own mark) */
+  protected tags(item: Item): string[] {
+    return [
+      item.subcategory || item.category ? titleWords(item.subcategory || item.category || '') : '',
+      item.requires_attunement && !item.attuned ? 'Requires attunement' : '',
+      item.pinned ? 'Pinned by the DM' : '',
+      item.quest ? 'Quest item' : '',
+    ].filter(Boolean);
+  }
+
+  protected shown(item: Item): boolean {
+    return rarityShown(this.rarity(), item.rarity);
+  }
+
+  protected onFlag(item: Item, flag: 'pinned' | 'quest' | 'holder_hidden', on: boolean): void {
+    this.run((character) => this.api.updateItem(character.id, item.id, { [flag]: on }, character.version));
+  }
+
+  /** a potion or scroll used, away from the table: one fewer (the last one goes, unless pinned), with Undo */
+  protected onUseOne(item: Item): void {
+    const last = item.quantity <= 1;
+    const name = this.name(item);
+    this.run(
+      (character) =>
+        last && !item.pinned
+          ? this.api.deleteItem(character.id, item.id, character.version)
+          : this.api.updateItem(character.id, item.id, { quantity: item.quantity - 1 }, character.version),
+      () =>
+        this.notifications
+          .open({
+            message: last ? `Used your last ${name}` : `Used ${name}: ${item.quantity - 1} left`,
+            actions: [{ label: 'Undo' }],
+          })
+          .subscribe((action) => action === 'Undo' && this.undoUse(item, last && !item.pinned)),
+    );
+  }
+  /** the item as it was: back with its own id, or one more */
+  private undoUse(item: Item, gone: boolean): void {
+    this.run((character) =>
+      gone
+        ? this.api.addItem(
+            character.id,
+            {
+              id: item.id,
+              ...(item.item_id ? { item_id: item.item_id } : {}),
+              ...(item.custom_name ? { custom_name: item.custom_name } : {}),
+              ...(item.custom_description ? { custom_description: item.custom_description } : {}),
+              ...(item.note ? { note: item.note } : {}),
+              quantity: item.quantity,
+              equipped: item.equipped,
+              attuned: item.attuned,
+            },
+            character.version,
+          )
+        : this.api.updateItem(character.id, item.id, { quantity: item.quantity }, character.version),
+    );
+  }
   protected onRemove(item: Item): void {
     this.run((character) => this.api.deleteItem(character.id, item.id, character.version));
   }
@@ -191,13 +319,14 @@ export class DndInventoryComponent {
     this.run((character) => this.api.patch(character.id, { currency }, character.version));
   }
 
-  private run(write: (character: Character) => Observable<Character>): void {
+  private run(write: (character: Character) => Observable<Character>, then?: () => void): void {
     this.saving.set(true);
     this.error.set(null);
     write(this.character()).subscribe({
       next: () => {
         this.saving.set(false);
         this.changed.emit();
+        then?.();
       },
       error: (error: unknown) => {
         this.saving.set(false);

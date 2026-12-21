@@ -1,0 +1,13 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+.glossary-header,
+.glossary-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.glossary-search {
+  flex: 1 1 18rem;
+}
