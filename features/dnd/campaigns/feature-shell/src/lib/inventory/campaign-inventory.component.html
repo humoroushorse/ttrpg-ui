@@ -1,0 +1,35 @@
+@let stash = group.inventory();
+<div class="flex flex-col gap-3">
+  @if (stash) {
+    <lib-dnd-stash
+      [inventory]="stash"
+      [busy]="group.busy()"
+      [matches]="matches.value() ?? []"
+      moveLabel="Give…"
+      coinsLabel="Give coins"
+      (moveItem)="giveItem($event)"
+      (removeItem)="removeFromStash($event)"
+      (chargesChange)="updateStash($event.item.id, { charges_used: $event.used })"
+      (questChange)="updateStash($event.item.id, { quest: $event.quest })"
+      (holderHiddenChange)="updateStash($event.item.id, { holder_hidden: $event.hidden })"
+      (takeCoins)="giveCoins()"
+      (splitCoins)="split()"
+      (searched)="search.set($event)"
+      (addCatalog)="addToStash({ item_id: $event.id })"
+      (addCustom)="addToStash({ custom_name: $event })"
+    />
+    <section class="flex flex-col gap-2" aria-labelledby="campaign-quest-heading">
+      <h3 id="campaign-quest-heading" class="g-text-h3 m-0">Quest items</h3>
+      <lib-dnd-quest-items
+        [quests]="stash.quest_items"
+        [dm]="stash.viewer.dm"
+        [busy]="group.busy()"
+        (holderHiddenChange)="hideHolder($event.quest, $event.hidden)"
+      />
+    </section>
+  } @else if (group.error(); as error) {
+    <p class="g-text-body-sm g-color-error m-0">{{ error }}</p>
+  } @else {
+    <p class="g-text-body-sm m-0">Loading…</p>
+  }
+</div>

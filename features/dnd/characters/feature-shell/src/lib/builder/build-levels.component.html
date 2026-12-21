@@ -109,6 +109,7 @@
                     mat-icon-button
                     type="button"
                     [disabled]="build.saving()"
+                    [matTooltip]="'Remove level ' + level.level"
                     [attr.aria-label]="'Remove level ' + level.level"
                     (click)="onRemoveTop(level)"
                   >

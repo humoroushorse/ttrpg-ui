@@ -1,0 +1,30 @@
+<ul class="quest-items">
+  @for (quest of quests(); track quest.id) {
+    <li class="quest-item">
+      <span class="quest-item-name">
+        <span class="g-text-body-strong">{{ quest.quantity > 1 ? quest.quantity + ' × ' : '' }}{{ quest.name }}</span>
+        <span class="g-text-body-sm">
+          @if (quest.rarity) {
+            <lib-dnd-rarity-mark [rarity]="quest.rarity" /> ·
+          }
+          {{ holder(quest) }}
+        </span>
+      </span>
+      @if (dm()) {
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="busy()"
+          [attr.aria-pressed]="!!quest.holder_hidden"
+          [matTooltip]="(quest.holder_hidden ? 'Show players who holds ' : 'Hide who holds ') + quest.name"
+          [attr.aria-label]="(quest.holder_hidden ? 'Show players who holds ' : 'Hide who holds ') + quest.name"
+          (click)="holderHiddenChange.emit({ quest, hidden: !quest.holder_hidden })"
+        >
+          <mat-icon>{{ quest.holder_hidden ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      }
+    </li>
+  } @empty {
+    <li class="g-text-body-sm">No quest items yet. The DM marks them.</li>
+  }
+</ul>

@@ -10,6 +10,7 @@ import {
   VttMeasureKind,
   VttMeasureSettings,
   VttShapeOrigin,
+  VttShare,
 } from '@ttrpg-ui/shared/vtt/models';
 import { shapeRules } from '@ttrpg-ui/shared/vtt/util';
 const KINDS: readonly { kind: VttMeasureKind; label: string; icon: string }[] = [
@@ -77,6 +78,15 @@ export class VttMeasureBarComponent {
   private readonly system = inject(VTT_SYSTEM);
   /** where shapes start and what they cover now: the viewer's pick, or the game's */
   protected readonly rules = computed(() => shapeRules(this.settings(), this.system));
+  /** who may see the measure, in the game's words for its game masters */
+  protected readonly shares = computed<readonly { value: VttShare; label: string; icon: string }[]>(() => [
+    { value: 'everyone', label: 'Everyone', icon: 'groups' },
+    { value: 'gms', label: `Me and the ${this.system.gms ?? 'GMs'}`, icon: 'supervisor_account' },
+    { value: 'self', label: 'Only me', icon: 'person' },
+  ]);
+  protected readonly share = computed(
+    () => this.shares().find((option) => option.value === this.settings().share) ?? this.shares()[2],
+  );
   /** squares or outline; turning off the one shown shows the other */
   protected toggle(part: 'squares' | 'outline'): void {
     const other = part === 'squares' ? 'outline' : 'squares';

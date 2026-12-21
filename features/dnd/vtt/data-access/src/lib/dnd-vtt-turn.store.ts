@@ -12,6 +12,7 @@ import { DndVttTransport } from './dnd-vtt.transport';
 type Data = DndVttModels.Vtt.DndTokenData;
 type Actions = DndVttModels.Spells.VttCharacterActionsSchema;
 type MoveRequest = DndVttModels.Spells.VttMoveRequestedPayload;
+type ItemUse = DndVttModels.Items.VttItemUseSchema;
 
 interface TurnState {
   /** the action lists of the character asked for last */
@@ -19,6 +20,8 @@ interface TurnState {
   actionsLoading: boolean;
   /** DMs: players' asks to move past a speed, until answered or the turn moves on */
   moveRequests: readonly MoveRequest[];
+  /** the clock's last recharge of a character the viewer edits (or any, for a DM), for the page to tell or ask */
+  itemsRecharged: DndVttModels.Items.VttItemsRechargedPayload | null;
 }
 
 const toPath = (path: readonly Cell[] | undefined) => path?.map((cell) => [cell.x, cell.y]);
@@ -41,7 +44,7 @@ export function withDndTurn() {
       }>(),
       props: type<{ systemFeed: Observable<VttSystemFeed>; tokens: Signal<ReadonlyMap<string, VttToken<Data>>> }>(),
     },
-    withState<TurnState>({ characterActions: null, actionsLoading: false, moveRequests: [] }),
+    withState<TurnState>({ characterActions: null, actionsLoading: false, moveRequests: [], itemsRecharged: null }),
     withMethods((store, transport = inject(DndVttTransport), notifications = inject(SharedNotificationService)) => {
       const { command, fail } = tableRequests(store, transport, notifications);
       const warned = (result: { warnings?: string[] }) => showWarnings(notifications, result.warnings);
@@ -109,6 +112,51 @@ export function withDndTurn() {
             ...(entryKey ? { entry_key: entryKey } : {}),
           };
           command(body, "Couldn't take the action", warned);
+        },
+        /** one more of a limited use used (a Rage), shown in the lists at once */
+        spendUse(characterId: string, key: string): void {
+          const lists = store.characterActions();
+          const use = lists?.limited_uses.find((u) => u.key === key);
+          if (!lists || !use || use.used >= use.max) return;
+          const used = use.used + 1;
+          patchState(store, {
+            characterActions: {
+              ...lists,
+              limited_uses: lists.limited_uses.map((u) => (u.key === key ? { ...u, used } : u)),
+            },
+          });
+          command({ type: 'use.set', character_id: characterId, use_key: key, used }, `Couldn't spend a ${use.name}`);
+        },
+        /**
+         * an item's entry used: one taken (a potion), or its charges spent; then: what it did (what's left, the last
+         * charge's d20, the undo)
+         */
+        useItem(
+          characterId: string,
+          entry: DndVttModels.Spells.VttActionEntrySchema,
+          spend: { item_charges?: number; last_charge_roll?: number },
+          then: (item: ItemUse | undefined) => void,
+        ): void {
+          const uses = entry.uses === 'other' ? 'action' : entry.uses;
+          const body = { type: 'action.take' as const, character_id: characterId, action: entry.code, uses };
+          command({ ...body, entry_key: entry.key, ...spend }, `Couldn't use ${entry.name}`, (result) => {
+            warned(result);
+            then(result.item);
+          });
+        },
+        /** what a use or a recharge did, put back (its snackbar's Undo) */
+        undoItem(undoId: string, then?: () => void): void {
+          command({ type: 'item.undo', undo_id: undoId }, "Couldn't undo it", () => then?.());
+        },
+        /** a recharge waiting for the players' roll: theirs (each die), or the app's */
+        rechargeItem(
+          characterId: string,
+          itemId: string,
+          rolled: number[] | null,
+          then: (item?: ItemUse) => void,
+        ): void {
+          const body = { type: 'item.recharge' as const, character_id: characterId, character_item_id: itemId };
+          command(rolled ? { ...body, rolled } : body, "Couldn't recharge it", (result) => then(result.item));
         },
         standUp(target: DndVttModels.Vtt.DndPlayTarget): void {
           command({ type: 'stand.up', ...target }, "Couldn't stand up", warned);
@@ -197,6 +245,13 @@ export function withDndTurn() {
               notifications
                 .open({ message: `The DM didn't let ${tokenName(refused.token_id)} move further`, state: 'info' })
                 .subscribe();
+          } else if (event.name === 'items.changed' || event.name === 'items.recharged') {
+            // the open lists read the character's items again
+            const { character_id: characterId } = event.payload as DndVttModels.Items.VttItemsChangedPayload;
+            if (store.characterActions()?.character_id === characterId)
+              store.loadActions({ character_id: characterId });
+            if (event.name === 'items.recharged')
+              patchState(store, { itemsRecharged: event.payload as DndVttModels.Items.VttItemsRechargedPayload });
           } else if (event.name === 'encounter.turned' || event.name === 'encounter.ended') {
             // a waiting ask lapses as the turn moves on
             patchState(store, { moveRequests: [] });

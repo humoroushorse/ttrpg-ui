@@ -1,0 +1,50 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+.sheet-attacks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.sheet-attacks-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-md);
+  list-style: none;
+}
+
+.sheet-attack {
+  display: flex;
+  flex-direction: column;
+  border-block-end: thin solid var(--g-color-outline-variant);
+  gap: var(--g-spacing-xs);
+  padding-block-end: var(--g-spacing-sm);
+}
+
+.sheet-attack-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-sm);
+}
+
+.sheet-attack-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  gap: var(--g-spacing-xs) var(--g-spacing-lg);
+
+  dd {
+    margin: 0;
+  }
+}
+
+.sheet-attacks-unequipped,
+.sheet-attacks-weapon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-xs) var(--g-spacing-sm);
+}

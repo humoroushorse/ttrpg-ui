@@ -1,0 +1,100 @@
+@let attacks = sheet().attacks;
+<section class="sheet-attacks" aria-labelledby="sheet-attacks-heading">
+  <h3 id="sheet-attacks-heading" class="g-text-h3 m-0">Attacks</h3>
+  @if (compact()) {
+    <div class="g-table-reflow-host">
+      <table class="g-table g-table-reflow g-text-body" role="table" aria-labelledby="sheet-attacks-heading">
+        <thead>
+          <tr role="row">
+            <th role="columnheader">Name</th>
+            <th role="columnheader">To hit</th>
+            <th role="columnheader">Damage</th>
+            <th role="columnheader">Properties</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (attack of attacks; track $index) {
+            <tr role="row">
+              <td role="cell" class="g-table-reflow-full g-text-body-strong">{{ attack.name }}</td>
+              <td role="cell">
+                <span class="g-table-reflow-label" aria-hidden="true">To hit</span>
+                <lib-dnd-sheet-stat [stat]="attack.bonus" [label]="attack.name + ' attack'" [bonus]="true" />
+              </td>
+              <td role="cell">
+                <span class="g-table-reflow-label" aria-hidden="true">Damage</span>{{ attack.damage }}
+              </td>
+              <td role="cell">{{ attack.properties.join(', ') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <ul class="sheet-attacks-list">
+      @for (attack of attacks; track $index) {
+        <li class="sheet-attack">
+          <div class="sheet-attack-head">
+            <span class="g-text-body-strong">{{ attack.name }}</span>
+            <span class="g-text-body-sm">{{ kindLine(attack) }}</span>
+          </div>
+          <dl class="sheet-attack-numbers">
+            <div>
+              <dt class="g-text-label">To hit</dt>
+              <dd class="g-text-title">
+                <lib-dnd-sheet-stat [stat]="attack.bonus" [label]="attack.name + ' attack'" [bonus]="true" />
+              </dd>
+            </div>
+            <div>
+              <dt class="g-text-label">Damage</dt>
+              <dd class="g-text-body">{{ attack.damage }}</dd>
+            </div>
+            @if (attack.versatile) {
+              <div>
+                <dt class="g-text-label">Two-handed</dt>
+                <dd class="g-text-body">{{ attack.versatile }}</dd>
+              </div>
+            }
+            @if (attack.mastery) {
+              <div>
+                <dt class="g-text-label">Mastery</dt>
+                <dd class="g-text-body">{{ attack.mastery }}</dd>
+              </div>
+            }
+          </dl>
+          @if (attack.properties.length || !attack.proficient || attack.damage_note) {
+            <p class="g-text-body-sm m-0">
+              {{ attack.properties.join(', ') }}
+              @if (!attack.proficient) {
+                <span class="g-color-warning"> · Not proficient: no proficiency bonus</span>
+              }
+              @if (attack.damage_note) {
+                · {{ attack.damage_note }}
+              }
+            </p>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @if (unequipped().length) {
+    <div class="sheet-attacks-unequipped">
+      <span class="g-text-body-sm">Not equipped:</span>
+      @for (item of unequipped(); track item.id) {
+        <span class="sheet-attacks-weapon">
+          <span class="g-text-body">{{ item.quantity > 1 ? item.quantity + ' × ' : '' }}{{ itemName(item) }}</span>
+          @if (canEdit()) {
+            <button
+              mat-button
+              type="button"
+              [disabled]="equipping()"
+              [attr.aria-label]="'Equip ' + itemName(item)"
+              (click)="equip(item)"
+            >
+              Equip
+            </button>
+          }
+        </span>
+      }
+    </div>
+  }
+</section>

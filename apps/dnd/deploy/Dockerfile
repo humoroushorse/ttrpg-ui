@@ -1,7 +1,8 @@
 ################################################################################
 # Stage 1: Build the Angular application
 ################################################################################
-FROM node:26.5-alpine AS build
+# The build's output is JavaScript, so it runs on the building machine's platform (no emulation)
+FROM --platform=$BUILDPLATFORM node:26.5-alpine AS build
 
 ARG BUILD_CONFIGURATION=production
 ARG BUILD_BASE_HREF=/
@@ -29,14 +30,14 @@ ENV NGINX_PORT=8080
 
 WORKDIR /usr/share/nginx/html
 # The base image's static files belong to root: remove them as root, then run as nginx (UID 101). The
-# app's files are copied in owned by 101, because the entrypoint writes assets/app.config.json at startup.
+# app's files stay read-only: the entrypoint writes its settings to /tmp/nginx.
 USER root
 RUN rm -rf ./*
 USER 101
 # TODO: use the following to say where the build lives?
 # TODO: if so, update ~/deploy/nginx/templates/default.conf.template and ~/deploy/docker-entrypoint.sh
 #   COPY --from=build /app/dist/apps/dnd/browser ./dnd/browser
-COPY --from=build --chown=101:101 /app/dist/apps/dnd/browser .
+COPY --from=build /app/dist/apps/dnd/browser .
 
 WORKDIR /etc/nginx
 COPY --from=build /app/apps/dnd/deploy/nginx/nginx.conf .

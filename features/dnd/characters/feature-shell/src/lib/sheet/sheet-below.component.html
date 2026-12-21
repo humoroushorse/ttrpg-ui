@@ -1,0 +1,83 @@
+@let stats = sheet();
+@let sheetView = view();
+@for (section of sections(); track section.id) {
+  <mat-expansion-panel
+    [expanded]="panels.isOpen(section)"
+    (opened)="panels.set(section, true)"
+    (closed)="panels.set(section, false)"
+  >
+    <mat-expansion-panel-header>
+      <mat-panel-title>{{ section.label }}</mat-panel-title>
+      @if (section.id === 'choices' && issueCount(); as count) {
+        <mat-panel-description class="sheet-issue-count g-color-warning">
+          <mat-icon aria-hidden="true">warning</mat-icon> {{ count }}
+        </mat-panel-description>
+      }
+    </mat-expansion-panel-header>
+    @switch (section.id) {
+      @case ('details') {
+        <lib-dnd-character-details [character]="character()" (changed)="changed.emit()" />
+      }
+      @case ('sharing') {
+        <lib-dnd-character-sharing [character]="character()" (left)="left.emit()" />
+      }
+      @case ('choices') {
+        <div class="flex flex-col gap-3">
+          @if (sheetView.issues.length) {
+            <section class="flex flex-col gap-2" aria-labelledby="sheet-issues-heading">
+              <h3 id="sheet-issues-heading" class="g-text-h3 m-0">Issues</h3>
+              <ul class="sheet-list">
+                @for (issue of sheetView.issues; track $index) {
+                  <li class="g-text-body">
+                    <span class="sheet-severity" [class]="'g-color-' + issue.severity">{{
+                      issue.severity | titlecase
+                    }}</span>
+                    <span class="grow">{{ issue.message }}</span>
+                    <span class="g-text-caption">{{ issue.code }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+          <p class="g-text-body-sm m-0">Every pick the build asks for, and what answers it.</p>
+          <div class="g-table-reflow-host">
+            <table class="g-table g-table-top g-table-reflow g-text-body" role="table" aria-label="Choices">
+              <thead>
+                <tr role="row">
+                  <th role="columnheader">Level</th>
+                  <th role="columnheader">From</th>
+                  <th role="columnheader">Pick</th>
+                  <th role="columnheader">Chosen</th>
+                  <th role="columnheader">Options</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of sheetView.choicePoints; track p.slot + (p.granted_by_id ?? '')) {
+                  <tr role="row" [class.sheet-open]="p.open">
+                    <td role="cell"><span class="g-table-reflow-label" aria-hidden="true">Level</span>{{ p.level }}</td>
+                    <td role="cell"><span class="g-table-reflow-label" aria-hidden="true">From</span>{{ p.source }}</td>
+                    <td role="cell" class="g-table-reflow-full">
+                      <span>
+                        {{ p.kinds.join(' or ') }} <span class="g-text-caption">{{ p.chosen }} of {{ p.count }}</span>
+                      </span>
+                      <span class="g-text-caption">{{ p.slot }}</span>
+                    </td>
+                    <td role="cell">
+                      <span class="g-table-reflow-label" aria-hidden="true">Chosen</span>{{ p.picks.join(', ') || '—' }}
+                    </td>
+                    <td role="cell">
+                      <span class="g-table-reflow-label" aria-hidden="true">Options</span>{{ p.options }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (stats.not_computed.length) {
+            <p class="g-text-caption m-0">Not computed yet: {{ stats.not_computed.join('; ') }}</p>
+          }
+        </div>
+      }
+    }
+  </mat-expansion-panel>
+}

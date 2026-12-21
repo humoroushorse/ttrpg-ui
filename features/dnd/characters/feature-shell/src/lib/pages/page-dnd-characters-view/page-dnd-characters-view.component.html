@@ -66,331 +66,99 @@
     </mat-card>
 
     @if (sheetView && shownSheet(); as sheet) {
-      @if (shownSheet()!.level !== character.current_level) {
+      @if (sheet.level !== character.current_level) {
         <p class="g-text-body-sm m-0">
           Previewing level {{ sheet.level }}. The character is level {{ character.current_level }}.
         </p>
       }
 
-      <section class="sheet-abilities" aria-label="Ability scores">
-        @for (a of sheetView.abilities; track a.code) {
-          <mat-card class="sheet-ability">
+      <lib-dnd-sheet-stats
+        [character]="character"
+        [sheet]="sheet"
+        [view]="sheetView"
+        [canEdit]="canEdit()"
+        (rested)="reloadAfterSpell()"
+      />
+
+      <div class="sheet-body">
+        <div class="sheet-body-grid">
+          <lib-dnd-sheet-side [sheet]="sheet" [view]="sheetView" />
+          <mat-card>
             <mat-card-content>
-              <div class="flex flex-col items-center gap-1">
-                <span class="g-text-label">{{ a.name }}</span>
-                <span class="g-text-title-lg"><lib-dnd-sheet-stat [stat]="a.score" [label]="a.name" /></span>
-                <span class="g-text-body-strong">{{ a.modifierText }}</span>
-              </div>
+              <mat-tab-group
+                animationDuration="0ms"
+                mat-stretch-tabs="false"
+                aria-label="Sheet sections"
+                [selectedIndex]="tabIndex()"
+                (selectedIndexChange)="onTabSelected($event)"
+              >
+                @for (tab of tabs(); track tab.id) {
+                  <mat-tab [label]="tab.label">
+                    <ng-template matTabContent>
+                      <div class="sheet-tab-body">
+                        @switch (tab.id) {
+                          @case ('actions') {
+                            <lib-dnd-sheet-actions
+                              [character]="character"
+                              [sheet]="sheet"
+                              [canEdit]="canEdit()"
+                              (changed)="reloadAfterSpell()"
+                            />
+                          }
+                          @case ('spells') {
+                            <lib-dnd-character-spells
+                              [character]="character"
+                              [sheet]="sheet"
+                              [canEdit]="canEdit()"
+                              [canPrepare]="
+                                sheet.spellcasting?.change === 'long_rest' && sheet.level === character.current_level
+                              "
+                            >
+                              <div sheetPrepare class="flex flex-col gap-2">
+                                @if (spellError(); as error) {
+                                  <p class="g-text-body-sm g-color-error m-0">{{ error }}</p>
+                                }
+                                <lib-dnd-prepared-spells
+                                  [character]="character"
+                                  [sheet]="sheet"
+                                  [saving]="savingSpell() || !canEdit()"
+                                  (toggled)="onSpellToggled(character, $event)"
+                                />
+                              </div>
+                            </lib-dnd-character-spells>
+                          }
+                          @case ('inventory') {
+                            <lib-dnd-sheet-inventory
+                              [character]="character"
+                              [canEdit]="canEdit()"
+                              (changed)="reloadAfterSpell()"
+                            />
+                          }
+                          @case ('features') {
+                            <lib-dnd-sheet-features
+                              [character]="character"
+                              [view]="sheetView"
+                              (changed)="reloadAfterSpell()"
+                            />
+                          }
+                        }
+                      </div>
+                    </ng-template>
+                  </mat-tab>
+                }
+              </mat-tab-group>
             </mat-card-content>
           </mat-card>
-        }
-      </section>
-
-      <mat-card>
-        <mat-card-content>
-          <div class="sheet-stats">
-            <div class="sheet-stat-box">
-              <span class="g-text-label">Armor Class</span>
-              <span class="g-text-title"><lib-dnd-sheet-stat [stat]="sheet.armor_class" label="Armor Class" /></span>
-            </div>
-            <div class="sheet-stat-box">
-              <span class="g-text-label">Hit Points</span>
-              <span class="g-text-title"><lib-dnd-sheet-stat [stat]="sheet.hit_points.max" label="Max HP" /></span>
-              <span class="g-text-caption">Hit dice {{ sheet.hit_points.hit_dice }}</span>
-            </div>
-            <div class="sheet-stat-box">
-              <span class="g-text-label">Initiative</span>
-              <span class="g-text-title"
-                ><lib-dnd-sheet-stat [stat]="sheet.initiative" label="Initiative" [bonus]="true"
-              /></span>
-            </div>
-            <div class="sheet-stat-box">
-              <span class="g-text-label">Proficiency</span>
-              <span class="g-text-title">
-                <lib-dnd-sheet-stat [stat]="sheet.proficiency_bonus" label="Proficiency bonus" [bonus]="true" />
-              </span>
-            </div>
-            @for (speed of sheetView.speeds; track speed.label) {
-              <div class="sheet-stat-box">
-                <span class="g-text-label">{{ speed.label }}</span>
-                <span class="g-text-title"><lib-dnd-sheet-stat [stat]="speed.stat" [label]="speed.label" /> ft</span>
-              </div>
-            }
-            <div class="sheet-stat-box">
-              <span class="g-text-label">Size</span>
-              <span class="g-text-title">{{ sheet.size || '?' }}</span>
-            </div>
-            @for (sense of sheetView.senses; track sense.label) {
-              <div class="sheet-stat-box">
-                <span class="g-text-label">{{ sense.label }}</span>
-                <span class="g-text-title"><lib-dnd-sheet-stat [stat]="sense.stat" [label]="sense.label" /> ft</span>
-              </div>
-            }
-            @for (p of sheetView.passive; track p.label) {
-              <div class="sheet-stat-box">
-                <span class="g-text-label">{{ p.label }}</span>
-                <span class="g-text-title"><lib-dnd-sheet-stat [stat]="p.stat" [label]="p.label" /></span>
-              </div>
-            }
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      <div class="sheet-columns">
-        <mat-card>
-          <mat-card-content>
-            <div class="flex flex-col gap-2">
-              <h3 class="g-text-h3 m-0">Saving Throws</h3>
-              <ul class="sheet-list">
-                @for (save of sheetView.saves; track save.code) {
-                  <li class="g-text-body">
-                    <lib-dnd-proficiency-mark [level]="save.stat.proficient ? 'proficient' : 'none'" />
-                    <span class="grow">{{ save.name }}</span>
-                    <lib-dnd-sheet-stat [stat]="save.stat" [label]="save.name + ' save'" [bonus]="true" />
-                  </li>
-                }
-              </ul>
-            </div>
-          </mat-card-content>
-        </mat-card>
-
-        <mat-card>
-          <mat-card-content>
-            <div class="flex flex-col gap-2">
-              <h3 class="g-text-h3 m-0">Skills</h3>
-              <ul class="sheet-legend g-text-caption" aria-label="Proficiency marks">
-                @for (l of proficiencyLegend; track l.level) {
-                  <li><lib-dnd-proficiency-mark [level]="l.level" /> {{ l.label }}</li>
-                }
-              </ul>
-              <ul class="sheet-list">
-                @for (skill of sheetView.skills; track skill.code) {
-                  <li class="g-text-body">
-                    <lib-dnd-proficiency-mark [level]="skill.stat.proficiency" />
-                    <span class="grow">
-                      {{ skill.name }} <span class="g-text-caption">{{ skill.stat.ability | uppercase }}</span>
-                    </span>
-                    <lib-dnd-sheet-stat [stat]="skill.stat" [label]="skill.name" [bonus]="true" />
-                  </li>
-                }
-              </ul>
-            </div>
-          </mat-card-content>
-        </mat-card>
+        </div>
       </div>
 
-      @if (sheet.attacks.length) {
-        <mat-card>
-          <mat-card-content>
-            <div class="flex flex-col gap-2">
-              <h3 class="g-text-h3 m-0">Attacks</h3>
-              <table class="g-table g-table-top g-text-body">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Bonus</th>
-                    <th>Damage</th>
-                    <th>Properties</th>
-                    <th>Mastery</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (attack of sheet.attacks; track $index) {
-                    <tr>
-                      <td>
-                        {{ attack.name }} <span class="g-text-caption">{{ attack.kind }}, {{ attack.ability }}</span>
-                      </td>
-                      <td>
-                        <lib-dnd-sheet-stat [stat]="attack.bonus" [label]="attack.name + ' attack'" [bonus]="true" />
-                      </td>
-                      <td>
-                        {{ attack.damage }}
-                        @if (attack.versatile) {
-                          <span class="g-text-caption">({{ attack.versatile }} two-handed)</span>
-                        }
-                      </td>
-                      <td>{{ attack.properties.join(', ') }}{{ attack.range ? ' · ' + attack.range : '' }}</td>
-                      <td>{{ attack.mastery }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </mat-card-content>
-        </mat-card>
-      }
-
-      <mat-card>
-        <mat-card-content>
-          <div class="flex flex-col gap-2">
-            <h3 class="g-text-h3 m-0">Inventory</h3>
-            <lib-dnd-inventory [character]="character" (changed)="reloadAfterSpell()" />
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      <mat-card>
-        <mat-card-content>
-          <div class="flex flex-col gap-2">
-            <h3 class="g-text-h3 m-0">Boons and Banes</h3>
-            <lib-dnd-modifiers [character]="character" (changed)="reloadAfterSpell()" />
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      @if (sheet.spellcasting || sheet.spells.length || sheetView.prepared.length) {
-        <lib-dnd-character-spells
-          [character]="character"
-          [sheet]="sheet"
-          [canEdit]="canEdit()"
-          [canPrepare]="sheet.spellcasting?.change === 'long_rest' && sheet.level === character.current_level"
-        >
-          <div sheetPrepare class="flex flex-col gap-2">
-            @if (spellError(); as error) {
-              <p class="g-text-body-sm g-color-error m-0">{{ error }}</p>
-            }
-            <lib-dnd-prepared-spells
-              [character]="character"
-              [sheet]="sheet"
-              [saving]="savingSpell() || !canEdit()"
-              (toggled)="onSpellToggled(character, $event)"
-            />
-          </div>
-        </lib-dnd-character-spells>
-      }
-
-      <div class="sheet-columns">
-        <mat-card>
-          <mat-card-content>
-            <div class="flex flex-col gap-2">
-              <h3 class="g-text-h3 m-0">Features</h3>
-              @for (group of sheetView.features; track group.level) {
-                <p class="g-text-body m-0">
-                  <span class="g-text-body-strong">Level {{ group.level }}:</span>
-                  @for (f of group.features; track $index) {
-                    {{ f.name }} <span class="g-text-caption">({{ f.source }})</span>{{ $last ? '' : ', ' }}
-                  }
-                </p>
-              } @empty {
-                <p class="g-text-body m-0">None yet.</p>
-              }
-              @if (sheetView.classTable.length) {
-                <mat-chip-set aria-label="Class table">
-                  @for (col of sheetView.classTable; track col.column) {
-                    <mat-chip>{{ col.column }}: {{ col.value }}</mat-chip>
-                  }
-                </mat-chip-set>
-              }
-            </div>
-          </mat-card-content>
-        </mat-card>
-
-        <mat-card>
-          <mat-card-content>
-            <div class="flex flex-col gap-2">
-              <h3 class="g-text-h3 m-0">Proficiencies</h3>
-              @for (p of sheetView.proficiencies; track p.kind) {
-                <p class="g-text-body m-0">
-                  <span class="g-text-body-strong">{{ p.kind }}:</span> {{ p.list }}
-                </p>
-              } @empty {
-                <p class="g-text-body m-0">None yet.</p>
-              }
-              @for (r of sheet.resistances; track $index) {
-                <p class="g-text-body m-0">
-                  <span class="g-text-body-strong">{{ r.type }}:</span> {{ r.against }}
-                  <span class="g-text-caption">({{ r.source }})</span>
-                </p>
-              }
-              @for (cond of sheet.conditional; track $index) {
-                <p class="g-text-body m-0">
-                  <span class="g-text-body-strong">{{ cond.mod }}:</span> {{ cond.text ?? cond.on.join(', ') }}
-                  <span class="g-text-caption">({{ cond.source }})</span>
-                </p>
-              }
-            </div>
-          </mat-card-content>
-        </mat-card>
-      </div>
-
-      <mat-card>
-        <mat-card-content>
-          <div class="flex flex-col gap-2">
-            <h3 class="g-text-h3 m-0">Details</h3>
-            <lib-dnd-character-details [character]="character" (changed)="reloadAfterSpell()" />
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      @if (character.viewer?.can_manage || character.viewer?.editor) {
-        <mat-card>
-          <mat-card-content>
-            <div class="flex flex-col gap-2">
-              <h3 class="g-text-h3 m-0">Sharing</h3>
-              <lib-dnd-character-sharing [character]="character" (left)="onStoppedEditing()" />
-            </div>
-          </mat-card-content>
-        </mat-card>
-      }
-
-      <mat-card>
-        <mat-card-content>
-          <div class="flex flex-col gap-2">
-            <h3 class="g-text-h3 m-0">Choices</h3>
-            <p class="g-text-body-sm m-0">Every pick the build asks for, and what answers it.</p>
-            <table class="g-table g-table-top g-text-body">
-              <thead>
-                <tr>
-                  <th>Level</th>
-                  <th>From</th>
-                  <th>Pick</th>
-                  <th>Chosen</th>
-                  <th>Options</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (p of sheetView.choicePoints; track p.slot + (p.granted_by_id ?? '')) {
-                  <tr [class.sheet-open]="p.open">
-                    <td>{{ p.level }}</td>
-                    <td>{{ p.source }}</td>
-                    <td>
-                      {{ p.kinds.join(' or ') }} <span class="g-text-caption">{{ p.chosen }} of {{ p.count }}</span>
-                      <div class="g-text-caption">{{ p.slot }}</div>
-                    </td>
-                    <td>{{ p.picks.join(', ') || '—' }}</td>
-                    <td>{{ p.options }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      @if (sheetView.issues.length) {
-        <mat-card>
-          <mat-card-content>
-            <div class="flex flex-col gap-2">
-              <h3 class="g-text-h3 m-0">Issues</h3>
-              <ul class="sheet-list">
-                @for (issue of sheetView.issues; track $index) {
-                  <li class="g-text-body">
-                    <span class="sheet-severity" [class]="'g-color-' + issue.severity">{{
-                      issue.severity | titlecase
-                    }}</span>
-                    <span class="grow">{{ issue.message }}</span>
-                    <span class="g-text-caption">{{ issue.code }}</span>
-                  </li>
-                }
-              </ul>
-            </div>
-          </mat-card-content>
-        </mat-card>
-      }
-
-      @if (sheet.not_computed.length) {
-        <p class="g-text-caption m-0">Not computed yet: {{ sheet.not_computed.join('; ') }}</p>
-      }
+      <lib-dnd-sheet-below
+        [character]="character"
+        [sheet]="sheet"
+        [view]="sheetView"
+        (changed)="reloadAfterSpell()"
+        (left)="onStoppedEditing()"
+      />
     }
   }
 </div>

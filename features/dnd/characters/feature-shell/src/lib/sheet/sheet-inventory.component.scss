@@ -1,0 +1,16 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+.sheet-inventory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-md);
+}
+
+// the toggles as wide as their buttons, wrapping under each other when the tab is narrow
+.sheet-inventory-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--g-spacing-sm);
+}

@@ -1,0 +1,53 @@
+<header class="glossary-header">
+  <h1 class="g-text-h1 m-0 grow">Rules Glossary</h1>
+  <mat-button-toggle-group aria-label="View" [value]="view()" (change)="setView($event.value)">
+    <mat-button-toggle value="reading">Reading</mat-button-toggle>
+    <mat-button-toggle value="table">Table</mat-button-toggle>
+  </mat-button-toggle-group>
+</header>
+<div class="glossary-tools">
+  <mat-form-field subscriptSizing="dynamic" class="glossary-search">
+    <mat-label>Search the glossary</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput type="search" #term [value]="search()" (input)="search.set(term.value)" />
+  </mat-form-field>
+  <mat-chip-listbox aria-label="Category" [value]="category()" (change)="category.set($event.value ?? 'all')">
+    <mat-chip-option value="all">All</mat-chip-option>
+    @for (option of categories; track option) {
+      <mat-chip-option [value]="option">{{ categoryLabel(option) }}</mat-chip-option>
+    }
+  </mat-chip-listbox>
+</div>
+@if (view() === 'reading') {
+  <mat-card>
+    <mat-card-content>
+      @if (all.isLoading()) {
+        <p class="g-text-body m-0">Loading…</p>
+      } @else if (all.error()) {
+        <p class="g-text-body g-color-error m-0">Couldn't load the glossary.</p>
+      } @else {
+        <lib-dnd-reading-list [entries]="reading()" [letters]="byLetter()" levelLabel="AC" effectLabel="Substance" />
+      }
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <mat-card class="min-h-0 flex-1 overflow-hidden">
+    <lib-shared-angular-material-table
+      class="min-h-0 flex-1"
+      [fillHeight]="true"
+      [tableHeader]="'Rules glossary'"
+      [columnDefs]="columnDefs"
+      [data]="store.entities()"
+      [loading]="store.loading()"
+      [serverSidePagination]="true"
+      [filterModel]="store.filters()"
+      (filterModelChange)="store.setFilters($event)"
+      [sortModel]="store.sort()"
+      (sortModelChange)="store.setSort($event)"
+      (columnDefsChange)="onColumnDefsChange($event)"
+      (resetColumnDefsClicked)="onResetColumnDefsClicked()"
+      [rowLink]="rowLink"
+    />
+    <lib-shared-paginator [store]="store" />
+  </mat-card>
+}

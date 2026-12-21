@@ -1,0 +1,28 @@
+@let sheetView = view();
+<div class="flex flex-col gap-4">
+  <section class="flex flex-col gap-2" aria-labelledby="sheet-features-heading">
+    <h3 id="sheet-features-heading" class="g-text-h3 m-0">Features</h3>
+    @for (group of sheetView.features; track group.level) {
+      <p class="g-text-body m-0">
+        <span class="g-text-body-strong">Level {{ group.level }}:</span>
+        @for (f of group.features; track $index) {
+          {{ f.name }} <span class="g-text-caption">({{ f.source }})</span>{{ $last ? '' : ', ' }}
+        }
+      </p>
+    } @empty {
+      <p class="g-text-body m-0">None yet.</p>
+    }
+    @if (sheetView.classTable.length) {
+      <mat-chip-set aria-label="Class table">
+        @for (col of sheetView.classTable; track col.column) {
+          <mat-chip>{{ col.column }}: {{ col.value }}</mat-chip>
+        }
+      </mat-chip-set>
+    }
+  </section>
+
+  <section class="flex flex-col gap-2" aria-labelledby="sheet-boons-heading">
+    <h3 id="sheet-boons-heading" class="g-text-h3 m-0">Boons and Banes</h3>
+    <lib-dnd-modifiers [character]="character()" (changed)="changed.emit()" />
+  </section>
+</div>

@@ -12,6 +12,9 @@ import type { DndMonsterHitPoints, DndMonsterPlace } from './monster.model';
 import type { DndAreaFields, DndDrawnAreaKind, VttAreaSchema } from './area.model';
 import type { DndLinkAdd, DndLinkChange, DndLinkGo, VttSceneLink } from './link.model';
 import type { VttViewingSchema } from './player-view.model';
+import type { DndPlaySettings, DndShare, VttClockSchema, VttDiceRollSchema } from './dice.model';
+import type { VttSharedMeasureSchema } from './measure.model';
+import type { VttItemUseSchema } from './items.model';
 import type { DndTurnCommand, VttActiveSpellSchema } from './spells.model';
 import type { VttTokenHealthSchema } from './play.model';
 import type { VttCellRun, VttMeasure } from '@ttrpg-ui/shared/vtt/models';
@@ -309,8 +312,14 @@ export interface VttStateSchema {
   /** null when there's nothing to show yet */
   scene: VttSceneSchema | null;
   tokens: VttTokenSchema[];
-  /** the scene's shared measures, one a user */
+  /** the scene's shared measures the caller may see, one a user */
   measures?: VttSharedMeasureSchema[];
+  /** the dice panel's last rolls the caller may see, newest first */
+  dice_rolls?: VttDiceRollSchema[];
+  /** the campaign's play settings: who rolls the game's dice, its parts of the day */
+  play?: DndPlaySettings;
+  /** the campaign's time in its world */
+  clock?: VttClockSchema;
   /** the scene's areas the caller may see */
   areas?: VttAreaSchema[];
   /** the campaign's active spells of characters the caller sees in full */
@@ -365,11 +374,11 @@ export type VttCommandBody =
   | (CommandBase & DndLinkChange & { type: 'link.update'; link_id: string })
   | (CommandBase & { type: 'link.remove'; link_id: string })
   | (CommandBase & DndLinkGo & { type: 'link.go' })
-  | (CommandBase & { type: 'measure.show'; measure: VttMeasure })
+  | (CommandBase & { type: 'measure.show'; measure: VttMeasure; audience?: Exclude<DndShare, 'self'> })
   /** user_id: a DM's pick of anyone's; default the caller's */
   | (CommandBase & { type: 'measure.clear'; user_id?: string })
   /** live, never kept; null: the drag ended without keeping one */
-  | (CommandBase & { type: 'measure.drag'; measure: VttMeasure | null })
+  | (CommandBase & { type: 'measure.drag'; measure: VttMeasure | null; audience?: Exclude<DndShare, 'self'> })
   | (CommandBase & {
       type: 'token.add';
       kind: DndTokenKind;
@@ -420,7 +429,13 @@ export type VttCommandBody =
       initiative_bonus?: number;
     })
   | (CommandBase & { type: 'combatant.remove'; combatant_id: string })
-  | (CommandBase & { type: 'initiative.roll'; combatant_ids: string[]; mode?: DndRollMode })
+  /** rolled: the d20s rolled at the table (play.dice players), for one combatant */
+  | (CommandBase & { type: 'initiative.roll'; combatant_ids: string[]; mode?: DndRollMode; rolled?: number[] })
+  /** the dice panel: needs no scene */
+  | (CommandBase & { type: 'dice.roll'; expression: string; mode?: DndRollMode; audience?: DndShare })
+  /** DMs; what's left out stays */
+  | (CommandBase & { type: 'clock.set'; day?: number; minute?: number; exact?: boolean })
+  | (CommandBase & { type: 'clock.next' })
   | (CommandBase & { type: 'initiative.sort' })
   | (CommandBase & DndCombatantChange & { type: 'combatant.update'; combatant_id: string })
   /** from: the turn_seq this tab saw */
@@ -437,6 +452,7 @@ export interface VttCommandResultSchema {
   tokens?: VttTokenSchema[];
   /** what the rules warn about, done anyway ("Action already used this turn") */
   warnings?: string[];
+  item?: VttItemUseSchema;
 }
 
 /** The event types the stream sends (`event:` lines) */
@@ -470,6 +486,11 @@ export const VTT_EVENT_TYPES = [
   'measure.shown',
   'measure.cleared',
   'measure.dragged',
+  'dice.rolled',
+  'play.updated',
+  'clock.changed',
+  'items.changed',
+  'items.recharged',
   'character.updated',
   'encounter.started',
   'encounter.updated',
@@ -645,19 +666,3 @@ export const DND_TOKEN_SIZES: readonly { label: string; cells: number }[] = [
 
 /** The table's URL: /dnd/vtt/:campaignId */
 export const vttTableRoute = (campaignId: string): string[] => ['/', 'dnd', 'vtt', campaignId];
-
-/**
- * A measure someone shows everyone on the scene (measure.shown, measure.dragged, the state's), in the client's own
- * shape (VttMeasure); null in a measure.dragged: the drag ended. A DM's comes without its warnings
- */
-export interface VttSharedMeasureSchema {
-  user_id: string;
-  /** who drew it, as the others see them */
-  name: string;
-  measure: VttMeasure | null;
-}
-
-/** measure.cleared */
-export interface VttMeasureClearedPayload {
-  user_id: string;
-}

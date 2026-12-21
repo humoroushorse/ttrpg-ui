@@ -1,0 +1,209 @@
+@let stats = sheet();
+@let spending = canSpend();
+<div class="sheet-actions">
+  <div class="sheet-actions-bar">
+    <mat-chip-listbox
+      class="sheet-actions-chips"
+      aria-label="Show"
+      [value]="filter()"
+      (change)="onFilter($event.value)"
+    >
+      @for (option of filters; track option.value) {
+        <mat-chip-option [value]="option.value">{{ option.label }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+    <mat-form-field class="sheet-actions-select" subscriptSizing="dynamic">
+      <mat-label>Show</mat-label>
+      <mat-select [value]="filter()" (selectionChange)="onFilter($event.value)">
+        @for (option of filters; track option.value) {
+          <mat-option [value]="option.value">{{ option.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-button-toggle-group
+      aria-label="How much each action shows"
+      [value]="density.of('actions')"
+      (change)="density.set('actions', $event.value)"
+    >
+      <mat-button-toggle value="detailed">Detailed</mat-button-toggle>
+      <mat-button-toggle value="compact">Compact</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  @if (shows('attack') && stats.attacks.length) {
+    <lib-dnd-sheet-attacks
+      [character]="character()"
+      [sheet]="stats"
+      [canEdit]="canEdit()"
+      [compact]="compact()"
+      (changed)="changed.emit()"
+    />
+  }
+
+  @for (section of sections(); track section.uses) {
+    <section class="flex flex-col gap-2" [attr.aria-labelledby]="'sheet-uses-' + section.uses">
+      <h3 class="g-text-h3 m-0" [id]="'sheet-uses-' + section.uses">{{ section.title }}</h3>
+      @if (section.standard.length) {
+        @if (compact()) {
+          <p class="g-text-body-sm m-0">{{ standardLine(section.standard) }}</p>
+        } @else {
+          <ul class="sheet-actions-list" [attr.aria-label]="section.title + ': standard actions'">
+            @for (action of section.standard; track action.key) {
+              @let open = expanded().has(action.key);
+              <li class="sheet-actions-standard">
+                <div class="sheet-actions-name">
+                  <span class="g-text-body-strong">{{ action.name }}</span>
+                  @if (action.detail) {
+                    <span class="g-text-body-sm">{{ action.detail }}</span>
+                  }
+                  @if (open && action.rules_html) {
+                    <lib-dnd-catalog-html
+                      textClass="g-text-body-sm"
+                      [id]="'sheet-rules-' + action.key"
+                      [html]="action.rules_html"
+                    />
+                  }
+                </div>
+                @if (action.rules_html) {
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-expanded]="open"
+                    [attr.aria-controls]="open ? 'sheet-rules-' + action.key : null"
+                    [attr.aria-label]="(open ? 'Less about ' : 'More about ') + action.name"
+                    (click)="toggle(action.key)"
+                  >
+                    {{ open ? 'Less' : 'More' }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      }
+      <ul class="sheet-actions-list">
+        @for (entry of section.entries; track entry.key) {
+          @let use = limitedOf(entry);
+          <li class="sheet-actions-item">
+            <div class="sheet-actions-name">
+              <span class="g-text-body-strong">{{ entry.name }}</span>
+              @if (!compact() && entryLine(entry); as line) {
+                <span class="g-text-body-sm">{{ line }}</span>
+              }
+              @if (!compact() && entry.item; as item) {
+                <mat-chip-set [attr.aria-label]="entry.name + ' tags'">
+                  @if (item.rarity) {
+                    <mat-chip><lib-dnd-rarity-mark [rarity]="item.rarity" /></mat-chip>
+                  }
+                  @if (item.subcategory || item.category; as category) {
+                    <mat-chip>{{ category | titlecase }}</mat-chip>
+                  }
+                  @if (item.requires_attunement) {
+                    <mat-chip>Attuned</mat-chip>
+                  }
+                </mat-chip-set>
+              }
+            </div>
+            @if (use) {
+              <ng-container
+                [ngTemplateOutlet]="counter"
+                [ngTemplateOutletContext]="{ $implicit: use, editable: spending }"
+              />
+            }
+            @if (entry.item?.charges_max; as max) {
+              <div class="sheet-actions-counter">
+                <span class="g-text-body-sm">{{ chargesLine(entry.item!) }}</span>
+                @if (canEdit()) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [disabled]="busy() || entry.item!.charges_used >= max"
+                    [matTooltip]="'Spend a charge of ' + entry.name"
+                    [attr.aria-label]="'Spend a charge of ' + entry.name"
+                    (click)="setCharges(entry, entry.item!.charges_used + 1)"
+                  >
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [disabled]="busy() || entry.item!.charges_used <= 0"
+                    [matTooltip]="'Get a charge of ' + entry.name + ' back'"
+                    [attr.aria-label]="'Get a charge of ' + entry.name + ' back'"
+                    (click)="setCharges(entry, entry.item!.charges_used - 1)"
+                  >
+                    <mat-icon>add</mat-icon>
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (shows('limited') && limitedUses().length) {
+    <section class="flex flex-col gap-2" aria-labelledby="sheet-limited-heading">
+      <h3 id="sheet-limited-heading" class="g-text-h3 m-0">Limited use</h3>
+      @if (!spending) {
+        <p class="g-text-body-sm m-0">Uses are counted at the campaign's table.</p>
+      }
+      <ul class="sheet-actions-list">
+        @for (use of limitedUses(); track use.key) {
+          <li class="sheet-actions-item">
+            <div class="sheet-actions-name">
+              <span class="g-text-body-strong">{{ use.name }}</span>
+              <span class="g-text-body-sm">{{ useLine(use) }}</span>
+            </div>
+            <ng-container
+              [ngTemplateOutlet]="counter"
+              [ngTemplateOutletContext]="{ $implicit: use, editable: spending }"
+            />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (lists.isLoading() && !lists.hasValue()) {
+    <p class="g-text-body-sm m-0">Loading…</p>
+  } @else if (lists.error()) {
+    <p class="g-text-body-sm g-color-error m-0">Couldn't load the actions.</p>
+  }
+</div>
+
+<ng-template #counter let-use let-editable="editable">
+  <div class="sheet-actions-counter">
+    @if (pips(use); as marks) {
+      <span class="sheet-pips" aria-hidden="true">
+        @for (used of marks; track $index) {
+          <span class="sheet-pip" [class.sheet-pip-used]="used"></span>
+        }
+      </span>
+    }
+    <span class="g-text-body-sm">{{ editable ? limitedLine(use) : use.max + (use.pool ? ' points' : '') }}</span>
+    @if (editable) {
+      <button
+        mat-icon-button
+        type="button"
+        [disabled]="busy() || use.used >= use.max"
+        [matTooltip]="spendLabel(use, true)"
+        [attr.aria-label]="spendLabel(use, true)"
+        (click)="setUse(use, use.used + 1)"
+      >
+        <mat-icon>remove</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        [disabled]="busy() || use.used <= 0"
+        [matTooltip]="spendLabel(use, false)"
+        [attr.aria-label]="spendLabel(use, false)"
+        (click)="setUse(use, use.used - 1)"
+      >
+        <mat-icon>add</mat-icon>
+      </button>
+    }
+  </div>
+</ng-template>

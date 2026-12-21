@@ -49,4 +49,12 @@
     <loc>https://iankirkpatrick.dev/dnd/monsters</loc>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://iankirkpatrick.dev/dnd/conditions</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://iankirkpatrick.dev/dnd/glossary</loc>
+    <priority>0.8</priority>
+  </url>
 </urlset>

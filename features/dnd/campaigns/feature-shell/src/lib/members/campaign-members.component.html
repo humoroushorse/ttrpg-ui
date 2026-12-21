@@ -43,6 +43,7 @@
                   mat-icon-button
                   type="button"
                   [disabled]="saving()"
+                  [matTooltip]="'Remove ' + (member.username ?? 'member')"
                   [attr.aria-label]="'Remove ' + (member.username ?? 'member')"
                   (click)="onRemove(member)"
                 >

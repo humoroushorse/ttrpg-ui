@@ -18,6 +18,8 @@ export interface VttTokenHealthSchema {
   /** spell slots used per level from the 1st (missing: none used), and pact slots; with the numbers */
   slots_used?: number[];
   pact_slots_used?: number;
+  /** limited uses used, by VttLimitedUseSchema key; missing: none used */
+  uses_used?: Record<string, number>;
 }
 
 /** A character's card (GET /vtt/campaigns/{id}/characters/{character_id}) */

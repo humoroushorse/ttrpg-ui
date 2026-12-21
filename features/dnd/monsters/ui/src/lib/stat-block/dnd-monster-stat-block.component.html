@@ -70,7 +70,7 @@
             ><em>{{ entry.name }}.</em></strong
           >
         </p>
-        <div class="g-prose" [innerHTML]="entry.description_html"></div>
+        <lib-dnd-catalog-html [html]="entry.description_html" />
       </div>
     }
   }

@@ -34,6 +34,14 @@
   --g-color-on-success: #{map.get(mat.$green-palette, 100)};
   --g-color-on-success-container: #{map.get(mat.$green-palette, 10)};
 
+  // Item rarity marks (beside the rarity's name, never instead of it): the usual D&D colors, at this theme's shade
+  --g-color-rarity-common: #{map.get(mat.$blue-palette, neutral, 50)};
+  --g-color-rarity-uncommon: #{map.get(mat.$green-palette, 40)};
+  --g-color-rarity-rare: #{map.get(mat.$blue-palette, 40)};
+  --g-color-rarity-very-rare: #{map.get(mat.$violet-palette, 40)};
+  --g-color-rarity-legendary: #{map.get(mat.$orange-palette, 40)};
+  --g-color-rarity-artifact: #{map.get(mat.$red-palette, 40)};
+
   // Surface color tokens (neutral grays)
   --g-color-surface: #f9f9f9;
   --g-color-surface-variant: #e2e2e2;

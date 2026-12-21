@@ -152,19 +152,56 @@ export interface CharacterItem {
   given_by?: string | null;
   given_campaign_id?: string | null;
   granted_by_id: string | null;
+  /** the catalog item's tags */
+  category?: string | null;
+  subcategory?: string | null;
+  /** a magic item's: common, uncommon, rare, very rare, legendary, artifact, varies */
+  rarity?: string | null;
+  requires_attunement?: boolean;
+  /** from its text ("has 7 charges"); absent when it names none */
+  charges_max?: number;
+  charges_used?: number;
+  /** its campaign's DMs': bound to the character, so it can't be given, put in the stash or dropped */
+  pinned?: boolean;
+  /** its campaign's DMs': one of the party's quest items; holder_hidden keeps who has it from players */
+  quest?: boolean;
+  holder_hidden?: boolean;
+  /** when its charges come back, from its text */
+  recharge?: { dice?: string; all?: boolean; at: 'dawn' | 'dusk' | 'midnight' };
+  /** its campaign's clock passed the recharge; the roll waits at the table */
+  recharge_pending?: boolean;
+  /** using it takes one: a potion, a scroll */
+  used_up?: boolean;
 }
 
 /** POST /characters/{id}/items: item_id or custom_name */
 export interface CharacterItemCreate {
+  /** the caller's, so a retry (or an undo) makes it once */
+  id?: string;
   item_id?: string;
   custom_name?: string;
+  custom_description?: string;
   quantity?: number;
   equipped?: boolean;
+  attuned?: boolean;
+  note?: string;
 }
 
 /** PATCH /characters/{id}/items/{item_id} */
 export type CharacterItemPatch = Partial<
-  Pick<CharacterItem, 'quantity' | 'equipped' | 'attuned' | 'note' | 'custom_name' | 'custom_description'>
+  Pick<
+    CharacterItem,
+    | 'quantity'
+    | 'equipped'
+    | 'attuned'
+    | 'note'
+    | 'custom_name'
+    | 'custom_description'
+    | 'charges_used'
+    | 'pinned'
+    | 'quest'
+    | 'holder_hidden'
+  >
 >;
 
 /** A catalog item as the item search lists it */

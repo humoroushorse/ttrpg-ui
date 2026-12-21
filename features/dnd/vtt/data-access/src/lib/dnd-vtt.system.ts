@@ -239,6 +239,7 @@ export function describeToken(token: VttToken<Data>): string {
 
 /** Diagonals cost the same as straight steps (5-5-5), the 2024 and 2014 default */
 export const DND_VTT_SYSTEM: VttSystem<Data> = {
+  gms: 'DMs',
   // difficult terrain: a step onto it costs one more
   distance: (route, scene) =>
     (route.kind === 'steps' ? route.straight + route.diagonal + (route.difficult ?? 0) : route.length) *

@@ -1,0 +1,26 @@
+@use 'shared/scss/tokens/elevation';
+
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+:host {
+  display: flex;
+  overflow: auto;
+  width: 28rem;
+
+  // the overlay's pane holds the window-relative limits (rich-popup.service.ts)
+  max-width: inherit;
+  max-height: inherit;
+  flex-direction: column;
+  padding: var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface-container-high, var(--g-color-surface));
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.rich-popup-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--g-spacing-sm);
+}

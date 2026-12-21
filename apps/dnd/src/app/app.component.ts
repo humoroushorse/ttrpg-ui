@@ -113,6 +113,8 @@ export class AppComponent {
         { viewValue: 'Create Campaign', path: ['dnd', 'campaigns', 'create'], icon: 'add', requiresLogin: true },
         { viewValue: 'View Campaigns', path: ['dnd', 'campaigns'], requiresLogin: true },
         { viewValue: 'View Monsters', path: ['dnd', 'monsters'] },
+        { viewValue: 'View Conditions', path: ['dnd', 'conditions'] },
+        { viewValue: 'View Glossary', path: ['dnd', 'glossary'] },
       ],
     },
     {

@@ -1,0 +1,76 @@
+@let stash = group.inventory();
+@let compact = density.of('inventory') === 'compact';
+<div class="sheet-inventory">
+  <div class="sheet-inventory-bar">
+    @if (campaignId()) {
+      <mat-button-toggle-group aria-label="Whose inventory" [formField]="viewForm.view">
+        <mat-button-toggle value="mine">Mine</mat-button-toggle>
+        <mat-button-toggle value="group">Group</mat-button-toggle>
+        <mat-button-toggle value="quest">Quest items</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+    @if (shownView() !== 'quest') {
+      <mat-button-toggle-group
+        aria-label="How much each item shows"
+        [value]="density.of('inventory')"
+        (change)="density.set('inventory', $event.value)"
+      >
+        <mat-button-toggle value="detailed">Detailed</mat-button-toggle>
+        <mat-button-toggle value="compact">Compact</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+  </div>
+  @switch (shownView()) {
+    @case ('mine') {
+      <h3 class="sr-only">Your items</h3>
+      <lib-dnd-inventory
+        [character]="character()"
+        [inCampaign]="!!campaignId() && !!stash"
+        [compact]="compact"
+        (changed)="changed.emit()"
+        (give)="giveItem($event, null)"
+        (toGroup)="giveItem($event, 'stash')"
+        (putCoins)="coinsTo('stash')"
+        (giveCoins)="coinsTo(null)"
+      />
+    }
+    @case ('group') {
+      <h3 class="sr-only">Group inventory</h3>
+      @if (stash) {
+        <lib-dnd-stash
+          [inventory]="stash"
+          [busy]="group.busy()"
+          [matches]="matches.value() ?? []"
+          [compact]="compact"
+          moveLabel="Take"
+          coinsLabel="Take coins"
+          (moveItem)="takeItem($event)"
+          (removeItem)="removeFromStash($event)"
+          (chargesChange)="updateStash($event.item.id, { charges_used: $event.used })"
+          (questChange)="updateStash($event.item.id, { quest: $event.quest })"
+          (holderHiddenChange)="updateStash($event.item.id, { holder_hidden: $event.hidden })"
+          (takeCoins)="takeCoins()"
+          (splitCoins)="split()"
+          (searched)="search.set($event)"
+          (addCatalog)="addToStash({ item_id: $event.id })"
+          (addCustom)="addToStash({ custom_name: $event })"
+        />
+      } @else if (group.error(); as error) {
+        <p class="g-text-body-sm g-color-error m-0">{{ error }}</p>
+      } @else {
+        <p class="g-text-body-sm m-0">Loading…</p>
+      }
+    }
+    @case ('quest') {
+      <h3 class="sr-only">Quest items</h3>
+      @if (stash) {
+        <lib-dnd-quest-items
+          [quests]="stash.quest_items"
+          [dm]="stash.viewer.dm"
+          [busy]="group.busy()"
+          (holderHiddenChange)="hideHolder($event.quest, $event.hidden)"
+        />
+      }
+    }
+  }
+</div>

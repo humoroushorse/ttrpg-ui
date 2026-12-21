@@ -1,0 +1,47 @@
+<div class="flex flex-col gap-3">
+  <p class="g-text-body m-0">
+    The table's sun button goes by these. Items that recharge at dawn or dusk do so at the start of those parts.
+  </p>
+  @for (problem of problems(); track problem) {
+    <p class="g-text-body-sm g-color-warning m-0">{{ problem }}</p>
+  }
+  @for (row of rows(); track row.key; let i = $index) {
+    <div class="flex flex-row flex-wrap items-baseline gap-2" role="group" [attr.aria-label]="row.name || 'New part'">
+      <mat-form-field class="grow">
+        <mat-label>Name</mat-label>
+        <input matInput [formField]="partsForm[i].name" (change)="changed()" />
+        <mat-error>1 to 40 characters</mat-error>
+      </mat-form-field>
+      <mat-form-field class="w-36">
+        <mat-label>Starts</mat-label>
+        <input matInput type="time" step="900" [formField]="partsForm[i].start" (change)="changed()" />
+        <mat-error>A quarter hour: 05:00, 05:15, …</mat-error>
+      </mat-form-field>
+      <mat-form-field class="w-36">
+        <mat-label>Role</mat-label>
+        <mat-select [formField]="partsForm[i].role" (selectionChange)="changed()">
+          <mat-option value="">None</mat-option>
+          <mat-option value="dawn">Dawn</mat-option>
+          <mat-option value="dusk">Dusk</mat-option>
+        </mat-select>
+      </mat-form-field>
+      @if (rows().length > 1) {
+        <button
+          mat-icon-button
+          type="button"
+          [matTooltip]="'Remove ' + (row.name || 'this part')"
+          [attr.aria-label]="'Remove ' + (row.name || 'this part')"
+          (click)="remove(row.key)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      }
+    </div>
+  }
+  <div class="flex flex-row flex-wrap gap-2">
+    @if (rows().length < maxParts) {
+      <button mat-stroked-button type="button" (click)="add()">Add a part</button>
+    }
+    <button mat-button type="button" (click)="reset()">Back to the default parts</button>
+  </div>
+</div>

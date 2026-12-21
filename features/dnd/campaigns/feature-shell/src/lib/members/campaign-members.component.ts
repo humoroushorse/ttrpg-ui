@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Observable } from 'rxjs';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
@@ -18,7 +19,7 @@ type Member = DndCampaignModels.Campaigns.CampaignMember;
  */
 @Component({
   selector: 'lib-dnd-campaign-members',
-  imports: [MatButtonModule, MatChipsModule, MatIconModule],
+  imports: [MatButtonModule, MatChipsModule, MatIconModule, MatTooltipModule],
   templateUrl: './campaign-members.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

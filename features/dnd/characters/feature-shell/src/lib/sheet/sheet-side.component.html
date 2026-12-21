@@ -1,0 +1,69 @@
+@let stats = sheet();
+@let sheetView = view();
+@for (section of sections; track section.id) {
+  <mat-expansion-panel
+    [expanded]="panels.isOpen(section)"
+    (opened)="panels.set(section, true)"
+    (closed)="panels.set(section, false)"
+  >
+    <mat-expansion-panel-header>
+      <mat-panel-title>{{ section.label }}</mat-panel-title>
+    </mat-expansion-panel-header>
+    @switch (section.id) {
+      @case ('saves') {
+        <ul class="sheet-list">
+          @for (save of sheetView.saves; track save.code) {
+            <li class="g-text-body">
+              <lib-dnd-proficiency-mark [level]="save.stat.proficient ? 'proficient' : 'none'" />
+              <span class="grow">{{ save.name }}</span>
+              <lib-dnd-sheet-stat [stat]="save.stat" [label]="save.name + ' save'" [bonus]="true" />
+            </li>
+          }
+        </ul>
+      }
+      @case ('skills') {
+        <div class="flex flex-col gap-2">
+          <ul class="sheet-legend g-text-caption" aria-label="Proficiency marks">
+            @for (l of proficiencyLegend; track l.level) {
+              <li><lib-dnd-proficiency-mark [level]="l.level" /> {{ l.label }}</li>
+            }
+          </ul>
+          <ul class="sheet-list">
+            @for (skill of sheetView.skills; track skill.code) {
+              <li class="g-text-body">
+                <lib-dnd-proficiency-mark [level]="skill.stat.proficiency" />
+                <span class="grow">
+                  {{ skill.name }} <span class="g-text-caption">{{ skill.stat.ability | uppercase }}</span>
+                </span>
+                <lib-dnd-sheet-stat [stat]="skill.stat" [label]="skill.name" [bonus]="true" />
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @case ('proficiencies') {
+        <div class="flex flex-col gap-2">
+          @for (p of sheetView.proficiencies; track p.kind) {
+            <p class="g-text-body m-0">
+              <span class="g-text-body-strong">{{ p.kind }}:</span> {{ p.list }}
+            </p>
+          } @empty {
+            <p class="g-text-body m-0">None yet.</p>
+          }
+          @for (r of stats.resistances; track $index) {
+            <p class="g-text-body m-0">
+              <span class="g-text-body-strong">{{ r.type }}:</span> {{ r.against }}
+              <span class="g-text-caption">({{ r.source }})</span>
+            </p>
+          }
+          @for (cond of stats.conditional; track $index) {
+            <p class="g-text-body m-0">
+              <span class="g-text-body-strong">{{ cond.mod }}:</span> {{ cond.text ?? cond.on.join(', ') }}
+              <span class="g-text-caption">({{ cond.source }})</span>
+            </p>
+          }
+        </div>
+      }
+    }
+  </mat-expansion-panel>
+}

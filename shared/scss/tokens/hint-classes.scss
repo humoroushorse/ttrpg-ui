@@ -4,3 +4,12 @@
   border-bottom: thin dotted var(--g-color-outline);
   cursor: help;
 }
+
+// A reference in catalog text (a rules term, a condition, a spell): the word as it was, with the dotted rule, opening
+// its entry on hover, focus or a tap (lib-dnd-catalog-html)
+.g-ref {
+  border-bottom: thin dotted var(--g-color-outline);
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}

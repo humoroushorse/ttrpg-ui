@@ -36,6 +36,7 @@
                     mat-icon-button
                     type="button"
                     [disabled]="saving()"
+                    [matTooltip]="'Stop ' + (editor.username ?? 'this editor') + ' editing'"
                     [attr.aria-label]="'Stop ' + (editor.username ?? 'this editor') + ' editing'"
                     (click)="onRemoveEditor(editor)"
                   >

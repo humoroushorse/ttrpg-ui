@@ -26,17 +26,17 @@
   >
     <mat-icon>push_pin</mat-icon>
   </button>
+  @let shownTo = share();
   <button
     mat-icon-button
     type="button"
-    [class.vtt-measure-current]="settings().shared"
-    [attr.aria-pressed]="settings().shared"
-    aria-label="Show it to everyone"
-    [matTooltip]="settings().shared ? 'Shown to everyone: on' : 'Shown to everyone: off'"
+    [class.vtt-measure-current]="settings().share !== 'self'"
+    [attr.aria-label]="'Who sees your measure: ' + shownTo.label"
+    [matTooltip]="'Who sees your measure: ' + shownTo.label"
     matTooltipPosition="right"
-    (click)="settingsChange.emit({ shared: !settings().shared })"
+    [matMenuTriggerFor]="shareMenu"
   >
-    <mat-icon>groups</mat-icon>
+    <mat-icon>{{ shownTo.icon }}</mat-icon>
   </button>
   <button
     mat-icon-button
@@ -93,6 +93,20 @@
     }
   </div>
 </div>
+<mat-menu #shareMenu="matMenu">
+  @for (option of shares(); track option.value) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="settings().share === option.value"
+      (click)="settingsChange.emit({ share: option.value })"
+    >
+      <mat-icon>{{ option.icon }}</mat-icon>
+      <span>{{ option.label }}</span>
+    </button>
+  }
+</mat-menu>
 <mat-menu #clearMenu="matMenu">
   <button mat-menu-item type="button" (click)="measureClear.emit()">Clear mine</button>
   @for (other of others(); track other.userId) {

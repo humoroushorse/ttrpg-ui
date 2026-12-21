@@ -10,8 +10,8 @@ import { withDndAreas } from './dnd-vtt-areas.store';
 import { withDndCasts } from './dnd-vtt-casts.store';
 import { withDndCombat } from './dnd-vtt-combat.store';
 import { withDndCurtain } from './dnd-vtt-curtain.store';
+import { withDndShared } from './dnd-vtt-dice.store';
 import { withDndLinks } from './dnd-vtt-links.store';
-import { withDndMeasures } from './dnd-vtt-measures.store';
 import { withDndSavedMarkers } from './dnd-vtt-saved-markers.store';
 import { withDndMonsters } from './dnd-vtt-monsters.store';
 import { DndTableSystem } from './dnd-vtt.mapping';
@@ -38,7 +38,7 @@ interface DndTableState {
 
 /**
  * The D&D table: the core's table (withVttTable) with D&D's tokens, combat, monsters, scenes, placing
- * tokens, play, the DM's curtain, areas and scene links, plus the table's settings, members and the selected
+ * tokens, play, the DM's curtain, areas and scene links, the dice panel, plus the table's settings, members and the selected
  * token's card. Provided on the page, one per tab.
  */
 export const DndVttTableStore = signalStore(
@@ -60,7 +60,7 @@ export const DndVttTableStore = signalStore(
   withDndAreas(),
   withDndLinks(),
   withDndCasts(),
-  withDndMeasures(),
+  withDndShared(),
   withMethods(
     (
       store,

@@ -1,0 +1,53 @@
+@let resource = lookup();
+
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-2">
+  <div>
+    <a mat-button routerLink="/dnd/glossary"><mat-icon>arrow_back</mat-icon> Rules Glossary</a>
+  </div>
+
+  @if (resource.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading glossary" />
+  }
+
+  @if (resource.status() === 'error') {
+    <lib-dnd-catalog-not-found
+      path="glossary"
+      entityName="glossary"
+      [notFound]="page.notFound()"
+      [message]="page.errorMessage()"
+      [suggestions]="page.suggestions()"
+    />
+  } @else if (page.shown(); as glossary) {
+    <mat-card>
+      <mat-card-content>
+        <div class="flex flex-col gap-4">
+          <header class="flex flex-row flex-wrap items-center gap-2">
+            <h1 class="g-text-h1 m-0 grow">{{ glossary.name }}</h1>
+            <lib-dnd-catalog-versions path="glossary" [versions]="page.versions()" [current]="glossary" />
+          </header>
+          <p class="g-text-body m-0">Source: {{ glossary.source.name }} ({{ glossary.dnd_version_year }})</p>
+          <p class="g-text-body-sm m-0">{{ categoryLabel(glossary.category) }}</p>
+          <lib-dnd-catalog-html [html]="glossary.description" />
+          @if (glossary.levels.length) {
+            <table class="g-table g-text-body" [attr.aria-label]="glossary.name + ' by AC'">
+              <thead>
+                <tr>
+                  <th>AC</th>
+                  <th>Substance</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of glossary.levels; track row.level) {
+                  <tr>
+                    <td>{{ row.level }}</td>
+                    <td>{{ row.effect }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

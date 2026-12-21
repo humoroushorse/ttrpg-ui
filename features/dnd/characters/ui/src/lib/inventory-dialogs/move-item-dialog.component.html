@@ -1,0 +1,32 @@
+<lib-shared-dialog-header [title]="data.title" />
+<form [formRoot]="moveForm">
+  <mat-dialog-content>
+    <div class="flex flex-col gap-2">
+      @if (data.targets.length > 1) {
+        <mat-form-field>
+          <mat-label>To</mat-label>
+          <mat-select [formField]="moveForm.to">
+            @for (target of data.targets; track target.value) {
+              <mat-option [value]="target.value">{{ target.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Pick where it goes</mat-error>
+        </mat-form-field>
+      }
+      @if (data.quantity > 1 && !data.whole) {
+        <mat-form-field>
+          <mat-label>How many</mat-label>
+          <input matInput type="number" [formField]="moveForm.quantity" />
+          <mat-hint>{{ data.quantity }} {{ data.itemName }} in all</mat-hint>
+          <mat-error>A whole number, 1 to {{ data.quantity }}</mat-error>
+        </mat-form-field>
+      } @else if (data.whole && data.quantity > 1) {
+        <p class="g-text-body-sm m-0">An item with charges moves whole: all {{ data.quantity }}.</p>
+      }
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit">{{ data.action }}</button>
+  </mat-dialog-actions>
+</form>

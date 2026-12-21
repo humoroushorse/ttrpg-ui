@@ -5,6 +5,7 @@ import { switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
@@ -32,6 +33,7 @@ const planLabel = (level: number, className: string): string => `level ${level} 
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
+    MatTooltipModule,
     MatInputModule,
     MatSelectModule,
     DndSheetStatComponent,

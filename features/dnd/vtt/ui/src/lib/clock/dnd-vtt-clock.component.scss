@@ -1,0 +1,44 @@
+@use 'shared/scss/tokens/elevation';
+
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+.dnd-vtt-clock {
+  display: flex;
+  overflow: auto;
+  width: 22rem;
+
+  // the overlay's pane shrinks to the window (flexible dimensions); the panel follows it
+  max-width: 100%;
+  max-height: inherit;
+  flex-direction: column;
+  padding: var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+  @include elevation.raised;
+}
+
+.dnd-vtt-clock-parts,
+.dnd-vtt-clock-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+}
+
+// the outlined fields' labels sit above their borders: room so they don't meet the slider's thumb
+.dnd-vtt-clock-fields {
+  padding-top: var(--g-spacing-sm);
+}
+
+.dnd-vtt-clock-slider {
+  width: 100%;
+  margin: 0;
+}
+
+.dnd-vtt-clock-fields > * {
+  flex: 1 1 8rem;
+}
+
+.dnd-vtt-clock-current {
+  background: var(--g-color-primary-container, color-mix(in srgb, var(--g-color-primary) 20%, transparent));
+}

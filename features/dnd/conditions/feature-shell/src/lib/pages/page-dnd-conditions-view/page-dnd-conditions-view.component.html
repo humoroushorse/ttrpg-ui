@@ -1,0 +1,52 @@
+@let resource = lookup();
+
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-2">
+  <div>
+    <a mat-button routerLink="/dnd/conditions"><mat-icon>arrow_back</mat-icon> Conditions</a>
+  </div>
+
+  @if (resource.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading condition" />
+  }
+
+  @if (resource.status() === 'error') {
+    <lib-dnd-catalog-not-found
+      path="conditions"
+      entityName="condition"
+      [notFound]="page.notFound()"
+      [message]="page.errorMessage()"
+      [suggestions]="page.suggestions()"
+    />
+  } @else if (page.shown(); as condition) {
+    <mat-card>
+      <mat-card-content>
+        <div class="flex flex-col gap-4">
+          <header class="flex flex-row flex-wrap items-center gap-2">
+            <h1 class="g-text-h1 m-0 grow">{{ condition.name }}</h1>
+            <lib-dnd-catalog-versions path="conditions" [versions]="page.versions()" [current]="condition" />
+          </header>
+          <p class="g-text-body m-0">Source: {{ condition.source.name }} ({{ condition.dnd_version_year }})</p>
+          <lib-dnd-catalog-html [html]="condition.description" />
+          @if (condition.levels.length) {
+            <table class="g-table g-text-body" [attr.aria-label]="condition.name + ' by level'">
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  <th>Effect</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of condition.levels; track row.level) {
+                  <tr>
+                    <td>{{ row.level }}</td>
+                    <td>{{ row.effect }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

@@ -1,7 +1,14 @@
 import { DestroyRef, inject } from '@angular/core';
 import { patchState, signalStoreFeature, type, withHooks, withMethods, withState } from '@ngrx/signals';
 import { Observable } from 'rxjs';
-import { isVttError, VttMeasure, VttScene, VttSharedMeasure, VttSystemFeed } from '@ttrpg-ui/shared/vtt/models';
+import {
+  isVttError,
+  VttMeasure,
+  VttScene,
+  VttShare,
+  VttSharedMeasure,
+  VttSystemFeed,
+} from '@ttrpg-ui/shared/vtt/models';
 import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
@@ -33,7 +40,10 @@ const measureParts = (measure: VttMeasure): Partial<VttMeasure> => {
   );
 };
 
-const toShared = (schema: DndVttModels.Vtt.VttSharedMeasureSchema, live: boolean): VttSharedMeasure | null =>
+/** who sees a shown measure, as the API names them; Only me isn't sent */
+const audienceOf = (share: Exclude<VttShare, 'self'>) => (share === 'gms' ? 'dms' : 'everyone');
+
+const toShared = (schema: DndVttModels.Measures.VttSharedMeasureSchema, live: boolean): VttSharedMeasure | null =>
   schema.measure ? { ...schema.measure, userId: schema.user_id, name: schema.name, ...(live ? { live } : {}) } : null;
 
 /**
@@ -52,6 +62,7 @@ export function withDndMeasures() {
       let pending: VttMeasure | null | undefined;
       let timer: ReturnType<typeof setTimeout> | null = null;
       let sentAt = 0;
+      let shownTo: Exclude<VttShare, 'self'> = 'everyone';
       const send = (body: SceneCommandBody, failed: string | null) => {
         const tableId = store.tableId();
         const scene = store.scene();
@@ -72,24 +83,25 @@ export function withDndMeasures() {
         pending = undefined;
         sentAt = Date.now();
         // a dropped drag update is only a missed frame: no snackbar
-        send({ type: 'measure.drag', measure }, null);
+        send({ type: 'measure.drag', measure, audience: audienceOf(shownTo) }, null);
       };
       return {
         /** The viewer's measure as it's dragged, null when the drag ends: live, never kept */
-        dragMeasure(measure: VttMeasure | null): void {
+        dragMeasure(measure: VttMeasure | null, share: Exclude<VttShare, 'self'>): void {
           pending = measure;
+          shownTo = share;
           if (timer) return;
           const wait = Math.max(sentAt + DRAG_EVERY_MS - Date.now(), 0);
           // the end of a drag goes at once, so it doesn't linger on the others' maps
           if (measure === null || wait === 0) flush();
           else timer = setTimeout(flush, wait);
         },
-        /** The viewer's measure kept for everyone on the scene, replacing the one they had anywhere */
-        showMeasure(measure: VttMeasure): void {
+        /** The viewer's measure kept for everyone on the scene, or the DMs, replacing the one they had anywhere */
+        showMeasure(measure: VttMeasure, share: Exclude<VttShare, 'self'>): void {
           if (timer) clearTimeout(timer);
           timer = null;
           pending = undefined;
-          send({ type: 'measure.show', measure }, "Couldn't show your measure to everyone");
+          send({ type: 'measure.show', measure, audience: audienceOf(share) }, "Couldn't show your measure");
         },
         /** The viewer's own measure taken away, or a DM's pick of anyone's */
         clearMeasure(userId?: string): void {
@@ -127,13 +139,13 @@ export function withDndMeasures() {
           // DMs are sent every scene's
           if (event.sceneId !== store.scene()?.id) return;
           if (event.name === 'measure.cleared') {
-            const { user_id: userId } = event.payload as DndVttModels.Vtt.VttMeasureClearedPayload;
+            const { user_id: userId } = event.payload as DndVttModels.Measures.VttMeasureClearedPayload;
             if (userId === store.userId()) patchState(store, { ownCleared: store.ownCleared() + 1 });
             else remove(userId);
             return;
           }
           if (event.name !== 'measure.shown' && event.name !== 'measure.dragged') return;
-          const schema = event.payload as DndVttModels.Vtt.VttSharedMeasureSchema;
+          const schema = event.payload as DndVttModels.Measures.VttSharedMeasureSchema;
           if (schema.user_id === store.userId()) return;
           const live = event.name === 'measure.dragged';
           const measure = toShared(schema, live);

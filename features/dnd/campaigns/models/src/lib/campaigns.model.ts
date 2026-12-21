@@ -18,8 +18,25 @@ export interface AccessSettings {
   party_sheets: PartySheetsSetting;
 }
 
+/** Who rolls the game's dice (initiative, recharges): the app, or the players, who enter what they rolled */
+export type DiceSetting = 'app' | 'players';
+/** A part of the day's role: items that recharge at dawn or dusk do so at its start */
+export type DayRole = 'dawn' | 'dusk';
+/** A part of the day, from start (minutes after midnight, a quarter hour) to the next part's */
+export interface DayPart {
+  name: string;
+  start: number;
+  role?: DayRole;
+}
+export interface PlaySettings {
+  dice: DiceSetting;
+  /** sorted by start */
+  day_parts: DayPart[];
+}
 export interface CampaignSettings {
   access: AccessSettings;
+  /** missing from a campaign read before play settings existed */
+  play?: PlaySettings;
 }
 
 /** A campaign as the API returns it (go_dnd `api/openapi/src/campaigns.yaml`, `Campaign`) */
@@ -31,7 +48,7 @@ export interface CampaignSchema {
   description: string;
   /** what its characters are built with: they can't switch these off */
   rules: Rules;
-  /** access settings with their defaults filled in; the VTT's later */
+  /** access and play settings with their defaults filled in */
   settings: CampaignSettings;
   /** the caller's role */
   role: CampaignRole;
@@ -48,12 +65,16 @@ export interface CampaignCreate {
   rules?: RulesPatch;
 }
 
-/** PATCH /campaigns/{id}; rules and settings.access merge into the current ones */
+/** PATCH /campaigns/{id}; rules, settings.access and settings.play merge into the current ones */
 export interface CampaignPatch {
   name?: string;
   description?: string;
   rules?: RulesPatch;
-  settings?: { access?: Partial<AccessSettings> };
+  /** play.day_parts null: back to the default parts */
+  settings?: {
+    access?: Partial<AccessSettings>;
+    play?: Partial<Omit<PlaySettings, 'day_parts'>> & { day_parts?: DayPart[] | null };
+  };
 }
 
 /** Someone in a campaign */

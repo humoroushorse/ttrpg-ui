@@ -171,6 +171,7 @@
                             mat-icon-button
                             type="button"
                             [disabled]="saving() !== null"
+                            [matTooltip]="'Take ' + character.name + ' out of the campaign'"
                             [attr.aria-label]="'Take ' + character.name + ' out of the campaign'"
                             (click)="onTakeOut(campaign, character)"
                           >
@@ -243,6 +244,14 @@
               }
             </ul>
           }
+        </div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card>
+      <mat-card-content>
+        <div class="flex flex-col gap-3">
+          <h2 class="g-text-h2 m-0">Group inventory</h2>
+          <lib-dnd-campaign-inventory [campaignId]="campaign.id" />
         </div>
       </mat-card-content>
     </mat-card>

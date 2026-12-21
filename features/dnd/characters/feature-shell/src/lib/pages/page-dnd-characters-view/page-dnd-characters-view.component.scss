@@ -1,67 +1,23 @@
 // layout only; type and color come from the shared g-text-* and g-color-* classes
 
-.sheet-abilities {
-  display: grid;
-  gap: var(--g-spacing-sm);
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+// the sheet's own width decides the side column, so a sidebar narrowing it works like a small window
+.sheet-body {
+  container-type: inline-size;
 }
 
-.sheet-stats {
-  display: grid;
-  gap: var(--g-spacing-md);
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-}
-
-.sheet-stat-box {
-  display: flex;
-  flex-direction: column;
-  gap: var(--g-spacing-xs);
-}
-
-.sheet-columns {
+.sheet-body-grid {
   display: grid;
   align-items: start;
   gap: var(--g-spacing-sm);
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.sheet-list {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  margin: 0;
-  gap: var(--g-spacing-xs);
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: baseline;
-    gap: var(--g-spacing-sm);
+@container (min-width: 56rem) {
+  .sheet-body-grid {
+    grid-template-columns: 20rem minmax(0, 1fr);
   }
 }
 
-.sheet-legend {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 0;
-  margin: 0;
-  gap: var(--g-spacing-xs) var(--g-spacing-md);
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: var(--g-spacing-xs);
-  }
-}
-
-// a choice point that still needs picks (the teal themes have no warning tokens, hence the fallbacks)
-.sheet-open td {
-  background: var(--g-color-warning-container, var(--g-color-error-container));
-  color: var(--g-color-on-warning-container, var(--g-color-on-error-container));
-}
-
-.sheet-severity {
-  min-width: 4.5rem;
-  flex: none;
+.sheet-tab-body {
+  padding-top: var(--g-spacing-md);
 }

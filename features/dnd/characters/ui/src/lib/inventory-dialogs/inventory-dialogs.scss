@@ -1,0 +1,28 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+.inventory-dialog-coins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-sm);
+}
+
+.inventory-dialog-coin {
+  width: 7rem;
+}
+
+.inventory-dialog-shares {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--g-spacing-sm);
+  }
+}

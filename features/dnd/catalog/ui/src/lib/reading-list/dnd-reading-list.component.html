@@ -1,0 +1,51 @@
+@if (letters() && groups().length > 1) {
+  <nav class="reading-letters" aria-label="Jump to a letter">
+    @for (group of groups(); track group.letter) {
+      <button mat-button type="button" class="reading-letter" (click)="jump(group.letter)">{{ group.letter }}</button>
+    }
+  </nav>
+}
+@for (group of groups(); track group.letter) {
+  <section class="reading-group" [attr.aria-labelledby]="group.letter ? 'reading-letter-' + group.letter : null">
+    @if (group.letter) {
+      <h2 class="g-text-h2 m-0" tabindex="-1" [id]="'reading-letter-' + group.letter">{{ group.letter }}</h2>
+    }
+    @for (entry of group.entries; track entry.id) {
+      <article class="reading-entry" [attr.aria-labelledby]="'reading-entry-' + entry.id">
+        @if (group.letter) {
+          <h3 class="g-text-h3 m-0" [id]="'reading-entry-' + entry.id">
+            <a [routerLink]="entry.link.commands" [queryParams]="entry.link.queryParams">{{ entry.name }}</a>
+          </h3>
+        } @else {
+          <h2 class="g-text-h2 m-0" [id]="'reading-entry-' + entry.id">
+            <a [routerLink]="entry.link.commands" [queryParams]="entry.link.queryParams">{{ entry.name }}</a>
+          </h2>
+        }
+        @if (entry.tag) {
+          <p class="g-text-body-sm m-0">{{ entry.tag }}</p>
+        }
+        <lib-dnd-catalog-html [html]="entry.html" />
+        @if (entry.levels?.length) {
+          <table class="g-table g-text-body-sm" [attr.aria-label]="entry.name + ' by ' + levelLabel()">
+            <thead>
+              <tr>
+                <th>{{ levelLabel() }}</th>
+                <th>{{ effectLabel() }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of entry.levels; track row.level) {
+                <tr>
+                  <td>{{ row.level }}</td>
+                  <td>{{ row.effect }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </article>
+    }
+  </section>
+} @empty {
+  <p class="g-text-body m-0">Nothing matches.</p>
+}

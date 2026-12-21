@@ -1,0 +1,17 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+
+.conditions-header,
+.conditions-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.conditions-search {
+  flex: 1 1 18rem;
+}
+
+.conditions-edition {
+  width: 9rem;
+}
