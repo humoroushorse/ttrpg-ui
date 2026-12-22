@@ -22,6 +22,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
+import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCharacterApiService, DndCharactersStore } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
@@ -34,6 +35,7 @@ import { DndSheetFeaturesComponent } from '../../sheet/sheet-features.component'
 import { DndSheetInventoryComponent } from '../../sheet/sheet-inventory.component';
 import { sectionsIn } from '../../sheet/sheet-layout';
 import { DndSheetSideComponent } from '../../sheet/sheet-side.component';
+import { DndSheetSidePanelComponent } from '../../sheet/sheet-side-panel.component';
 import { DndSheetStatsComponent } from '../../sheet/sheet-stats.component';
 import { viewOf } from '../../sheet/sheet-view';
 
@@ -48,6 +50,9 @@ const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
  * A character's sheet (docs/vtt/lld-dnd.md, "The sheet's Actions tab and limited uses"): the header, the stats on
  * every tab, the side column, the tabs (`?tab=`, Actions by default), and the panels below, all from SHEET_LAYOUT
  */
+/** kept in this browser: whether the sheet's side panel is open */
+const PANEL_KEY = 'sheet.side-panel.open';
+
 @Component({
   selector: 'lib-page-dnd-characters-view',
   imports: [
@@ -66,6 +71,7 @@ const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
     DndSheetFeaturesComponent,
     DndSheetInventoryComponent,
     DndSheetSideComponent,
+    DndSheetSidePanelComponent,
     DndSheetStatsComponent,
   ],
   templateUrl: './page-dnd-characters-view.component.html',
@@ -82,6 +88,9 @@ export class PageDndCharactersViewComponent {
   private readonly api = inject(DndCharacterApiService);
 
   private readonly campaignApi = inject(DndCampaignApiService);
+  private readonly storage = inject(SharedLocalStorageService);
+  /** the side panel (the campaign's log), open or not in this browser */
+  protected readonly panelOpen = signal(this.storage.getPersistent<boolean>(PANEL_KEY) === true);
 
   /** Route resource (`characterRouteResources`): the build */
   readonly character = input.required<ResourceRef<Character | undefined>>();
@@ -96,6 +105,11 @@ export class PageDndCharactersViewComponent {
   });
 
   protected readonly campaignRoute = DndCampaignModels.Campaigns.campaignRoute;
+
+  protected setPanelOpen(open: boolean): void {
+    this.panelOpen.set(open);
+    this.storage.setPersistent(PANEL_KEY, open);
+  }
 
   /** A prepared-spell toggle is saving */
   protected readonly savingSpell = signal(false);

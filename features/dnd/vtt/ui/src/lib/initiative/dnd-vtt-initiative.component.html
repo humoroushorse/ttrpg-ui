@@ -1,35 +1,29 @@
 @let fight = encounter();
-<section class="dnd-vtt-initiative" [attr.aria-label]="elsewhere() ? 'Initiative, on another scene' : 'Initiative'">
-  <header class="dnd-vtt-initiative-header" libVttPanelHandle>
-    <div class="grow">
-      <p class="g-text-title m-0">{{ roundLabel() }}</p>
-      @if (elsewhere()) {
-        <p class="g-text-body-sm m-0">On another scene</p>
-      }
-    </div>
-    @if (gm() && fight.combatants.length > 1) {
-      <button
-        mat-icon-button
-        type="button"
-        matTooltip="Sort by initiative"
-        aria-label="Sort by initiative"
-        [disabled]="busy()"
-        (click)="sort.emit()"
-      >
-        <mat-icon>sort</mat-icon>
-      </button>
+<lib-vtt-panel-frame
+  class="dnd-vtt-initiative"
+  [label]="elsewhere() ? 'Initiative, on another scene' : 'Initiative'"
+  closeLabel="Close the turn tracker"
+  (dismiss)="dismiss.emit()"
+>
+  <div panelTitle class="dnd-vtt-initiative-title">
+    <p class="g-text-title m-0">{{ roundLabel() }}</p>
+    @if (elsewhere()) {
+      <p class="g-text-body-sm m-0">On another scene</p>
     }
-    <lib-vtt-panel-move />
+  </div>
+  @if (gm() && fight.combatants.length > 1) {
     <button
+      panelActions
       mat-icon-button
       type="button"
-      matTooltip="Close the turn tracker"
-      aria-label="Close the turn tracker"
-      (click)="dismiss.emit()"
+      matTooltip="Sort by initiative"
+      aria-label="Sort by initiative"
+      [disabled]="busy()"
+      (click)="sort.emit()"
     >
-      <mat-icon>close</mat-icon>
+      <mat-icon>sort</mat-icon>
     </button>
-  </header>
+  }
   <div class="dnd-vtt-initiative-actions">
     @if (gm()) {
       @if (unrolled().length) {
@@ -250,4 +244,4 @@
       }
     </ul>
   }
-</section>
+</lib-vtt-panel-frame>

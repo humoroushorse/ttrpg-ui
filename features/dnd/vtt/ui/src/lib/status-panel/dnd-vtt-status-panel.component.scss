@@ -1,15 +1,8 @@
-@use 'shared/scss/tokens/elevation';
-
-.dnd-vtt-status {
+// the panel's shell is lib-vtt-panel-frame; this is its content's layout
+:host {
   display: flex;
-  overflow: auto;
-  max-height: 100%;
+  min-height: 0;
   flex-direction: column;
-  padding: var(--g-spacing-sm) var(--g-spacing-md);
-  border-radius: 0.75rem;
-  background: var(--g-color-surface);
-  gap: var(--g-spacing-xs);
-  @include elevation.raised;
 }
 
 .dnd-vtt-status-header,
@@ -17,18 +10,6 @@
   display: flex;
   align-items: center;
   gap: var(--g-spacing-xs);
-}
-
-.dnd-vtt-status-header {
-  // stays put while the rest scrolls under it; the negative margins reach the container's padding
-  position: sticky;
-
-  // above Material's button labels (z-index 1), which would draw over it as they scroll under
-  z-index: 2;
-  top: calc(-1 * var(--g-spacing-sm));
-  padding: var(--g-spacing-sm) var(--g-spacing-md) var(--g-spacing-xs);
-  margin: calc(-1 * var(--g-spacing-sm)) calc(-1 * var(--g-spacing-md)) 0;
-  background: var(--g-color-surface);
 }
 
 .dnd-vtt-status-actions {

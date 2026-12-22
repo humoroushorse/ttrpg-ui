@@ -1,0 +1,43 @@
+<button
+  mat-icon-button
+  type="button"
+  matTooltip="Filter the log"
+  aria-label="Filter the log"
+  [class.dnd-log-filtering]="filtering()"
+  [attr.aria-pressed]="filtering()"
+  [matMenuTriggerFor]="menu"
+>
+  <mat-icon>filter_list</mat-icon>
+</button>
+<mat-menu #menu="matMenu">
+  @for (option of kinds; track option.kind) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="shown(option.kind)"
+      (click)="toggle(option.kind, $event)"
+    >
+      <mat-icon>{{ shown(option.kind) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+      <span>{{ option.label }}</span>
+    </button>
+  }
+  @if (fightChoice()) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="filter().campaignOnly"
+      (click)="toggleFights($event)"
+    >
+      <mat-icon>{{ filter().campaignOnly ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+      <span>Only campaign entries</span>
+    </button>
+  }
+  @if (filtering()) {
+    <button mat-menu-item type="button" (click)="showEverything()">
+      <mat-icon>select_all</mat-icon>
+      <span>Show everything</span>
+    </button>
+  }
+</mat-menu>

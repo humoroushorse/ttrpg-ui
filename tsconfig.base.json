@@ -121,7 +121,10 @@
       "@ttrpg-ui/features/dnd/glossary/models": ["./features/dnd/glossary/models/src/index.ts"],
       "@ttrpg-ui/features/dnd/glossary/data-access": ["./features/dnd/glossary/data-access/src/index.ts"],
       "@ttrpg-ui/features/dnd/glossary/feature-shell": ["./features/dnd/glossary/feature-shell/src/index.ts"],
-      "@ttrpg-ui/shared/rich-popup/ui": ["./shared/rich-popup/ui/src/index.ts"]
+      "@ttrpg-ui/shared/rich-popup/ui": ["./shared/rich-popup/ui/src/index.ts"],
+      "@ttrpg-ui/features/dnd/campaigns/ui": ["./features/dnd/campaigns/ui/src/index.ts"],
+      "@ttrpg-ui/shared/layout/models": ["./shared/layout/models/src/index.ts"],
+      "@ttrpg-ui/shared/layout/data-access": ["./shared/layout/data-access/src/index.ts"]
     },
     "strict": false,
     "noUncheckedSideEffectImports": false,

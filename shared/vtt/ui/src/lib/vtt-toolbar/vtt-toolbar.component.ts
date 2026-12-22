@@ -10,6 +10,7 @@ import {
   TemplateRef,
   untracked,
 } from '@angular/core';
+import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -39,11 +40,13 @@ export interface VttPanelToggle {
   /** a Material icon name */
   icon: string;
   shown: boolean;
+  /** a count on the button (the log's new messages); 0 or none: no badge */
+  badge?: number;
 }
 
 @Component({
   selector: 'lib-vtt-toolbar',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule, NgTemplateOutlet],
+  imports: [MatBadgeModule, MatButtonModule, MatIconModule, MatTooltipModule, NgTemplateOutlet],
   templateUrl: './vtt-toolbar.component.html',
   styleUrl: './vtt-toolbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
 type ActiveSpell = DndVttModels.Spells.VttActiveSpellSchema;
@@ -20,7 +20,7 @@ export interface DndActiveSpellGroup {
  */
 @Component({
   selector: 'lib-dnd-vtt-active-spells',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule, VttPanelHandleDirective, VttPanelMoveComponent],
+  imports: [VttPanelFrameComponent, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './dnd-vtt-active-spells.component.html',
   styleUrl: './dnd-vtt-active-spells.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

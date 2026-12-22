@@ -64,7 +64,7 @@
     (cdkDropListDropped)="drop($event)"
   >
     <!-- Dynamic Column(s) -->
-    @for (column of tableColumnDefs(); track column.field) {
+    @for (column of shownColumnDefs(); track column.field) {
       <ng-container
         [matColumnDef]="column.field"
         [sticky]="column.pinned === 'left'"
@@ -327,41 +327,44 @@
 
         <mat-divider></mat-divider>
       }
-      @if (columnDef.pinned !== 'left') {
-        <button
-          type="button"
-          mat-menu-item
-          (click)="pinColumn(columnDef, 'left')"
-          aria-label="Pin column left"
-          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnPinLeft"
-        >
-          <mat-icon>push_pin</mat-icon>
-          <span>Pin to Left</span>
-        </button>
-      }
-      @if (columnDef.pinned !== 'right') {
-        <button
-          type="button"
-          mat-menu-item
-          (click)="pinColumn(columnDef, 'right')"
-          aria-label="Pin column right"
-          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnPinRight"
-        >
-          <mat-icon>push_pin</mat-icon>
-          <span>Pin to Right</span>
-        </button>
-      }
-      @if (columnDef.pinned !== undefined) {
-        <button
-          type="button"
-          mat-menu-item
-          (click)="pinColumn(columnDef, undefined)"
-          aria-label="Unpin column"
-          attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnUnpin"
-        >
-          <mat-icon><!-- empty for consistent padding --></mat-icon>
-          <span>Unpin</span>
-        </button>
+      <!-- compact, pins aren't drawn (but keepPinned ones), so there's nothing to pin -->
+      @if (!compact()) {
+        @if (columnDef.pinned !== 'left') {
+          <button
+            type="button"
+            mat-menu-item
+            (click)="pinColumn(columnDef, 'left')"
+            aria-label="Pin column left"
+            attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnPinLeft"
+          >
+            <mat-icon>push_pin</mat-icon>
+            <span>Pin to Left</span>
+          </button>
+        }
+        @if (columnDef.pinned !== 'right') {
+          <button
+            type="button"
+            mat-menu-item
+            (click)="pinColumn(columnDef, 'right')"
+            aria-label="Pin column right"
+            attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnPinRight"
+          >
+            <mat-icon>push_pin</mat-icon>
+            <span>Pin to Right</span>
+          </button>
+        }
+        @if (columnDef.pinned !== undefined) {
+          <button
+            type="button"
+            mat-menu-item
+            (click)="pinColumn(columnDef, undefined)"
+            aria-label="Unpin column"
+            attr.data-qa="{{ dataQa() }}-{{ columnDef.field }}-ColumnSettingsBtnUnpin"
+          >
+            <mat-icon><!-- empty for consistent padding --></mat-icon>
+            <span>Unpin</span>
+          </button>
+        }
       }
       <mat-divider></mat-divider>
       <button

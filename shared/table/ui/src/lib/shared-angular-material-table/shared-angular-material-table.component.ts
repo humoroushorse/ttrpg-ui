@@ -19,6 +19,7 @@ import {
 } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { TableModels } from '@ttrpg-ui/shared/table/models';
+import { LayoutModels } from '@ttrpg-ui/shared/layout/models';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { SharedTableDynamicHostDirective } from '@ttrpg-ui/shared/table/util';
@@ -161,8 +162,23 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
 
   tableColumnDefs = signal<TableModels.ColumnDef<T>[]>([]);
 
+  /** the table's own width is a phone's (or a narrow panel's): pins other than keepPinned aren't drawn */
+  protected readonly compact = signal(false);
+
+  /**
+   * The columns as drawn. Compact, only keepPinned ones are pinned; worked out here, so the saved layout keeps its
+   * pins and they come back when there's room
+   */
+  protected readonly shownColumnDefs = computed<TableModels.ColumnDef<T>[]>(() =>
+    this.compact()
+      ? this.tableColumnDefs()
+          .map((c) => ({ ...c, pinned: c.keepPinned ? (c.pinned ?? 'right') : undefined }))
+          .sort(this.sortPinned)
+      : this.tableColumnDefs(),
+  );
+
   displayedColumns = computed<string[]>(() =>
-    this.tableColumnDefs()
+    this.shownColumnDefs()
       .filter((c) => !c.hide)
       .map((c) => c.field),
   );
@@ -217,6 +233,19 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
     effect(() => {
       this.dataSource.data = this.data() ?? [];
     });
+
+    // compact by its own width, so a table in a narrow panel behaves as on a phone; jsdom (tests) has no
+    // ResizeObserver, and the table stays as wide as it's drawn there
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let widths: ResizeObserver | null = null;
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      widths = new ResizeObserver(([entry]) =>
+        this.compact.set(LayoutModels.Screen.screenProfile(entry.contentRect.width) === 'compact'),
+      );
+      widths.observe(host);
+    });
+    inject(DestroyRef).onDestroy(() => widths?.disconnect());
 
     // a right-click while the cell menu is open lands on its backdrop: pass it on to the cell under it
     const reopen = (event: MouseEvent) => this.reopenCellMenu(event);
@@ -299,12 +328,13 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
       this.tableColumnDefs().findIndex((c) => c.field === this.displayedColumns()[event.currentIndex]) ?? -1;
     const columnDefs = this.tableColumnDefs();
     moveItemInArray(columnDefs, previousColumnIndex, currentColumnIndex);
-    if (currentColumnIndex < this.tableColumnDefs().length - 1) {
+    // compact, the pins aren't drawn, so a drop beside one doesn't take it on
+    if (!this.compact() && currentColumnIndex < this.tableColumnDefs().length - 1) {
       if (columnDefs[currentColumnIndex + 1].pinned === 'left') {
         columnDefs[currentColumnIndex].pinned = 'left';
       }
     }
-    if (currentColumnIndex > 0) {
+    if (!this.compact() && currentColumnIndex > 0) {
       if (columnDefs[currentColumnIndex - 1].pinned === 'right') {
         columnDefs[currentColumnIndex].pinned = 'right';
       }

@@ -1,17 +1,10 @@
-<section class="dnd-vtt-active-spells" aria-label="Active spells">
-  <header class="dnd-vtt-active-spells-header" libVttPanelHandle>
-    <h3 class="g-text-h3 m-0 grow">Active spells</h3>
-    <lib-vtt-panel-move />
-    <button
-      mat-icon-button
-      type="button"
-      matTooltip="Close active spells"
-      aria-label="Close active spells"
-      (click)="dismiss.emit()"
-    >
-      <mat-icon>close</mat-icon>
-    </button>
-  </header>
+<lib-vtt-panel-frame
+  class="dnd-vtt-active-spells"
+  label="Active spells"
+  title="Active spells"
+  closeLabel="Close active spells"
+  (dismiss)="dismiss.emit()"
+>
   @if (waiting().length) {
     <h4 class="g-text-h4 m-0">Waiting to be placed</h4>
     <ul class="dnd-vtt-active-spells-list">
@@ -45,4 +38,4 @@
       <p class="g-text-body m-0">No spells going. Cast from a character's Action, Bonus action or Reaction.</p>
     }
   }
-</section>
+</lib-vtt-panel-frame>

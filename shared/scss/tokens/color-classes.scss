@@ -27,6 +27,10 @@
   @include state-color(var(--g-color-info, var(--g-color-primary)));
 }
 
+.g-color-success {
+  @include state-color(var(--g-color-success, var(--g-color-primary)));
+}
+
 // The theme's primary into its tertiary (M3's complementary accent), for a call to action:
 //   <button mat-flat-button class="g-gradient-primary">Login</button>
 // Material's .mdc-button resets the background shorthand in a sheet that loads after this one; the
@@ -37,6 +41,7 @@
 
   background-image: linear-gradient(to right, var(--g-color-primary), var(--g-color-tertiary));
 }
+
 // A button that loses something (Delete, Remove), in the theme's error color:
 //   <button mat-flat-button class="g-button-danger">Delete</button>
 .g-button-danger,

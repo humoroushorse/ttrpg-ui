@@ -27,8 +27,6 @@ export interface DndTableSystem {
   viewing: DndVttModels.PlayerView.VttViewingSchema | null;
   /** the campaign's active spells the viewer sees */
   activeSpells: DndVttModels.Spells.VttActiveSpellSchema[];
-  /** the dice panel's last rolls the viewer may see, newest first */
-  diceRolls: DndVttModels.Dice.VttDiceRollSchema[];
   play: DndVttModels.Dice.DndPlaySettings;
   clock: DndVttModels.Dice.VttClockSchema;
 }
@@ -107,7 +105,6 @@ export function toLoad(state: DndVttModels.Vtt.VttStateSchema): VttTableLoad<Dat
       characterIds: state.character_ids ?? [],
       viewing: state.viewing ?? null,
       activeSpells: state.active_spells ?? [],
-      diceRolls: state.dice_rolls ?? [],
       play: state.play ?? DndVttModels.Dice.DND_PLAY_DEFAULT,
       clock: state.clock ?? DndVttModels.Dice.DND_CLOCK_DEFAULT,
     } satisfies DndTableSystem,

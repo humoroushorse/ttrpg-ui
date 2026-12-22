@@ -283,6 +283,7 @@ export class PageDndSpellsViewAllComponent implements OnInit {
       sortable: false,
       appHideColumnSettingsMenu: true,
       pinned: 'right',
+      keepPinned: true,
     },
   ];
 

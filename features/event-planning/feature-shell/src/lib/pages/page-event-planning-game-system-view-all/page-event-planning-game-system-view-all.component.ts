@@ -94,6 +94,7 @@ export class PageEventPlanningGameSystemViewAllComponent implements OnInit {
       sortable: false,
       appHideColumnSettingsMenu: true,
       pinned: 'right',
+      keepPinned: true,
     },
   ];
 

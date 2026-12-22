@@ -1,0 +1,150 @@
+<lib-vtt-panel-frame class="dnd-vtt-log" label="Log" title="Log" closeLabel="Close the log" (dismiss)="dismiss.emit()">
+  <ng-container ngProjectAs="[panelActions]">
+    <lib-dnd-campaign-log-filters [filter]="filter()" (filterChange)="filterChange.emit($event)" />
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Log settings"
+      aria-label="Log settings"
+      [matMenuTriggerFor]="settings"
+    >
+      <mat-icon>settings</mat-icon>
+    </button>
+  </ng-container>
+  @if (note(); as shown) {
+    <p class="g-text-body-sm m-0" role="status">{{ shown }}</p>
+  }
+  <lib-dnd-campaign-log-list
+    [entries]="entries()"
+    [deleted]="deleted()"
+    [userId]="userId()"
+    [members]="members()"
+    [more]="more()"
+    [loading]="loading()"
+    [dm]="dm()"
+    [emptyText]="note() ? 'Nothing here with these filters.' : 'Nothing in the log yet.'"
+    (loadOlder)="loadOlder.emit()"
+    (edit)="edit.emit($event)"
+    (remove)="remove.emit($event)"
+    (reply)="replyTo($event)"
+  />
+  <form panelFooter class="dnd-vtt-log-form" #messageElement [formRoot]="messageForm">
+    <div class="dnd-vtt-log-row">
+      <button mat-stroked-button type="button" class="dnd-vtt-log-to" [matMenuTriggerFor]="whisper">
+        @if (recipients().length) {
+          <mat-icon>lock</mat-icon>
+        }
+        {{ toLabel() }}
+      </button>
+      @if (characters().length > 1) {
+        <mat-form-field subscriptSizing="dynamic" class="grow">
+          <mat-label>Speaking as</mat-label>
+          <mat-select [value]="speakingAs()" (selectionChange)="speakingAsChange.emit($event.value)">
+            <mat-option [value]="null">Myself</mat-option>
+            @for (character of characters(); track character.id) {
+              <mat-option [value]="character.id">{{ character.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+    <ul
+      id="dnd-vtt-log-suggestions"
+      class="dnd-vtt-log-suggestions g-text-body-sm"
+      role="listbox"
+      aria-label="Suggestions"
+      [hidden]="!suggestions().items.length"
+    >
+      @for (item of suggestions().items; track item.insert; let i = $index) {
+        <li
+          role="option"
+          [id]="'dnd-vtt-log-suggestion-' + i"
+          [attr.aria-selected]="i === active()"
+          [class.dnd-vtt-log-active]="i === active()"
+          (mousedown)="$event.preventDefault(); take(item)"
+        >
+          <strong>{{ item.insert }}</strong> {{ item.hint }}
+        </li>
+      }
+    </ul>
+    <div class="dnd-vtt-log-row">
+      <mat-form-field class="grow">
+        <mat-label>{{ recipients().length ? 'Whisper' : 'Message' }}</mat-label>
+        <textarea
+          matInput
+          rows="2"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="dnd-vtt-log-suggestions"
+          [attr.aria-expanded]="suggestions().items.length > 0"
+          [attr.aria-activedescendant]="activeId()"
+          [formField]="messageForm"
+          (keydown)="key($event, messageElement)"
+        ></textarea>
+        <mat-hint>Enter sends; /r 1d20 + 5 rolls</mat-hint>
+        <mat-error>{{ problem() }}</mat-error>
+      </mat-form-field>
+      <button mat-icon-button type="submit" matTooltip="Send" aria-label="Send">
+        <mat-icon>send</mat-icon>
+      </button>
+    </div>
+  </form>
+</lib-vtt-panel-frame>
+
+<mat-menu #whisper="matMenu">
+  <button
+    mat-menu-item
+    type="button"
+    role="menuitemradio"
+    [attr.aria-checked]="!recipients().length"
+    (click)="toEveryone()"
+  >
+    <mat-icon>groups</mat-icon>
+    <span>Everyone</span>
+  </button>
+  @for (member of whisperTo(); track member.user_id) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="picked(member.user_id)"
+      (click)="togglePicked(member.user_id, $event)"
+    >
+      <mat-icon>{{ picked(member.user_id) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+      <span>{{ member.username ?? 'Someone' }}{{ member.role === 'dm' ? ' (DM)' : '' }}</span>
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #settings="matMenu">
+  <p class="dnd-vtt-log-menu-label g-text-label-md m-0">My rolls go to</p>
+  @for (share of shares; track share.value) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="rollShare() === share.value"
+      (click)="rollShareChange.emit(share.value)"
+    >
+      <mat-icon>{{ rollShare() === share.value ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+      <span>{{ share.label }}</span>
+    </button>
+  }
+  @if (dm()) {
+    <div class="dnd-vtt-log-menu-divider" role="separator"></div>
+    @if (note()) {
+      <button mat-menu-item type="button" class="g-color-error" (click)="askClear('filtered')">
+        <mat-icon>filter_alt_off</mat-icon>
+        <span>Clear what the filters show</span>
+      </button>
+    }
+    <button mat-menu-item type="button" class="g-color-error" (click)="askClear('old')">
+      <mat-icon>history</mat-icon>
+      <span>Clear older than a week</span>
+    </button>
+    <button mat-menu-item type="button" class="g-color-error" (click)="askClear('everything')">
+      <mat-icon>delete_sweep</mat-icon>
+      <span>Clear everything</span>
+    </button>
+  }
+</mat-menu>

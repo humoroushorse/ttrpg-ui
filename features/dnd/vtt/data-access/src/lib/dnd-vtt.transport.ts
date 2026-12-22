@@ -1,7 +1,8 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { catchError, map, Observable, Subject, throwError } from 'rxjs';
 import { VttCommand, VttCommandResult, VttEvent, VttTableLoad, VttTransport } from '@ttrpg-ui/shared/vtt/models';
+import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { toEvent, toLoad, toToken, toVttError } from './dnd-vtt.mapping';
 
@@ -24,6 +25,11 @@ export class DndVttTransport implements VttTransport<Data> {
    * writes are refused, since the view only looks. Null when not viewing
    */
   private viewing: { viewAs: string; sceneId: string; name: string } | null = null;
+  /**
+   * The campaign log's events, which come on the table's stream with no seq (they aren't table events), and
+   * `opened` each time the stream connects: entries sent while it was away aren't replayed
+   */
+  readonly log = new Subject<DndCampaignModels.Log.CampaignLogEvent | 'opened'>();
 
   /** The player to read the table as (DndViewAs.userId null: a new player) and the scene; null ends it */
   setViewAs(player: DndVttModels.PlayerView.DndViewAs | null, sceneId: string | null = null): void {
@@ -66,6 +72,16 @@ export class DndVttTransport implements VttTransport<Data> {
           if (event) subscriber.next(event);
         });
       }
+      const logged = (message: MessageEvent<string>) => {
+        try {
+          this.log.next(JSON.parse(message.data) as DndCampaignModels.Log.CampaignLogEvent);
+        } catch {
+          // a log event that doesn't parse is caught up with the next page read
+        }
+      };
+      const opened = () => this.log.next('opened');
+      for (const type of DndCampaignModels.Log.LOG_EVENT_TYPES) source.addEventListener(type, logged);
+      source.addEventListener('open', opened);
       source.onerror = () => {
         // CONNECTING: EventSource is retrying on its own; CLOSED: it gave up
         if (source.readyState === EventSource.CLOSED) {

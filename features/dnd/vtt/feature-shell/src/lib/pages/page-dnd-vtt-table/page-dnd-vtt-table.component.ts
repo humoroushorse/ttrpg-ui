@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -23,18 +24,18 @@ import { SharedThemeService } from '@ttrpg-ui/shared/theme/data-access';
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
 import { Cell, VttArea, VttContextMenu, VttDrop, VttToken } from '@ttrpg-ui/shared/vtt/models';
 import {
+  VTT_TOOL_BUTTONS,
   VttAreasBarComponent,
   VttCanvasComponent,
+  VttDockComponent,
   VttDragBarComponent,
   VttGridFitComponent,
   VttMeasureBarComponent,
   VttPanelDirective,
-  VTT_TOOL_BUTTONS,
+  VttTokenListComponent,
   VttToolAction,
   VttToolButton,
-  VTT_TOOLS,
   VttToolbarComponent,
-  VttTokenListComponent,
   VttZoom,
 } from '@ttrpg-ui/shared/vtt/ui';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
@@ -54,6 +55,7 @@ import {
   DndVttDownDialogService,
   DndVttActiveSpellsComponent,
   DndVttDiceComponent,
+  DndVttLogComponent,
   DndVttFrameActionsComponent,
   DndVttFrameCombatComponent,
   DndVttFrameSpellsComponent,
@@ -74,13 +76,8 @@ import { dropOnTable } from './table-drop';
 import { TableAreaPicker } from './table-area-picker';
 import { TableAreas } from './table-areas';
 import { TableCurtain } from './table-curtain';
-import { castTool } from './table-cast.tool';
 import { TableCasts } from './table-casts';
-import { linkTool } from './table-link.tool';
 import { TableLinks } from './table-links';
-import { TableWent } from './table-went';
-import { TablePlayerView } from './table-player-view';
-import { summonTool } from './table-summon.tool';
 import { TableSummons } from './table-summons';
 import { endsLastInvisible } from './invisible-prompt';
 import { areaItem, MenuItem, TableMenuActions, tableMenuItems } from './table-menu';
@@ -90,8 +87,10 @@ import { TableSceneActions } from './table-scene-actions';
 import { TableSelection } from './table-selection';
 import { TableTurn } from './table-turn';
 import { TableDice } from './table-dice';
+import { TableLog } from './table-log';
 import { TablePanels } from './table-panels';
-import { TableItems } from './table-items';
+import { TableDock } from './table-dock';
+import { tablePageProviders } from './table-page.providers';
 import { DndVttTableTopBarComponent } from './table-top-bar.component';
 
 /** each zoom button step */
@@ -106,6 +105,7 @@ const ZOOM_STEP = 1.25;
   imports: [
     DndVttActiveSpellsComponent,
     DndVttDiceComponent,
+    DndVttLogComponent,
     DndVttFrameActionsComponent,
     DndVttFrameCombatComponent,
     DndVttFrameSpellsComponent,
@@ -132,9 +132,11 @@ const ZOOM_STEP = 1.25;
     MatIconModule,
     MatMenuModule,
     MatProgressSpinnerModule,
+    NgTemplateOutlet,
     RouterLink,
     VttAreasBarComponent,
     VttCanvasComponent,
+    VttDockComponent,
     VttDragBarComponent,
     VttGridFitComponent,
     VttMeasureBarComponent,
@@ -144,29 +146,7 @@ const ZOOM_STEP = 1.25;
   ],
   templateUrl: './page-dnd-vtt-table.component.html',
   styleUrl: './page-dnd-vtt-table.component.scss',
-  // one table per tab, gone with the page
-  providers: [
-    DndVttTableStore,
-    TableGridFit,
-    TableSceneActions,
-    TableSelection,
-    TableCurtain,
-    TableAreas,
-    TableAreaPicker,
-    TableMeasure,
-    TableCasts,
-    TableSummons,
-    TableLinks,
-    TableWent,
-    TablePlayerView,
-    TableTurn,
-    TableDice,
-    TablePanels,
-    TableItems,
-    { provide: VTT_TOOLS, multi: true, useFactory: () => castTool(inject(TableCasts)) },
-    { provide: VTT_TOOLS, multi: true, useFactory: () => linkTool(inject(TableLinks)) },
-    { provide: VTT_TOOLS, multi: true, useFactory: () => summonTool(inject(TableSummons)) },
-  ],
+  providers: tablePageProviders(),
   host: {
     '(window:keydown)':
       'tableCasts.onKey($event); tableSummons.onKey($event); tableLinks.onKey($event); selection.onKey($event); tableMeasure.onKey($event); tableTurn.onKey($event)',
@@ -192,7 +172,9 @@ export class PageDndVttTableComponent {
   protected readonly tableLinks = inject(TableLinks);
   protected readonly tableTurn = inject(TableTurn);
   protected readonly tableDice = inject(TableDice);
+  protected readonly tableLog = inject(TableLog);
   protected readonly tablePanels = inject(TablePanels);
+  protected readonly tableDock = inject(TableDock);
   protected readonly settings = inject(VttSettingsService);
   /** the theme once its stylesheet has loaded, so the canvas reads the new colors, not the old */
   protected readonly appliedTheme = inject(SharedThemeService).getAppliedTheme();
@@ -206,10 +188,10 @@ export class PageDndVttTableComponent {
   private readonly menuTrigger = viewChild<MatMenuTrigger>('tableMenuTrigger');
   private readonly injector = inject(Injector);
 
-  protected readonly gm = computed(() => this.store.role() === 'gm');
+  protected readonly gm = this.tablePanels.gm;
   /** DMs: where an away token's players are */
   protected readonly sceneNames = computed(() => new Map(this.store.scenes().map((scene) => [scene.id, scene.name])));
-  protected readonly gmOpen = signal(false);
+  protected readonly gmOpen = this.tablePanels.gmOpen;
   /** where focus was when the right-click menu opened (a token list row), for when it closes */
   private menuOpener: HTMLElement | null = null;
   protected readonly campaignLink = computed(() =>
@@ -219,18 +201,9 @@ export class PageDndVttTableComponent {
   protected readonly markerAt = signal<Cell | null>(null);
   /** which DM tools tab to show */
   protected readonly gmTab = signal(0);
-  protected readonly trayOpen = signal(false);
-  /** the selected token's status list, beside its frame (its frame's "Statuses") */
-  protected readonly statusOpen = signal(false);
-  /** whether this player has anything to place */
-  protected readonly hasTray = computed(() => {
-    const summons = this.store.canSummon() && this.store.mine().length > 0;
-    const spells =
-      this.store.tableSettings().spell_areas === 'players' ||
-      this.tableAreas.spellCasters().length > 0 ||
-      this.tableAreas.ownSpellAreas().length > 0;
-    return !this.gm() && (this.store.placeable().length > 0 || summons || spells);
-  });
+  protected readonly trayOpen = this.tablePanels.trayOpen;
+  protected readonly statusOpen = this.tablePanels.statusOpen;
+  protected readonly hasTray = this.tablePanels.hasTray;
   /** the areas and scene links the viewer sees, a drawing, and the bars' keyboard cursors */
   protected readonly areas = computed<VttArea[]>(() => {
     const extra = [
@@ -290,10 +263,6 @@ export class PageDndVttTableComponent {
       // after a load, so the first one (asked for by the URL) isn't mistaken for a fallback
       const fellBack = this.store.status() === 'ready' && this.store.requestedSceneId() === null;
       if (fellBack && untracked(this.scene) !== undefined) untracked(() => this.sceneActions.open(null));
-    });
-    // nothing selected (closed, removed, reset): no status panel either, until asked for again
-    effect(() => {
-      if (this.store.selectedId() === null) untracked(() => this.statusOpen.set(false));
     });
     // the selected token's character for its card, as the viewer may see it
     let cardCharacter: string | null = null;
@@ -455,15 +424,6 @@ export class PageDndVttTableComponent {
   /** Something from a tray or DM tools dropped on the map */
   protected onDrop(drop: VttDrop): void {
     dropOnTable(drop, this.store, this.gm(), this.tableSummons);
-  }
-
-  /** every panel, the toolbar's and the page's own */
-  protected closeAllPanels(): void {
-    this.tablePanels.closeAll();
-    this.gmOpen.set(false);
-    this.trayOpen.set(false);
-    this.statusOpen.set(false);
-    this.store.closeStatBlock();
   }
 
   protected onMenuClosed(): void {

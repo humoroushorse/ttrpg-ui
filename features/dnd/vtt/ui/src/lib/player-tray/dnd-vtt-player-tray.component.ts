@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { VTT_DRAG_TYPE, vttDragSizeType } from '@ttrpg-ui/shared/vtt/models';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
@@ -15,7 +15,7 @@ type Character = DndCampaignModels.Campaigns.CampaignCharacter;
  */
 @Component({
   selector: 'lib-dnd-vtt-player-tray',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule, VttPanelHandleDirective, VttPanelMoveComponent],
+  imports: [VttPanelFrameComponent, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './dnd-vtt-player-tray.component.html',
   styleUrl: './dnd-vtt-player-tray.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -28,7 +28,7 @@
                 </td>
                 <td>{{ o.from_username ?? 'Unknown user' }}</td>
                 <td>{{ o.campaign_name ?? 'None' }}</td>
-                <td>{{ o.expires_at | date: 'medium' }}</td>
+                <td>{{ o.expires_at | sharedDate: 'medium' }}</td>
                 <td>
                   <div class="flex flex-row flex-wrap justify-end gap-1">
                     <button mat-button type="button" [disabled]="answering()" (click)="onDecline(o)">Decline</button>

@@ -5,12 +5,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { VttToken } from '@ttrpg-ui/shared/vtt/models';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { deadlineText } from '../combat';
 import { DndVttSwatchComponent } from '../swatch/dnd-vtt-swatch.component';
 import { canEditPlay, canRemoveEffect, playHealth, playTarget, statusSections } from '../play';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 
 type Effect = DndVttModels.Vtt.VttEffectSchema;
 type Status = DndVttModels.Effects.EffectGroup;
@@ -24,15 +25,15 @@ type Target = DndVttModels.Vtt.DndPlayTarget;
  * viewer may remove.
  */
 @Component({
+  providers: [SharedDatePipe],
   selector: 'lib-dnd-vtt-status-panel',
   imports: [
+    VttPanelFrameComponent,
     DndVttSwatchComponent,
     NgTemplateOutlet,
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
-    VttPanelHandleDirective,
-    VttPanelMoveComponent,
   ],
   templateUrl: './dnd-vtt-status-panel.component.html',
   styleUrl: './dnd-vtt-status-panel.component.scss',
@@ -73,6 +74,7 @@ export class DndVttStatusPanelComponent {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly confirm = inject(SharedConfirmService);
+  private readonly dates = inject(SharedDatePipe);
 
   /** the viewer can add one: on what they play, or casting it on something they can see */
   protected readonly canAdd = computed(() => this.canEdit() || this.casters().length > 0);
@@ -104,7 +106,7 @@ export class DndVttStatusPanelComponent {
     if (from) return `From ${from}`;
     const added = new Date(effect.added_at);
     if (Number.isNaN(added.getTime())) return 'No caster';
-    return `No caster, added ${added.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    return `No caster, added ${this.dates.transform(added, 'shortTime')}`;
   }
 
   /** the sources of a status the viewer may remove */

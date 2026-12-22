@@ -1,17 +1,10 @@
-<section class="dnd-vtt-gm-panel" aria-label="DM tools">
-  <header class="dnd-vtt-gm-panel-header" libVttPanelHandle>
-    <h3 class="g-text-h3 m-0 grow">DM tools</h3>
-    <lib-vtt-panel-move />
-    <button
-      mat-icon-button
-      type="button"
-      matTooltip="Close DM tools"
-      aria-label="Close DM tools"
-      (click)="dismiss.emit()"
-    >
-      <mat-icon>close</mat-icon>
-    </button>
-  </header>
+<lib-vtt-panel-frame
+  class="dnd-vtt-gm-panel"
+  label="DM tools"
+  title="DM tools"
+  closeLabel="Close DM tools"
+  (dismiss)="dismiss.emit()"
+>
   <mat-tab-group animationDuration="0ms" [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
     <mat-tab label="Scenes">
       <div class="dnd-vtt-gm-panel-body">
@@ -58,7 +51,7 @@
             </div>
             <p class="g-text-body-sm m-0">
               @if (shown()?.start_saved_at; as savedAt) {
-                Start saved {{ savedAt | date: 'medium' }}
+                Start saved {{ savedAt | sharedDate: 'medium' }}
               } @else {
                 No start saved for this scene yet
               }
@@ -195,7 +188,7 @@
                         @if (group.inside > 0) {
                           <span class="g-text-label-sm">and {{ group.inside }} inside</span>
                         }
-                        <span class="g-text-label-sm">· {{ group.deletedAt | date: 'medium' }}</span>
+                        <span class="g-text-label-sm">· {{ group.deletedAt | sharedDate: 'medium' }}</span>
                       </span>
                       <button mat-stroked-button type="button" [disabled]="busy()" (click)="restoreScene.emit(root.id)">
                         Restore
@@ -472,4 +465,4 @@
       </div>
     </mat-tab>
   </mat-tab-group>
-</section>
+</lib-vtt-panel-frame>

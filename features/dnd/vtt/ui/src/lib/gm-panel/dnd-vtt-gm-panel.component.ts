@@ -1,4 +1,4 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { disabled, form, FormField, FormRoot, max, maxLength, min, pattern, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,10 +16,11 @@ import { DndVttSceneSettingsComponent } from '../scene-settings/dnd-vtt-scene-se
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { Cell, VTT_DRAG_TYPE, vttDragSizeType } from '@ttrpg-ui/shared/vtt/models';
 import { countCells } from '@ttrpg-ui/shared/vtt/util';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { scenePaths, sceneTree } from './scene-tree';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 
 type Scene = DndVttModels.Vtt.VttSceneSchema;
 
@@ -51,9 +52,10 @@ interface NewMarker {
 @Component({
   selector: 'lib-dnd-vtt-gm-panel',
   imports: [
+    VttPanelFrameComponent,
     DndVttAreasPanelComponent,
     DndVttRestPartyComponent,
-    DatePipe,
+    SharedDatePipe,
     DndVttSceneSettingsComponent,
     FormField,
     FormRoot,
@@ -67,8 +69,6 @@ interface NewMarker {
     MatTabsModule,
     MatTooltipModule,
     TitleCasePipe,
-    VttPanelHandleDirective,
-    VttPanelMoveComponent,
   ],
   templateUrl: './dnd-vtt-gm-panel.component.html',
   styleUrl: './dnd-vtt-gm-panel.component.scss',

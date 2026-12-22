@@ -1,17 +1,10 @@
-<section class="dnd-vtt-player-tray" aria-label="Your tokens">
-  <header class="dnd-vtt-player-tray-header" libVttPanelHandle>
-    <h3 class="g-text-h3 m-0 grow">Your tokens</h3>
-    <lib-vtt-panel-move />
-    <button
-      mat-icon-button
-      type="button"
-      matTooltip="Close your tokens"
-      aria-label="Close your tokens"
-      (click)="dismiss.emit()"
-    >
-      <mat-icon>close</mat-icon>
-    </button>
-  </header>
+<lib-vtt-panel-frame
+  class="dnd-vtt-player-tray"
+  label="Your tokens"
+  title="Your tokens"
+  closeLabel="Close your tokens"
+  (dismiss)="dismiss.emit()"
+>
   @if (placeable().length) {
     <p class="g-text-body-sm m-0">
       Drag onto the map{{ hasZone() ? ', in the marked arrival zone' : '' }}, or Place for the nearest free spot.
@@ -40,4 +33,4 @@
   }
   <!-- the page's own parts: a player's spell areas -->
   <ng-content />
-</section>
+</lib-vtt-panel-frame>

@@ -26,7 +26,7 @@ import {
   VttTokenMove,
 } from '@ttrpg-ui/shared/vtt/models';
 import { groupMove } from '@ttrpg-ui/shared/vtt/util';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '../vtt-panel/vtt-panel.directive';
+import { VttPanelFrameComponent } from '../vtt-panel-frame/vtt-panel-frame.component';
 import { placeOf, readingOrder, stepFrom, stepOf } from './token-order';
 
 /**
@@ -43,7 +43,7 @@ import { placeOf, readingOrder, stepFrom, stepOf } from './token-order';
  */
 @Component({
   selector: 'lib-vtt-token-list',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule, VttPanelHandleDirective, VttPanelMoveComponent],
+  imports: [VttPanelFrameComponent, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './vtt-token-list.component.html',
   styleUrl: './vtt-token-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -11,6 +10,7 @@ import { pageMeta } from '@ttrpg-ui/shared/core/util';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 
 /**
  * An invite link: says which campaign it's for and who sent it, then joins as a player. An expired,
@@ -18,7 +18,7 @@ import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-acc
  */
 @Component({
   selector: 'lib-page-dnd-campaigns-join',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule],
+  imports: [SharedDatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule],
   templateUrl: './page-dnd-campaigns-join.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

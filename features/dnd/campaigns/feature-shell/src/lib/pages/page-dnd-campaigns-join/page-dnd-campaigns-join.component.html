@@ -25,7 +25,7 @@
             </div>
           } @else {
             <p class="g-text-body-sm m-0">
-              You join as a player. The link works until {{ invite.expires_at | date: 'medium' }}.
+              You join as a player. The link works until {{ invite.expires_at | sharedDate: 'medium' }}.
             </p>
             <div>
               <button mat-flat-button type="button" [disabled]="joining()" (click)="onJoin()">Join</button>

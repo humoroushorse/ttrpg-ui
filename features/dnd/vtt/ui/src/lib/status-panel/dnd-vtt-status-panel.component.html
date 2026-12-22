@@ -1,17 +1,10 @@
-<section class="dnd-vtt-status" aria-label="Statuses" tabindex="-1">
-  <header class="dnd-vtt-status-header" libVttPanelHandle>
-    <h3 class="g-text-h3 m-0 grow">Statuses</h3>
-    <lib-vtt-panel-move />
-    <button
-      mat-icon-button
-      type="button"
-      matTooltip="Close the statuses"
-      aria-label="Close the statuses"
-      (click)="dismiss.emit()"
-    >
-      <mat-icon>close</mat-icon>
-    </button>
-  </header>
+<lib-vtt-panel-frame
+  class="dnd-vtt-status"
+  label="Statuses"
+  title="Statuses"
+  closeLabel="Close the statuses"
+  (dismiss)="dismiss.emit()"
+>
   <p class="g-text-body-sm m-0">On {{ token().name || 'this token' }}</p>
   <div class="dnd-vtt-status-actions">
     @if (canAdd()) {
@@ -86,7 +79,7 @@
   } @empty {
     <p class="g-text-body-sm m-0">None that you can see.</p>
   }
-</section>
+</lib-vtt-panel-frame>
 
 <!-- how long it lasts, who sees it, and (withSource) who it's from -->
 <ng-template #meta let-effect let-withSource="withSource">

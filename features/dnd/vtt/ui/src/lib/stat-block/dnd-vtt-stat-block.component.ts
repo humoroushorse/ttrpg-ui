@@ -14,7 +14,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndMonsterStatBlockComponent } from '@ttrpg-ui/features/dnd/monsters/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
@@ -24,14 +24,7 @@ import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
  */
 @Component({
   selector: 'lib-dnd-vtt-stat-block',
-  imports: [
-    DndMonsterStatBlockComponent,
-    MatButtonModule,
-    MatIconModule,
-    MatTooltipModule,
-    VttPanelHandleDirective,
-    VttPanelMoveComponent,
-  ],
+  imports: [VttPanelFrameComponent, DndMonsterStatBlockComponent, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './dnd-vtt-stat-block.component.html',
   styleUrl: './dnd-vtt-stat-block.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

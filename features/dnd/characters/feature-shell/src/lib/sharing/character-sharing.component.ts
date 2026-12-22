@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { disabled, form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -19,6 +18,7 @@ import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 
 type Character = DndCharacterModels.Characters.CharacterDetail;
 type Editor = DndCharacterModels.Characters.CharacterEditor;
@@ -43,7 +43,7 @@ const roleLabel = (member: Member): string => (member.role === 'dm' ? 'DM' : 'Pl
 @Component({
   selector: 'lib-dnd-character-sharing',
   imports: [
-    DatePipe,
+    SharedDatePipe,
     FormField,
     FormRoot,
     MatAutocompleteModule,

@@ -23,7 +23,7 @@
               <tr>
                 <td>{{ i.campaign_name }}</td>
                 <td>{{ i.invited_by ?? 'Unknown user' }}</td>
-                <td>{{ i.expires_at | date: 'medium' }}</td>
+                <td>{{ i.expires_at | sharedDate: 'medium' }}</td>
                 <td>
                   <div class="flex flex-row flex-wrap justify-end gap-1">
                     <button mat-button type="button" [disabled]="answering()" (click)="onDecline(i)">Decline</button>

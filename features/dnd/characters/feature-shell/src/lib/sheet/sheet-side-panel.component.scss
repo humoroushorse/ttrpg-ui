@@ -1,0 +1,21 @@
+@use 'shared/scss/tokens/elevation';
+
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+.sheet-panel {
+  display: flex;
+  overflow: hidden;
+  height: 100%;
+  flex-direction: column;
+  padding: var(--g-spacing-sm);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+}
+
+.sheet-panel-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}

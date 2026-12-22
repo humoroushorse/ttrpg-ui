@@ -44,6 +44,7 @@ export {
 export type { DndSheetFilter, DndSheetSection } from './lib/actions-dialog/turn-lists';
 export * from './lib/frame-actions/dnd-vtt-frame-actions.component';
 export * from './lib/dice/dnd-vtt-dice.component';
+export * from './lib/log/dnd-vtt-log.component';
 export * from './lib/roll-prompt/dnd-vtt-roll-prompt.component';
 export { combatantFace } from './lib/combat';
 export * from './lib/clock/dnd-vtt-clock.component';
