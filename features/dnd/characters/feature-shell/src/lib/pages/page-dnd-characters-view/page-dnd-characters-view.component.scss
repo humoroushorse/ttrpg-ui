@@ -1,5 +1,41 @@
 // layout only; type and color come from the shared g-text-* and g-color-* classes
 
+// the sheet and its side panel: beside it when there's room, over it at the right when there isn't. The page's own
+// width decides, so a sidebar narrowing it works like a small window
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.sheet-page {
+  position: relative;
+  display: grid;
+  align-items: start;
+  gap: var(--g-spacing-md);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sheet-side-panel {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  width: min(24rem, 100%);
+  height: 40rem;
+}
+
+@container (min-width: 84rem) {
+  .sheet-page-panel {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+  }
+
+  .sheet-page-panel .sheet-side-panel {
+    position: sticky;
+    top: var(--g-spacing-sm);
+    width: auto;
+  }
+}
+
 // the sheet's own width decides the side column, so a sidebar narrowing it works like a small window
 .sheet-body {
   container-type: inline-size;

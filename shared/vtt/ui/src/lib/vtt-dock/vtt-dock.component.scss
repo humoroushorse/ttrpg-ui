@@ -1,0 +1,128 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+:host {
+  display: block;
+  height: 100%;
+}
+
+.vtt-dock-container {
+  height: 100%;
+}
+
+// square against the window's edge; collapsed, as wide as its strip (Material's default is a fixed width)
+.vtt-dock {
+  --mat-sidenav-container-shape: 0;
+  --mat-sidenav-container-width: auto;
+}
+
+// the page beside the dock: its panels are placed in it (their offsetParent), and it never scrolls
+.vtt-dock-content {
+  position: relative;
+  overflow: hidden;
+}
+
+// [vttFloating]: the whole page wide (its width set when measured), clicks going through to the map; each panel
+// takes them back (lib-vtt-panel), as these styles don't reach the page's elements
+.vtt-dock-floating {
+  position: absolute;
+  inset: 0;
+
+  // until it's measured: the map's side
+  pointer-events: none;
+}
+
+.vtt-dock-body {
+  position: relative;
+  display: flex;
+  height: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  padding: var(--g-spacing-xs) var(--g-spacing-sm) 0 var(--g-spacing-md);
+  gap: var(--g-spacing-xs);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// the left edge, dragged for the width: faint until pointed at or focused
+.vtt-dock-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0.5rem;
+  cursor: ew-resize;
+  touch-action: none;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--g-color-primary) 30%, transparent);
+  }
+
+  &:focus-visible {
+    outline: medium solid var(--g-color-primary);
+    outline-offset: -0.125rem;
+  }
+}
+
+.vtt-dock-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+// one row; more tabs than fit scroll with Material's arrows
+.vtt-dock-tabs {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.vtt-dock-panels {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.vtt-dock-panel {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.vtt-dock-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--g-spacing-xs);
+  gap: var(--g-spacing-xs);
+}
+
+// where a dragged panel docks (VTT_DOCK_DROP_REM wide), over every panel
+.vtt-dock-drop {
+  position: absolute;
+  z-index: 50;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: 3rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-left: medium dashed var(--g-color-primary);
+  background: color-mix(in srgb, var(--g-color-primary) 12%, transparent);
+  gap: var(--g-spacing-xs);
+  pointer-events: none;
+}
+
+.vtt-dock-drop-over {
+  border-left-style: solid;
+  background: color-mix(in srgb, var(--g-color-primary) 30%, transparent);
+}

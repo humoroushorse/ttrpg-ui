@@ -1,0 +1,51 @@
+<aside class="sheet-panel" aria-label="Side panel">
+  <div class="sheet-panel-row">
+    <mat-tab-group
+      class="grow"
+      animationDuration="0ms"
+      mat-stretch-tabs="false"
+      aria-label="Side panel tools"
+      [selectedIndex]="tabIndex()"
+      (selectedIndexChange)="selectTab($event)"
+    >
+      @for (tab of tabs; track tab.id) {
+        <mat-tab [label]="tab.label" />
+      }
+    </mat-tab-group>
+    <button
+      mat-icon-button
+      type="button"
+      matTooltip="Close the side panel"
+      aria-label="Close the side panel"
+      (click)="dismiss.emit()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+  @switch (tabs[tabIndex()].id) {
+    @case ('log') {
+      <div class="sheet-panel-row">
+        <p class="g-text-body-sm m-0 grow" role="status">{{ note() ?? "The campaign's log, outside fights" }}</p>
+        <lib-dnd-campaign-log-filters
+          [filter]="feed.filter()"
+          [fightChoice]="false"
+          (filterChange)="setFilter($event)"
+        />
+      </div>
+      <lib-dnd-campaign-log-list
+        [entries]="feed.entries()"
+        [deleted]="feed.deleted()"
+        [userId]="feed.userId()"
+        [members]="feed.members()"
+        [more]="feed.more()"
+        [loading]="feed.loading()"
+        [dm]="feed.dm()"
+        [replies]="false"
+        [emptyText]="note() ? 'Nothing here with these filters.' : 'Nothing in the log yet.'"
+        (loadOlder)="feed.loadOlder()"
+        (edit)="feed.edit($event.id, $event.body)"
+        (remove)="feed.remove($event)"
+      />
+    }
+  }
+</aside>

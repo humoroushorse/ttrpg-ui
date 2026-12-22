@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,6 +13,7 @@ import { SharedAngularMaterialTableComponent } from '@ttrpg-ui/shared/table/ui';
 import { reconcileLayout, toSavedLayout } from '@ttrpg-ui/shared/table/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService, DndCampaignsStore } from '@ttrpg-ui/features/dnd/campaigns/data-access';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 
 type Campaign = DndCampaignModels.Campaigns.CampaignSchema;
 type MyInvite = DndCampaignModels.Campaigns.MyInvite;
@@ -33,7 +33,7 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
 @Component({
   selector: 'lib-page-dnd-campaigns-view-all',
   imports: [
-    DatePipe,
+    SharedDatePipe,
     RouterLink,
     MatButtonModule,
     MatCardModule,

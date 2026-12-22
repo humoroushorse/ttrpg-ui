@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { VttToken } from '@ttrpg-ui/shared/vtt/models';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
 type Token = VttToken<DndVttModels.Vtt.DndTokenData>;
@@ -22,14 +22,7 @@ export interface DndVttJoinChoice {
  */
 @Component({
   selector: 'lib-dnd-vtt-selection-bar',
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    MatMenuModule,
-    MatTooltipModule,
-    VttPanelHandleDirective,
-    VttPanelMoveComponent,
-  ],
+  imports: [VttPanelFrameComponent, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   templateUrl: './dnd-vtt-selection-bar.component.html',
   styleUrl: './dnd-vtt-selection-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

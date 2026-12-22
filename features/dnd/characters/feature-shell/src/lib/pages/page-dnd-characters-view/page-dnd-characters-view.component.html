@@ -1,164 +1,186 @@
 @let characterResource = character();
 @let sheetResource = sheet();
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-3">
-  <div>
-    <a mat-button routerLink="/dnd/characters"><mat-icon>arrow_back</mat-icon> Characters</a>
-  </div>
+<div class="sheet-page" [class.sheet-page-panel]="panelOpen() && campaignOf.hasValue()">
+  <div class="sheet-main mx-auto flex w-full max-w-6xl flex-col gap-3">
+    <div>
+      <a mat-button routerLink="/dnd/characters"><mat-icon>arrow_back</mat-icon> Characters</a>
+    </div>
 
-  @if (characterResource.isLoading() || sheetResource.isLoading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading the character sheet" />
-  }
+    @if (characterResource.isLoading() || sheetResource.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading the character sheet" />
+    }
 
-  @if (errorMessage(); as error) {
-    <mat-card>
-      <mat-card-content>
-        <p class="g-text-body g-color-error m-0">{{ error }}</p>
-      </mat-card-content>
-    </mat-card>
-  } @else if (shownCharacter(); as character) {
-    @let sheetView = view();
-    <mat-card>
-      <mat-card-content>
-        <div class="flex flex-row flex-wrap items-center gap-3">
-          <div class="flex grow flex-col">
-            <h1 class="g-text-h1 m-0">{{ character.name }}</h1>
-            @if (sheetView) {
-              <p class="g-text-body m-0">{{ sheetView.summary }}</p>
+    @if (errorMessage(); as error) {
+      <mat-card>
+        <mat-card-content>
+          <p class="g-text-body g-color-error m-0">{{ error }}</p>
+        </mat-card-content>
+      </mat-card>
+    } @else if (shownCharacter(); as character) {
+      @let sheetView = view();
+      <mat-card>
+        <mat-card-content>
+          <div class="flex flex-row flex-wrap items-center gap-3">
+            <div class="flex grow flex-col">
+              <h1 class="g-text-h1 m-0">{{ character.name }}</h1>
+              @if (sheetView) {
+                <p class="g-text-body m-0">{{ sheetView.summary }}</p>
+              }
+              @if (!canEdit()) {
+                <p class="g-text-caption m-0">
+                  @if (character.viewer?.can_give) {
+                    Read only. As its campaign's DM, give it items, coins, boons and banes from the campaign's page.
+                  } @else {
+                    Read only: its campaign shares the party's sheets.
+                  }
+                </p>
+              }
+            </div>
+            @if (levels().length > 1) {
+              <mat-form-field subscriptSizing="dynamic" class="w-40">
+                <mat-label>View at level</mat-label>
+                <mat-select [value]="shownSheet()?.level" (selectionChange)="onLevelSelected($event.value)">
+                  @for (level of levels(); track level) {
+                    <mat-option [value]="level">
+                      {{ level }}{{ level === character.current_level ? ' (current)' : '' }}
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
             }
-            @if (!canEdit()) {
-              <p class="g-text-caption m-0">
-                @if (character.viewer?.can_give) {
-                  Read only. As its campaign's DM, give it items, coins, boons and banes from the campaign's page.
-                } @else {
-                  Read only: its campaign shares the party's sheets.
-                }
-              </p>
+            @if (campaignOf.hasValue()) {
+              <a mat-stroked-button [routerLink]="campaignRoute(campaignOf.value())">
+                <mat-icon>groups</mat-icon> {{ campaignOf.value().name }}
+              </a>
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-pressed]="panelOpen()"
+                (click)="setPanelOpen(!panelOpen())"
+              >
+                <mat-icon>forum</mat-icon> Log
+              </button>
+            }
+            @if (canEdit()) {
+              <a mat-flat-button routerLink="build"><mat-icon>edit</mat-icon> Build</a>
+            }
+            @if (character.viewer?.can_manage ?? true) {
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="store.loading()"
+                (click)="onDeleteClicked(character)"
+              >
+                <mat-icon>delete</mat-icon> Delete
+              </button>
             }
           </div>
-          @if (levels().length > 1) {
-            <mat-form-field subscriptSizing="dynamic" class="w-40">
-              <mat-label>View at level</mat-label>
-              <mat-select [value]="shownSheet()?.level" (selectionChange)="onLevelSelected($event.value)">
-                @for (level of levels(); track level) {
-                  <mat-option [value]="level">
-                    {{ level }}{{ level === character.current_level ? ' (current)' : '' }}
-                  </mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          }
-          @if (campaignOf.hasValue()) {
-            <a mat-stroked-button [routerLink]="campaignRoute(campaignOf.value())">
-              <mat-icon>groups</mat-icon> {{ campaignOf.value().name }}
-            </a>
-          }
-          @if (canEdit()) {
-            <a mat-flat-button routerLink="build"><mat-icon>edit</mat-icon> Build</a>
-          }
-          @if (character.viewer?.can_manage ?? true) {
-            <button mat-stroked-button type="button" [disabled]="store.loading()" (click)="onDeleteClicked(character)">
-              <mat-icon>delete</mat-icon> Delete
-            </button>
-          }
-        </div>
-      </mat-card-content>
-    </mat-card>
+        </mat-card-content>
+      </mat-card>
 
-    @if (sheetView && shownSheet(); as sheet) {
-      @if (sheet.level !== character.current_level) {
-        <p class="g-text-body-sm m-0">
-          Previewing level {{ sheet.level }}. The character is level {{ character.current_level }}.
-        </p>
+      @if (sheetView && shownSheet(); as sheet) {
+        @if (sheet.level !== character.current_level) {
+          <p class="g-text-body-sm m-0">
+            Previewing level {{ sheet.level }}. The character is level {{ character.current_level }}.
+          </p>
+        }
+
+        <lib-dnd-sheet-stats
+          [character]="character"
+          [sheet]="sheet"
+          [view]="sheetView"
+          [canEdit]="canEdit()"
+          (rested)="reloadAfterSpell()"
+        />
+
+        <div class="sheet-body">
+          <div class="sheet-body-grid">
+            <lib-dnd-sheet-side [sheet]="sheet" [view]="sheetView" />
+            <mat-card>
+              <mat-card-content>
+                <mat-tab-group
+                  animationDuration="0ms"
+                  mat-stretch-tabs="false"
+                  aria-label="Sheet sections"
+                  [selectedIndex]="tabIndex()"
+                  (selectedIndexChange)="onTabSelected($event)"
+                >
+                  @for (tab of tabs(); track tab.id) {
+                    <mat-tab [label]="tab.label">
+                      <ng-template matTabContent>
+                        <div class="sheet-tab-body">
+                          @switch (tab.id) {
+                            @case ('actions') {
+                              <lib-dnd-sheet-actions
+                                [character]="character"
+                                [sheet]="sheet"
+                                [canEdit]="canEdit()"
+                                (changed)="reloadAfterSpell()"
+                              />
+                            }
+                            @case ('spells') {
+                              <lib-dnd-character-spells
+                                [character]="character"
+                                [sheet]="sheet"
+                                [canEdit]="canEdit()"
+                                [canPrepare]="
+                                  sheet.spellcasting?.change === 'long_rest' && sheet.level === character.current_level
+                                "
+                              >
+                                <div sheetPrepare class="flex flex-col gap-2">
+                                  @if (spellError(); as error) {
+                                    <p class="g-text-body-sm g-color-error m-0">{{ error }}</p>
+                                  }
+                                  <lib-dnd-prepared-spells
+                                    [character]="character"
+                                    [sheet]="sheet"
+                                    [saving]="savingSpell() || !canEdit()"
+                                    (toggled)="onSpellToggled(character, $event)"
+                                  />
+                                </div>
+                              </lib-dnd-character-spells>
+                            }
+                            @case ('inventory') {
+                              <lib-dnd-sheet-inventory
+                                [character]="character"
+                                [canEdit]="canEdit()"
+                                (changed)="reloadAfterSpell()"
+                              />
+                            }
+                            @case ('features') {
+                              <lib-dnd-sheet-features
+                                [character]="character"
+                                [view]="sheetView"
+                                (changed)="reloadAfterSpell()"
+                              />
+                            }
+                          }
+                        </div>
+                      </ng-template>
+                    </mat-tab>
+                  }
+                </mat-tab-group>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+
+        <lib-dnd-sheet-below
+          [character]="character"
+          [sheet]="sheet"
+          [view]="sheetView"
+          (changed)="reloadAfterSpell()"
+          (left)="onStoppedEditing()"
+        />
       }
-
-      <lib-dnd-sheet-stats
-        [character]="character"
-        [sheet]="sheet"
-        [view]="sheetView"
-        [canEdit]="canEdit()"
-        (rested)="reloadAfterSpell()"
-      />
-
-      <div class="sheet-body">
-        <div class="sheet-body-grid">
-          <lib-dnd-sheet-side [sheet]="sheet" [view]="sheetView" />
-          <mat-card>
-            <mat-card-content>
-              <mat-tab-group
-                animationDuration="0ms"
-                mat-stretch-tabs="false"
-                aria-label="Sheet sections"
-                [selectedIndex]="tabIndex()"
-                (selectedIndexChange)="onTabSelected($event)"
-              >
-                @for (tab of tabs(); track tab.id) {
-                  <mat-tab [label]="tab.label">
-                    <ng-template matTabContent>
-                      <div class="sheet-tab-body">
-                        @switch (tab.id) {
-                          @case ('actions') {
-                            <lib-dnd-sheet-actions
-                              [character]="character"
-                              [sheet]="sheet"
-                              [canEdit]="canEdit()"
-                              (changed)="reloadAfterSpell()"
-                            />
-                          }
-                          @case ('spells') {
-                            <lib-dnd-character-spells
-                              [character]="character"
-                              [sheet]="sheet"
-                              [canEdit]="canEdit()"
-                              [canPrepare]="
-                                sheet.spellcasting?.change === 'long_rest' && sheet.level === character.current_level
-                              "
-                            >
-                              <div sheetPrepare class="flex flex-col gap-2">
-                                @if (spellError(); as error) {
-                                  <p class="g-text-body-sm g-color-error m-0">{{ error }}</p>
-                                }
-                                <lib-dnd-prepared-spells
-                                  [character]="character"
-                                  [sheet]="sheet"
-                                  [saving]="savingSpell() || !canEdit()"
-                                  (toggled)="onSpellToggled(character, $event)"
-                                />
-                              </div>
-                            </lib-dnd-character-spells>
-                          }
-                          @case ('inventory') {
-                            <lib-dnd-sheet-inventory
-                              [character]="character"
-                              [canEdit]="canEdit()"
-                              (changed)="reloadAfterSpell()"
-                            />
-                          }
-                          @case ('features') {
-                            <lib-dnd-sheet-features
-                              [character]="character"
-                              [view]="sheetView"
-                              (changed)="reloadAfterSpell()"
-                            />
-                          }
-                        }
-                      </div>
-                    </ng-template>
-                  </mat-tab>
-                }
-              </mat-tab-group>
-            </mat-card-content>
-          </mat-card>
-        </div>
-      </div>
-
-      <lib-dnd-sheet-below
-        [character]="character"
-        [sheet]="sheet"
-        [view]="sheetView"
-        (changed)="reloadAfterSpell()"
-        (left)="onStoppedEditing()"
-      />
     }
+  </div>
+  @if (panelOpen() && campaignOf.hasValue()) {
+    <lib-dnd-sheet-side-panel
+      class="sheet-side-panel"
+      [campaignId]="campaignOf.value().id"
+      (dismiss)="setPanelOpen(false)"
+    />
   }
 </div>

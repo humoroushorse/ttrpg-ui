@@ -138,6 +138,11 @@ interface BaseColumnDef<T> {
   headerTooltip?: string;
   sortable?: boolean;
   pinned?: SharedTablePinned;
+  /**
+   * Stays pinned when the table is compact (a phone, a narrow panel), where other pins aren't drawn: a row's actions.
+   * Its own side, or the right
+   */
+  keepPinned?: boolean;
   hide?: boolean;
   /** The cell's value, for columns without a field or that compute one (used to filter, sort and show) */
   valueGetter?(data: T): any;
@@ -176,7 +181,8 @@ const FILTER_BY_DATA_TYPE: Partial<Record<ColumnDef<unknown>['cellDataType'], Co
 };
 
 /** The column's id in layouts, sorts and filters */
-export const columnId = (columnDef: Pick<ColumnDef<unknown>, 'id' | 'field'>): string => columnDef.id ?? columnDef.field;
+export const columnId = (columnDef: Pick<ColumnDef<unknown>, 'id' | 'field'>): string =>
+  columnDef.id ?? columnDef.field;
 
 /** The filter a column uses, or null for none */
 export const columnFilterName = <T>(columnDef: ColumnDef<T>): ColumnFilterName | null => {

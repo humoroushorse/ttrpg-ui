@@ -57,6 +57,8 @@ export const legacySprintManagement = {
     'ttrpg-custom/component-inline-limits': 'off',
     'no-alert': 'off',
     'max-lines': 'off',
+    'no-restricted-imports': 'off',
+    'no-restricted-properties': 'off',
   },
 };
 export const legacyBoundaries = {
@@ -106,7 +108,31 @@ export default [
       // the browser's alert(), confirm() and prompt() block the page and ignore the theme: ask with
       // SharedConfirmService (@ttrpg-ui/shared/dialog/ui), tell with SharedNotificationService
       'no-alert': 'error',
+      // dates and times only through the shared date pipe (@ttrpg-ui/shared/date/util): its formats, in the viewer's
+      // time zone and locale, the same everywhere
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@angular/common',
+              importNames: ['DatePipe', 'formatDate'],
+              message: "Use SharedDatePipe (sharedDate) from '@ttrpg-ui/shared/date/util'.",
+            },
+          ],
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { property: 'toLocaleTimeString', message: 'Format times with SharedDatePipe (shortTime, medium, ...).' },
+        { property: 'toLocaleDateString', message: 'Format dates with SharedDatePipe (mediumDate, fullDate, ...).' },
+      ],
     },
+  },
+  {
+    // the shared date pipe is where dates are formatted
+    files: ['shared/date/**/*.ts'],
+    rules: { 'no-restricted-imports': 'off', 'no-restricted-properties': 'off' },
   },
   {
     // templates, inline ones too (angular-eslint extracts them as .html)

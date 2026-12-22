@@ -66,7 +66,7 @@
         @for (invite of invites.value().entities; track invite.id) {
           <tr>
             <td>{{ invite.kind === 'link' ? 'Link' : invite.username }}</td>
-            <td>{{ invite.expires_at | date: 'short' }}</td>
+            <td>{{ invite.expires_at | sharedDate: 'short' }}</td>
             <td>{{ invite.uses }}{{ invite.max_uses ? ' of ' + invite.max_uses : '' }}</td>
             <td>{{ invite.invited_by ?? '' }}</td>
             <td>

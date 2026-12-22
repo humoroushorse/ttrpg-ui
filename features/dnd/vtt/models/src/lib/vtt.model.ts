@@ -12,7 +12,7 @@ import type { DndMonsterHitPoints, DndMonsterPlace } from './monster.model';
 import type { DndAreaFields, DndDrawnAreaKind, VttAreaSchema } from './area.model';
 import type { DndLinkAdd, DndLinkChange, DndLinkGo, VttSceneLink } from './link.model';
 import type { VttViewingSchema } from './player-view.model';
-import type { DndPlaySettings, DndShare, VttClockSchema, VttDiceRollSchema } from './dice.model';
+import type { DndPlaySettings, DndShare, VttClockSchema } from './dice.model';
 import type { VttSharedMeasureSchema } from './measure.model';
 import type { VttItemUseSchema } from './items.model';
 import type { DndTurnCommand, VttActiveSpellSchema } from './spells.model';
@@ -314,8 +314,6 @@ export interface VttStateSchema {
   tokens: VttTokenSchema[];
   /** the scene's shared measures the caller may see, one a user */
   measures?: VttSharedMeasureSchema[];
-  /** the dice panel's last rolls the caller may see, newest first */
-  dice_rolls?: VttDiceRollSchema[];
   /** the campaign's play settings: who rolls the game's dice, its parts of the day */
   play?: DndPlaySettings;
   /** the campaign's time in its world */
@@ -432,7 +430,17 @@ export type VttCommandBody =
   /** rolled: the d20s rolled at the table (play.dice players), for one combatant */
   | (CommandBase & { type: 'initiative.roll'; combatant_ids: string[]; mode?: DndRollMode; rolled?: number[] })
   /** the dice panel: needs no scene */
-  | (CommandBase & { type: 'dice.roll'; expression: string; mode?: DndRollMode; audience?: DndShare })
+  | (CommandBase & {
+      type: 'dice.roll';
+      /** dice, or a /r line: "1d20 + @DEX adv # Stealth" */
+      expression: string;
+      mode?: DndRollMode;
+      audience?: DndShare;
+      /** what it's for; left out, a manual roll */
+      purpose?: string;
+      /** the character spoken as, for @DEX and the name */
+      character_id?: string | null;
+    })
   /** DMs; what's left out stays */
   | (CommandBase & { type: 'clock.set'; day?: number; minute?: number; exact?: boolean })
   | (CommandBase & { type: 'clock.next' })
@@ -486,7 +494,6 @@ export const VTT_EVENT_TYPES = [
   'measure.shown',
   'measure.cleared',
   'measure.dragged',
-  'dice.rolled',
   'play.updated',
   'clock.changed',
   'items.changed',

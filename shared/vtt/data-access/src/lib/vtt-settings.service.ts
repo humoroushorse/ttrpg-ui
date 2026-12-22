@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, Provider, signal } from '@angular/core';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 import {
   VTT_BADGE_MODES,
@@ -21,6 +21,9 @@ import {
   VttShare,
   VttShapeOrigin,
   VttPanelOffset,
+  VTT_PANEL_ORDER,
+  VTT_DOCK_WIDTH_REM,
+  VttDockSettings,
   VttProfile,
   VttProfileId,
   VttViewSettings,
@@ -48,6 +51,8 @@ export class VttSettingsService {
   readonly gridLinePx = computed(() => this.settings().gridLinePx);
   readonly badges = computed(() => this.settings().badges);
   readonly panels = computed(() => this.settings().panels);
+  readonly panelOrder = computed(() => this.settings().panelOrder);
+  readonly dock = computed(() => this.settings().dock);
   readonly hiddenPanels = computed(() => this.settings().hiddenPanels);
   readonly openPanels = computed(() => this.settings().openPanels);
   readonly layers = computed(() => this.settings().layers);
@@ -112,8 +117,17 @@ export class VttSettingsService {
     this.save({ ...this.settings(), dragPath });
   }
 
+  /** their places, sizes and order, and the dock: every panel floats again */
   resetPanels(): void {
-    this.save({ ...this.settings(), panels: {} });
+    this.save({ ...this.settings(), panels: {}, panelOrder: [], dock: VTT_DEFAULT_VIEW_SETTINGS.dock });
+  }
+  setDock(changes: Partial<VttDockSettings>): void {
+    const dock = { ...this.dock(), ...changes };
+    this.save({ ...this.settings(), dock: { ...dock, panels: [...new Set(dock.panels)] } });
+  }
+
+  setPanelOrder(panelOrder: readonly string[]): void {
+    this.save({ ...this.settings(), panelOrder: [...panelOrder] });
   }
 
   private saveBadges(badges: VttBadgeView): void {
@@ -145,13 +159,19 @@ export class VttSettingsService {
     const panels: Record<string, VttPanelOffset> = {};
     if (saved?.panels && typeof saved.panels === 'object') {
       for (const [id, offset] of Object.entries(saved.panels as Record<string, Record<string, unknown>>)) {
-        const { x, y } = offset ?? {};
+        const { x, y, width, height } = offset ?? {};
         if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
           panels[id] = { x, y };
+          // a size: both, and above nothing
+          if (typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0) {
+            panels[id] = { x, y, width, height };
+          }
         }
       }
     }
     const defaults = VTT_DEFAULT_VIEW_SETTINGS;
+    const dock = (saved?.dock ?? {}) as Partial<Record<keyof VttDockSettings, unknown>>;
+    const width = dock.widthRem;
     return {
       profile: typeof profile === 'string' && profile in VTT_PROFILES ? (profile as VttProfileId) : defaults.profile,
       gridLinePx: VTT_GRID_LINE_OPTIONS.includes(line as VttGridLinePx) ? (line as VttGridLinePx) : defaults.gridLinePx,
@@ -163,6 +183,17 @@ export class VttSettingsService {
         tokens,
       },
       panels,
+      panelOrder: panelIds(saved?.panelOrder),
+      dock: {
+        panels: [...new Set(panelIds(dock.panels))],
+        active: typeof dock.active === 'string' ? dock.active : null,
+        // the largest is half the window, which may have changed since: the page caps it
+        widthRem:
+          typeof width === 'number' && Number.isFinite(width) && width >= VTT_DOCK_WIDTH_REM.min
+            ? width
+            : defaults.dock.widthRem,
+        collapsed: dock.collapsed === true,
+      },
       hiddenPanels: panelIds(saved?.hiddenPanels),
       openPanels: panelIds(saved?.openPanels),
       layers: { hidden: panelIds(layers.hidden), hiddenItems: panelIds(layers.hiddenItems) },
@@ -188,4 +219,15 @@ export class VttSettingsService {
       dragPath: saved?.dragPath === 'smart' ? 'smart' : 'straight',
     };
   }
+}
+
+/** The panel order kept with the panels' places in this browser (VTT_PANEL_ORDER), for the table's page */
+export function provideVttPanelOrder(): Provider {
+  return {
+    provide: VTT_PANEL_ORDER,
+    useFactory: () => {
+      const settings = inject(VttSettingsService);
+      return { order: settings.panelOrder, save: (order: readonly string[]) => settings.setPanelOrder(order) };
+    },
+  };
 }

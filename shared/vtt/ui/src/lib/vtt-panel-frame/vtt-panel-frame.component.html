@@ -1,0 +1,43 @@
+@let docked = !!panel?.docked();
+<section class="vtt-panel-frame" tabindex="-1" [class.vtt-panel-frame-docked]="docked" [attr.aria-label]="label()">
+  <header class="vtt-panel-frame-header" libVttPanelHandle>
+    <!-- docked, the tab names it -->
+    @if (!docked && title(); as heading) {
+      <h3 class="g-text-h3 vtt-panel-frame-title m-0">{{ heading }}</h3>
+    }
+    <ng-content select="[panelTitle]" />
+    <ng-content select="[panelActions]" />
+    @if (panel?.dockable()) {
+      <button
+        mat-icon-button
+        type="button"
+        [matTooltip]="docked ? 'Float panel' : 'Dock panel'"
+        [attr.aria-label]="docked ? 'Float panel' : 'Dock panel'"
+        (click)="panel?.toggleDock()"
+      >
+        <mat-icon>{{ docked ? 'picture_in_picture_alt' : 'view_sidebar' }}</mat-icon>
+      </button>
+    }
+    @if (movable() && !docked) {
+      <lib-vtt-panel-move />
+    }
+    @if (closeLabel(); as close) {
+      <button mat-icon-button type="button" [matTooltip]="close" [attr.aria-label]="close" (click)="dismiss.emit()">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </header>
+  <div class="vtt-panel-frame-body">
+    <ng-content />
+  </div>
+  <ng-content select="[panelFooter]" />
+  @if (panel && movable() && !docked) {
+    <!-- the pointer's way; Move or resize panel is the keyboard's -->
+    <span
+      class="vtt-panel-frame-grip"
+      aria-hidden="true"
+      (pointerdown)="panel.startResize($event)"
+      (dblclick)="panel.resetSize()"
+    ></span>
+  }
+</section>

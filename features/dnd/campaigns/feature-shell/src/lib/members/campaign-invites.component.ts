@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, DOCUMENT, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,6 +13,7 @@ import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 
 type Campaign = DndCampaignModels.Campaigns.CampaignSchema;
 type Lifetime = DndCampaignModels.Campaigns.InviteLifetime;
@@ -41,7 +41,7 @@ interface NewLink {
 @Component({
   selector: 'lib-dnd-campaign-invites',
   imports: [
-    DatePipe,
+    SharedDatePipe,
     FormField,
     FormRoot,
     MatButtonModule,

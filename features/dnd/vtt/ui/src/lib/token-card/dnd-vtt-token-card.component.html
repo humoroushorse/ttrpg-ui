@@ -2,8 +2,14 @@
 @let playState = health();
 @let details = card();
 @let bar = hpBar();
-<section class="dnd-vtt-frame" [attr.aria-label]="onMap() ? 'Selected token' : selected.name">
-  <header class="dnd-vtt-frame-header" libVttPanelHandle>
+<lib-vtt-panel-frame
+  class="dnd-vtt-frame"
+  [label]="onMap() ? 'Selected token' : selected.name"
+  [movable]="onMap()"
+  [closeLabel]="onMap() ? 'Close the token\'s details' : null"
+  (dismiss)="dismiss.emit()"
+>
+  <div panelTitle class="dnd-vtt-frame-heading">
     <div class="dnd-vtt-frame-portrait" aria-hidden="true">
       @if (selected.imageUrl) {
         <img [src]="selected.imageUrl" alt="" referrerpolicy="no-referrer" />
@@ -26,32 +32,21 @@
         <p class="g-text-body-sm m-0">{{ owner }}'s summon</p>
       }
     </div>
-    @if (onMap()) {
-      <lib-vtt-panel-move />
-      <button
-        mat-icon-button
-        type="button"
-        [class.g-color-primary]="keptOpen()"
-        [attr.aria-pressed]="keptOpen()"
-        [matTooltip]="
-          keptOpen() ? 'Unlock: clicking the map closes this' : 'Lock: keep this open while you use the map'
-        "
-        aria-label="Keep open while using the map"
-        (click)="keptOpenChange.emit(!keptOpen())"
-      >
-        <mat-icon>{{ keptOpen() ? 'lock' : 'lock_open' }}</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        type="button"
-        matTooltip="Close the token's details"
-        aria-label="Close the token's details"
-        (click)="dismiss.emit()"
-      >
-        <mat-icon>close</mat-icon>
-      </button>
-    }
-  </header>
+  </div>
+  @if (onMap()) {
+    <button
+      panelActions
+      mat-icon-button
+      type="button"
+      [class.g-color-primary]="keptOpen()"
+      [attr.aria-pressed]="keptOpen()"
+      [matTooltip]="keptOpen() ? 'Unlock: clicking the map closes this' : 'Lock: keep this open while you use the map'"
+      aria-label="Keep open while using the map"
+      (click)="keptOpenChange.emit(!keptOpen())"
+    >
+      <mat-icon>{{ keptOpen() ? 'lock' : 'lock_open' }}</mat-icon>
+    </button>
+  }
 
   @if (shownAs(); as shown) {
     <p class="g-text-body-sm m-0">
@@ -251,4 +246,4 @@
       </button>
     }
   </div>
-</section>
+</lib-vtt-panel-frame>

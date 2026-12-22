@@ -1,0 +1,146 @@
+<mat-sidenav-container
+  class="vtt-dock-container"
+  autosize
+  [hasBackdrop]="mode() === 'over'"
+  (backdropClick)="collapsedChange.emit(true)"
+>
+  <mat-sidenav
+    class="vtt-dock"
+    position="end"
+    role="complementary"
+    aria-label="Dock"
+    disableClose
+    [autoFocus]="false"
+    [mode]="mode()"
+    [opened]="tabs().length > 0"
+    [style.width]="width()"
+    (keydown)="onKey($event)"
+  >
+    @if (collapsed()) {
+      <div class="vtt-dock-strip" role="toolbar" aria-label="Docked panels" aria-orientation="vertical">
+        <button
+          mat-icon-button
+          type="button"
+          class="vtt-dock-expand"
+          matTooltip="Expand the dock"
+          aria-label="Expand the dock"
+          matTooltipPosition="left"
+          (click)="collapsedChange.emit(false)"
+        >
+          <mat-icon>keyboard_double_arrow_left</mat-icon>
+        </button>
+        @for (tab of tabs(); track tab.id) {
+          <button
+            mat-icon-button
+            type="button"
+            [matTooltip]="tab.label"
+            [attr.aria-label]="tab.label"
+            matTooltipPosition="left"
+            (click)="open(tab.id)"
+          >
+            <mat-icon>{{ tab.icon }}</mat-icon>
+          </button>
+        }
+      </div>
+    }
+    <div class="vtt-dock-body" [hidden]="collapsed()">
+      <!-- the pointer drags it; the keyboard uses the arrows on it -->
+      <div
+        class="vtt-dock-edge"
+        role="separator"
+        tabindex="0"
+        aria-label="Dock width"
+        aria-orientation="vertical"
+        [attr.aria-valuemin]="minRem"
+        [attr.aria-valuemax]="maxRem()"
+        [attr.aria-valuenow]="shownRem()"
+        [attr.aria-valuetext]="shownRem() + ' rem'"
+        (pointerdown)="startResize($event)"
+        (keydown)="onEdgeKey($event)"
+        (dblclick)="resetWidth()"
+      ></div>
+      <div class="vtt-dock-header">
+        <!-- Material's tabs, as in DM tools; each tab also drags to reorder, or out onto the map to float -->
+        <nav
+          mat-tab-nav-bar
+          class="vtt-dock-tabs g-drop-list"
+          aria-label="Docked panels"
+          animationDuration="0ms"
+          cdkDropList
+          cdkDropListOrientation="horizontal"
+          [tabPanel]="dockPanel"
+          (cdkDropListDropped)="onDrop($event)"
+        >
+          @for (tab of tabs(); track tab.id) {
+            <button
+              mat-tab-link
+              type="button"
+              class="g-draggable"
+              cdkDrag
+              cdkDragPreviewClass="g-drag-preview"
+              [cdkDragData]="tab.id"
+              [id]="tabId(tab.id)"
+              [active]="tab.id === active()"
+              (click)="activeChange.emit(tab.id)"
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </nav>
+        @if (tabs().length > 1) {
+          <button
+            mat-icon-button
+            type="button"
+            matTooltip="Move the tab"
+            aria-label="Move the tab"
+            [matMenuTriggerFor]="tabMenu"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
+        }
+        <button
+          mat-icon-button
+          type="button"
+          matTooltip="Collapse the dock"
+          aria-label="Collapse the dock"
+          (click)="collapsedChange.emit(true)"
+        >
+          <mat-icon>keyboard_double_arrow_right</mat-icon>
+        </button>
+      </div>
+      <mat-tab-nav-panel #dockPanel class="vtt-dock-panels">
+        @for (tab of tabs(); track tab.id) {
+          <div class="vtt-dock-panel" [hidden]="tab.id !== active()">
+            <ng-container [ngTemplateOutlet]="templates()[tab.id] ?? null" />
+          </div>
+        }
+      </mat-tab-nav-panel>
+    </div>
+  </mat-sidenav>
+  <mat-sidenav-content class="vtt-dock-content">
+    <ng-content />
+    <div #floating class="vtt-dock-floating">
+      <ng-content select="[vttFloating]" />
+    </div>
+    @if (dragging()) {
+      <div class="vtt-dock-drop" [class.vtt-dock-drop-over]="dropOver()" aria-hidden="true">
+        <mat-icon>view_sidebar</mat-icon>
+        <span class="g-text-label">Dock</span>
+      </div>
+    }
+  </mat-sidenav-content>
+</mat-sidenav-container>
+<mat-menu #tabMenu="matMenu">
+  @if (activeIndex() > 0) {
+    <button mat-menu-item type="button" (click)="moveActive(-1)">
+      <mat-icon>arrow_back</mat-icon>
+      <span>Move tab left</span>
+    </button>
+  }
+  @if (activeIndex() >= 0 && activeIndex() < tabs().length - 1) {
+    <button mat-menu-item type="button" (click)="moveActive(1)">
+      <mat-icon>arrow_forward</mat-icon>
+      <span>Move tab right</span>
+    </button>
+  }
+</mat-menu>

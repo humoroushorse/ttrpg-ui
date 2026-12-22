@@ -1,17 +1,10 @@
-<section class="vtt-token-list" aria-label="Tokens">
-  <header class="vtt-token-list-header" libVttPanelHandle>
-    <h3 class="g-text-h3 m-0 grow">Tokens</h3>
-    <lib-vtt-panel-move />
-    <button
-      mat-icon-button
-      type="button"
-      matTooltip="Close the token list"
-      aria-label="Close the token list"
-      (click)="dismiss.emit()"
-    >
-      <mat-icon>close</mat-icon>
-    </button>
-  </header>
+<lib-vtt-panel-frame
+  class="vtt-token-list"
+  label="Tokens"
+  title="Tokens"
+  closeLabel="Close the token list"
+  (dismiss)="dismiss.emit()"
+>
   <p class="g-text-body-sm m-0" id="vtt-token-list-keys">
     Up and Down pick, Enter selects, Space adds or takes it out, Shift and an arrow moves it, Shift+F10 for its menu.
   </p>
@@ -44,4 +37,4 @@
   } @else {
     <p class="g-text-body-sm m-0">No tokens on the scene.</p>
   }
-</section>
+</lib-vtt-panel-frame>

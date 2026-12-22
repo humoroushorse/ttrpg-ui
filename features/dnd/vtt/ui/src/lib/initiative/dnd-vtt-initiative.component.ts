@@ -24,7 +24,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { SharedFormRules } from '@ttrpg-ui/shared/forms/util';
 import { VttToken } from '@ttrpg-ui/shared/vtt/models';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { combatantFace } from '../combat';
 
@@ -45,6 +45,7 @@ interface Row {
 @Component({
   selector: 'lib-dnd-vtt-initiative',
   imports: [
+    VttPanelFrameComponent,
     CdkDrag,
     CdkDropList,
     FormField,
@@ -55,8 +56,6 @@ interface Row {
     MatIconModule,
     MatMenuModule,
     MatTooltipModule,
-    VttPanelHandleDirective,
-    VttPanelMoveComponent,
   ],
   templateUrl: './dnd-vtt-initiative.component.html',
   styleUrl: './dnd-vtt-initiative.component.scss',

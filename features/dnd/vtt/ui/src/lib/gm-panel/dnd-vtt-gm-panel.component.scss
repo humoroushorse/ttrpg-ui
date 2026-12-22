@@ -1,26 +1,16 @@
-@use 'shared/scss/tokens/elevation';
-
-.dnd-vtt-gm-panel {
+// the panel's shell is lib-vtt-panel-frame; this is its content's layout
+:host {
   display: flex;
-  overflow: auto;
-  max-height: 100%;
+  min-height: 0;
   flex-direction: column;
-  border-radius: 0.75rem;
-  background: var(--g-color-surface);
-  @include elevation.raised;
-}
-
-.dnd-vtt-gm-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--g-spacing-sm) var(--g-spacing-md) 0;
 }
 
 .dnd-vtt-gm-panel-body {
   display: flex;
   flex-direction: column;
-  padding: var(--g-spacing-md);
+
+  // the frame pads the sides
+  padding: var(--g-spacing-sm) 0;
   gap: var(--g-spacing-sm);
 }
 

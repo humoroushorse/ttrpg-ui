@@ -4,7 +4,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { VttLayerView } from '@ttrpg-ui/shared/vtt/models';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
 type Area = DndVttModels.Areas.VttAreaSchema;
@@ -46,14 +46,7 @@ interface Layer {
  */
 @Component({
   selector: 'lib-dnd-vtt-layers-panel',
-  imports: [
-    MatButtonModule,
-    MatCheckboxModule,
-    MatIconModule,
-    MatTooltipModule,
-    VttPanelHandleDirective,
-    VttPanelMoveComponent,
-  ],
+  imports: [VttPanelFrameComponent, MatButtonModule, MatCheckboxModule, MatIconModule, MatTooltipModule],
   templateUrl: './dnd-vtt-layers-panel.component.html',
   styleUrl: './dnd-vtt-layers-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

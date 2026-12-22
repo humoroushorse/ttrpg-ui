@@ -1,7 +1,7 @@
 import { DestroyRef, inject } from '@angular/core';
 import { patchState, signalStoreFeature, type, withHooks, withMethods, withState } from '@ngrx/signals';
 import { Observable } from 'rxjs';
-import { isVttError, VttScene, VttSystemFeed } from '@ttrpg-ui/shared/vtt/models';
+import { isVttError, VttRole, VttScene, VttSystemFeed } from '@ttrpg-ui/shared/vtt/models';
 import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
@@ -9,20 +9,14 @@ import { DndTableSystem } from './dnd-vtt.mapping';
 import { DndVttTransport } from './dnd-vtt.transport';
 import { withDndMeasures } from './dnd-vtt-measures.store';
 import { withDndClock } from './dnd-vtt-clock.store';
-type Roll = DndVttModels.Dice.VttDiceRollSchema;
-/** as many as the server keeps */
-const KEPT = 50;
+import { withDndLog } from './dnd-vtt-log.store';
 interface DiceState {
-  /** the dice panel's rolls the viewer may see, newest first */
-  diceRolls: readonly Roll[];
-  /** a roll just come in, for the page to announce */
-  lastDiceRoll: Roll | null;
   /** the campaign's play settings: who rolls the game's dice */
   play: DndVttModels.Dice.DndPlaySettings;
 }
 /**
  * The dice panel's rolls (docs/vtt/lld-dnd.md, "Dice"), and the campaign's play settings. A roll needs no scene,
- * so it works behind the curtain too. After withVttTable
+ * so it works behind the curtain too, and comes back as a campaign log entry (withDndLog). After withVttTable
  */
 export function withDndDice() {
   return signalStoreFeature(
@@ -30,16 +24,31 @@ export function withDndDice() {
       state: type<{ tableId: string | null }>(),
       props: type<{ systemFeed: Observable<VttSystemFeed> }>(),
     },
-    withState<DiceState>({ diceRolls: [], lastDiceRoll: null, play: DndVttModels.Dice.DND_PLAY_DEFAULT }),
+    withState<DiceState>({ play: DndVttModels.Dice.DND_PLAY_DEFAULT }),
     withMethods((store, transport = inject(DndVttTransport), notifications = inject(SharedNotificationService)) => ({
-      /** The server rolls; dice.rolled brings it back */
-      rollDice(expression: string, mode: DndVttModels.Vtt.DndRollMode, audience: DndVttModels.Dice.DndShare): void {
+      /**
+       * The server rolls, to whoever the viewer's rolls go to; the log brings it back. characterId: the character the
+       * viewer speaks as (its @DEX), null for the server's choice
+       */
+      rollDice(
+        expression: string,
+        mode: DndVttModels.Vtt.DndRollMode,
+        purpose = '',
+        characterId: string | null = null,
+        /** told whether it went through, so a box can keep what was typed until it did */
+        done?: (ok: boolean) => void,
+      ): void {
         const tableId = store.tableId();
         if (!tableId) return;
-        transport.command(tableId, { type: 'dice.roll', expression, mode, audience, command_id: newId() }).subscribe({
+        const body: DndVttModels.Vtt.VttCommandBody = { type: 'dice.roll', expression, mode, command_id: newId() };
+        if (purpose.trim()) body.purpose = purpose.trim();
+        if (characterId) body.character_id = characterId;
+        transport.command(tableId, body).subscribe({
+          next: () => done?.(true),
           error: (error: unknown) => {
             const why = isVttError(error) && error.message ? `: ${error.message}` : '';
             notifications.open({ message: `Couldn't roll${why}`, state: 'error' });
+            done?.(false);
           },
         });
       },
@@ -49,16 +58,7 @@ export function withDndDice() {
         const subscription = store.systemFeed.subscribe((event) => {
           if (event.type === 'load') {
             const system = event.system as DndTableSystem | null;
-            patchState(store, {
-              diceRolls: system?.diceRolls ?? [],
-              play: system?.play ?? DndVttModels.Dice.DND_PLAY_DEFAULT,
-            });
-            return;
-          }
-          if (event.name === 'dice.rolled') {
-            const roll = event.payload as Roll;
-            const others = store.diceRolls().filter((r) => r.id !== roll.id);
-            patchState(store, { diceRolls: [roll, ...others].slice(0, KEPT), lastDiceRoll: roll });
+            patchState(store, { play: system?.play ?? DndVttModels.Dice.DND_PLAY_DEFAULT });
             return;
           }
           if (event.name === 'play.updated') {
@@ -72,17 +72,18 @@ export function withDndDice() {
 }
 
 /**
- * What the table shares beyond the map: measures, dice rolls, the campaign's play settings and its clock. One
- * feature, since signalStore takes at most 15
+ * What the table shares beyond the map: measures, dice rolls, the campaign's play settings, its clock and its log.
+ * One feature, since signalStore takes at most 15
  */
 export function withDndShared() {
   return signalStoreFeature(
     {
-      state: type<{ tableId: string | null; scene: VttScene | null; userId: string | null }>(),
+      state: type<{ tableId: string | null; scene: VttScene | null; userId: string | null; role: VttRole | null }>(),
       props: type<{ systemFeed: Observable<VttSystemFeed> }>(),
     },
     withDndMeasures(),
     withDndDice(),
     withDndClock(),
+    withDndLog(),
   );
 }

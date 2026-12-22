@@ -1,0 +1,145 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+:host {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.dnd-log-scroller {
+  display: flex;
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--g-spacing-xs);
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-log-older {
+  display: flex;
+  justify-content: center;
+}
+
+.dnd-log-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-sm);
+  list-style: none;
+}
+
+// every entry: its meta line, then what it says, both from the start edge
+.dnd-log-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+}
+
+.dnd-log-meta,
+.dnd-log-row,
+.dnd-log-roll-row,
+.dnd-log-divider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-log-divider {
+  justify-content: center;
+  padding-top: var(--g-spacing-xs);
+  border-top: thin solid var(--g-color-outline-variant);
+}
+
+.dnd-log-chat {
+  max-width: 85%;
+}
+
+.dnd-log-chat.dnd-log-mine {
+  align-items: flex-end;
+  align-self: flex-end;
+}
+
+.dnd-log-bubble {
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface-container-high, color-mix(in srgb, var(--g-color-on-surface) 8%, transparent));
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.dnd-log-mine .dnd-log-bubble {
+  background: var(--g-color-primary-container, color-mix(in srgb, var(--g-color-primary) 20%, transparent));
+}
+
+.dnd-log-menu {
+  --mat-icon-button-state-layer-size: 1.75rem;
+
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}
+
+.dnd-log-roll {
+  position: relative;
+  padding: var(--g-spacing-xs) var(--g-spacing-sm);
+  border: thin solid var(--g-color-outline-variant);
+  border-radius: 0.75rem;
+}
+
+// a natural 20 or 1: a thick bar down the start edge, the total in the same color
+.dnd-log-crit {
+  border-inline-start: 0.25rem solid var(--g-color-success, var(--g-color-primary));
+}
+
+.dnd-log-fumble {
+  border-inline-start: 0.25rem solid var(--g-color-error);
+}
+
+.dnd-log-expand {
+  position: absolute;
+  top: var(--g-spacing-xs);
+  right: var(--g-spacing-xs);
+}
+
+// each die in a small box, so the dice read apart from the numbers added
+.dnd-log-die {
+  min-width: 1.5em;
+  padding: 0 0.25em;
+  border: thin solid var(--g-color-outline);
+  border-radius: 0.25rem;
+  text-align: center;
+}
+
+.dnd-log-dropped {
+  opacity: 0.6;
+}
+
+.dnd-log-breakdown {
+  margin: 0;
+  padding-inline-start: var(--g-spacing-md);
+}
+
+// a fight's entries: a rule down their start edge, beside the In combat divider
+.dnd-log-fight:not(.dnd-log-crit, .dnd-log-fumble) {
+  border-inline-start: medium solid var(--g-color-outline-variant);
+  padding-inline-start: var(--g-spacing-xs);
+}
+
+.dnd-log-edit {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-log-newest {
+  position: absolute;
+  bottom: var(--g-spacing-sm);
+  left: 50%;
+  transform: translateX(-50%);
+}

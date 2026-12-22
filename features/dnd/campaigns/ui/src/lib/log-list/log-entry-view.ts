@@ -1,0 +1,157 @@
+import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+
+type Entry = DndCampaignModels.Log.CampaignLogEntry;
+type Member = DndCampaignModels.Campaigns.CampaignMember;
+type Term = DndCampaignModels.Log.LogDiceTerm;
+
+/** How an entry is drawn: a chat bubble, a roll's card, or a one-line note (spells, items, rests, the clock) */
+export type LogEntryStyle = 'chat' | 'roll' | 'note';
+
+/** One term of a roll's breakdown row: its sign, each die (or the number), and where it came from */
+export interface LogTermView {
+  /** "+", "−"; none on a first term that adds */
+  sign: string;
+  dice: { value: number; dropped: boolean }[];
+  /** a number's own text */
+  value: string | null;
+  label: string;
+  /** the expand's line: "1d20, advantage: 17 (4 dropped)", "DEX: +3" */
+  detail: string;
+}
+
+export interface LogEntryView {
+  entry: Entry;
+  style: LogEntryStyle;
+  /** the viewer wrote it */
+  mine: boolean;
+  /** deleted while the log was open */
+  deleted: boolean;
+  /** "to Cass and you"; empty for everyone */
+  whisperTo: string;
+  /** a roll or a note only some see: "Only you", "You and the DMs", "DMs only" */
+  privacy: string;
+  /** a roll's: what it's for ("Manual roll", "Fireball damage"), its terms and total */
+  title: string;
+  /** what was rolled, without where each part came from: "1d20 + 1d4 + @DEX" */
+  rolled: string;
+  terms: LogTermView[];
+  total: number | null;
+  /** a roll that counts one d20 and rolled a natural 20 or 1 */
+  natural: 'crit' | 'fumble' | null;
+  /** the first of a fight's entries: a divider goes above it */
+  fightStarts: boolean;
+  /** the first of a day's entries: its date goes above it */
+  dayStarts: boolean;
+  icon: string;
+  canEdit: boolean;
+  canDelete: boolean;
+  canReply: boolean;
+}
+
+function memberName(members: readonly Member[], userId: string, viewerId: string | null): string {
+  if (userId === viewerId) return 'you';
+  return members.find((m) => m.user_id === userId)?.username ?? 'someone';
+}
+
+function privacyOf(entry: Entry, mine: boolean): string {
+  switch (entry.audience) {
+    case 'self':
+      return mine ? 'Only you' : 'Only them';
+    case 'self_dms':
+      return mine ? 'You and the DMs' : 'Them and the DMs';
+    case 'dms':
+      return 'DMs only';
+    default:
+      return '';
+  }
+}
+
+function termView(term: Term, first: boolean): LogTermView {
+  const sign = term.sign < 0 ? '−' : first ? '' : '+';
+  const label = term.label ?? '';
+  if (!term.sides) {
+    const value = String(term.value ?? 0);
+    return { sign, dice: [], value, label, detail: `${label || 'Bonus'}: ${term.sign < 0 ? '−' : '+'}${value}` };
+  }
+  const rolls = term.rolls ?? [];
+  const dropped = term.dropped ?? [];
+  const dice = rolls.map((value, i) => ({ value, dropped: dropped.includes(i) }));
+  const kept = dice.filter((d) => !d.dropped).map((d) => d.value);
+  const gone = dice.filter((d) => d.dropped).map((d) => d.value);
+  const keep = term.keep && term.count !== 1 ? `${term.keep}${term.keep_count ?? 1}` : '';
+  const name = `${term.count}d${term.sides}${keep}${label ? `, ${label}` : ''}`;
+  const left = gone.length ? ` (${gone.join(', ')} dropped)` : '';
+  return { sign, dice, value: null, label, detail: `${name}: ${kept.join(', ')}${left}` };
+}
+
+function rolledOf(terms: readonly Term[]): string {
+  return terms
+    .map((term, i) => {
+      const keep = term.keep && term.count !== 1 ? `${term.keep}${term.keep_count ?? 1}` : '';
+      const text = term.sides
+        ? `${term.count}d${term.sides}${keep}`
+        : term.ref
+          ? `@${term.ref}`
+          : String(term.value ?? 0);
+      if (i === 0) return term.sign < 0 ? `-${text}` : text;
+      return `${term.sign < 0 ? '-' : '+'} ${text}`;
+    })
+    .join(' ');
+}
+
+function titleOf(entry: Entry): string {
+  const payload = entry.payload;
+  if (payload.purpose) return payload.purpose;
+  return payload.source === 'dice' ? 'Manual roll' : 'Roll';
+}
+
+/** a day's key in the viewer's time zone, given by the caller's date pipe */
+export type DayOf = (iso: string) => string;
+
+/** The entries as the list draws them, oldest first */
+export function logEntryViews(
+  entries: readonly Entry[],
+  options: {
+    deleted: readonly string[];
+    viewerId: string | null;
+    members: readonly Member[];
+    dm: boolean;
+    replies: boolean;
+    dayOf: DayOf;
+  },
+): LogEntryView[] {
+  return entries.map((entry, i) => {
+    const mine = !!entry.user_id && entry.user_id === options.viewerId;
+    const style: LogEntryStyle = entry.kind === 'chat' ? 'chat' : entry.kind === 'rolls' ? 'roll' : 'note';
+    const roll = style === 'roll' && !!entry.payload.terms?.length;
+    const d20 = roll ? DndCampaignModels.Log.naturalD20(entry) : null;
+    const whisper = entry.audience === 'users';
+    const names = entry.recipients.map((id) => memberName(options.members, id, options.viewerId));
+    const previous = entries[i - 1];
+    return {
+      entry,
+      style,
+      mine,
+      deleted: options.deleted.includes(entry.id),
+      whisperTo: whisper ? `to ${names.join(', ')}` : '',
+      privacy: whisper ? '' : privacyOf(entry, mine),
+      title: titleOf(entry),
+      rolled: rolledOf(entry.payload.terms ?? []),
+      terms: roll ? (entry.payload.terms ?? []).map((t, j) => termView(t, j === 0)) : [],
+      total: roll ? (entry.payload.total ?? null) : null,
+      natural: d20 === 20 ? 'crit' : d20 === 1 ? 'fumble' : null,
+      fightStarts: !!entry.encounter_id && entry.encounter_id !== previous?.encounter_id,
+      dayStarts: !previous || options.dayOf(previous.created_at) !== options.dayOf(entry.created_at),
+      icon: DndCampaignModels.Log.LOG_KIND_LABELS[entry.kind].icon,
+      canEdit: style === 'chat' && mine,
+      canDelete: style === 'chat' && (mine || options.dm),
+      canReply: style === 'chat' && whisper && options.replies,
+    };
+  });
+}
+
+/** A whisper's reply goes to its sender and the other recipients, not the viewer */
+export function replyTo(entry: Entry, viewerId: string | null): string[] {
+  const everyone = [entry.user_id, ...entry.recipients].filter((id): id is string => !!id && id !== viewerId);
+  return [...new Set(everyone)];
+}

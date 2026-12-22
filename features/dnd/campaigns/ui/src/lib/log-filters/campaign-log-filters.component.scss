@@ -1,0 +1,6 @@
+// filled while filtering, as the toolbar fills an open panel's button
+.dnd-log-filtering {
+  --mat-icon-button-icon-color: var(--g-color-on-primary-container, var(--g-color-primary));
+
+  background: var(--g-color-primary-container, color-mix(in srgb, var(--g-color-primary) 20%, transparent));
+}

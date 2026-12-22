@@ -1,11 +1,4 @@
-<section class="dnd-vtt-dice" aria-label="Dice">
-  <header class="dnd-vtt-dice-row" libVttPanelHandle>
-    <h3 class="g-text-h3 m-0 grow">Dice</h3>
-    <lib-vtt-panel-move />
-    <button mat-icon-button type="button" matTooltip="Close dice" aria-label="Close dice" (click)="dismiss.emit()">
-      <mat-icon>close</mat-icon>
-    </button>
-  </header>
+<lib-vtt-panel-frame class="dnd-vtt-dice" label="Dice" title="Dice" closeLabel="Close dice" (dismiss)="dismiss.emit()">
   <form class="dnd-vtt-dice-form" [formRoot]="diceForm">
     <div class="dnd-vtt-dice-buttons" role="group" aria-label="Add a die">
       @for (sides of dice; track sides) {
@@ -38,6 +31,12 @@
         <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
       </mat-button-toggle-group>
     }
+    <mat-form-field>
+      <mat-label>Rolling for</mat-label>
+      <input matInput autocomplete="off" placeholder="Manual roll" [formField]="diceForm.purpose" />
+      <mat-hint>Like Stealth or Fireball damage</mat-hint>
+      <mat-error>At most 100 characters</mat-error>
+    </mat-form-field>
     <div class="dnd-vtt-dice-row">
       <button mat-flat-button type="submit">Roll</button>
       <button mat-stroked-button type="button" (click)="showAverage()">Average</button>
@@ -63,13 +62,13 @@
     <ul class="dnd-vtt-dice-list">
       @for (item of lines(); track item.roll.id) {
         <li class="dnd-vtt-dice-roll">
-          <span class="g-text-body-strong">{{ item.who }}: {{ item.roll.total }}</span>
+          <span class="g-text-body-strong">{{ item.who }}, {{ item.purpose }}: {{ item.total }}</span>
           <span class="g-text-body-sm">{{ item.line }}</span>
-          @if (item.roll.mode !== 'normal') {
-            <span class="g-text-body-sm">With {{ item.roll.mode }}</span>
+          @if (item.mode !== 'normal') {
+            <span class="g-text-body-sm">With {{ item.mode }}</span>
           }
-          @if (item.to.value !== 'everyone') {
-            <span class="g-text-label-sm">{{ item.to.label }}</span>
+          @if (item.to) {
+            <span class="g-text-label-sm">{{ item.to }}</span>
           }
         </li>
       }
@@ -77,4 +76,10 @@
   } @else {
     <p class="g-text-body-sm m-0">No rolls yet.</p>
   }
-</section>
+  <div class="dnd-vtt-dice-row">
+    <button mat-button type="button" (click)="openLog.emit()">
+      <mat-icon>forum</mat-icon>
+      Open in log
+    </button>
+  </div>
+</lib-vtt-panel-frame>

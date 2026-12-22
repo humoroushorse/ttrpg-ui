@@ -30,7 +30,7 @@
                     }
                   </div>
                 </td>
-                <td>{{ editor.added_at | date: 'mediumDate' }}</td>
+                <td>{{ editor.added_at | sharedDate: 'mediumDate' }}</td>
                 <td>
                   <button
                     mat-icon-button
@@ -83,7 +83,7 @@
       @if (pending(); as offer) {
         <div class="flex flex-row flex-wrap items-center gap-2">
           <p class="g-text-body m-0 grow">
-            Offered to {{ offer.to_username ?? 'someone' }} until {{ offer.expires_at | date: 'medium' }}.
+            Offered to {{ offer.to_username ?? 'someone' }} until {{ offer.expires_at | sharedDate: 'medium' }}.
           </p>
           <button mat-stroked-button type="button" [disabled]="saving()" (click)="onCancelOffer()">
             Cancel the offer

@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { SharedCoreServiceConfig, SHARED_CORE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/core/models';
 import { debounceTime, fromEvent } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SharedScreenService } from '@ttrpg-ui/shared/layout/data-access';
 
 @Injectable({
   providedIn: 'root',
@@ -27,10 +28,9 @@ export class SharedCoreService {
 
   private sidenavOpened = signal<boolean>(false);
 
-  public sidenavMode = computed<'side' | 'over'>(() => {
-    // 768 is tailwindcss 'md' screen size
-    return this.getPageWidth()() > 768 ? 'side' : 'over'; // TODO: make configurable by app?
-  });
+  private readonly screen = inject(SharedScreenService);
+  /** beside the page when wide (64rem, SharedScreenService), over it below, as the table's dock does */
+  public sidenavMode = computed<'side' | 'over'>(() => (this.screen.profile() === 'wide' ? 'side' : 'over'));
 
   constructor() {
     if (this.isBrowser) {

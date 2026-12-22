@@ -1,31 +1,10 @@
-import type { DndRollMode } from './encounter.model';
 /** Who sees a dice panel roll or a shown measure: everyone, the caller and the DMs, or the caller alone */
 export type DndShare = 'everyone' | 'dms' | 'self';
 export const DND_SHARES: readonly DndShare[] = ['everyone', 'dms', 'self'];
-/** One term of a roll: dice with what each rolled, or a number (go_dnd `VttDiceTerm`) */
-export interface VttDiceTermSchema {
-  sign: 1 | -1;
-  count?: number;
-  sides?: number;
-  rolls?: number[];
-  /** with advantage or disadvantage: which of the two d20s counted */
-  kept?: number;
-  value?: number;
-}
-/** A dice panel roll (go_dnd `VttDiceRoll`); dice.rolled's payload */
-export interface VttDiceRollSchema {
-  id: string;
-  user_id: string;
-  /** who rolled it */
-  name: string;
-  /** tidied: "1d8 + 3d10 + 4" */
-  expression: string;
-  mode: DndRollMode;
-  terms: VttDiceTermSchema[];
-  total: number;
-  audience: DndShare;
-  created_at: string;
-}
+import type { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+
+/** One term of a roll, as the campaign log carries it (go_dnd `VttDiceTerm`) */
+export type VttDiceTermSchema = DndCampaignModels.Log.LogDiceTerm;
 /** A part of the day's role: items that recharge at dawn or dusk do so at its start */
 export type DndDayRole = 'dawn' | 'dusk';
 /** A part of the day, from start (minutes after midnight, a quarter hour) to the next part's */

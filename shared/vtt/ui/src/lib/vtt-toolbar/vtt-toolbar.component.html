@@ -60,12 +60,14 @@
           type="button"
           [class.vtt-toolbar-current]="p.shown"
           [attr.aria-pressed]="p.shown"
-          [attr.aria-label]="p.label"
+          [attr.aria-label]="p.badge ? p.label + ', ' + p.badge + ' new' : p.label"
           [matTooltip]="p.label"
           matTooltipPosition="right"
           (click)="panelShownChange.emit({ id: p.id, shown: !p.shown })"
         >
-          <mat-icon>{{ p.icon }}</mat-icon>
+          <mat-icon [matBadge]="p.badge || null" [matBadgeHidden]="!p.badge" matBadgeSize="small">{{
+            p.icon
+          }}</mat-icon>
         </button>
       }
       @if (closeAllShown()) {

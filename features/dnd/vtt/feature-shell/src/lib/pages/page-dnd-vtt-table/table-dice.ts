@@ -1,56 +1,39 @@
-import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
 import { VttPanelToggle } from '@ttrpg-ui/shared/vtt/ui';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { combatantFace, DndRollAsked, DndVttRollPromptService } from '@ttrpg-ui/features/dnd/vtt/ui';
-type Share = DndVttModels.Dice.DndShare;
+import { TableLog } from './table-log';
 type Mode = DndVttModels.Vtt.DndRollMode;
 export const DICE_PANEL = 'dice';
-/** the panel's choices, kept in this browser */
-const SHARE_KEY = 'vtt.dice.share';
+/** Clear after rolling, kept in this browser; who sees a roll is the viewer's own on the server (the log's) */
 const CLEAR_KEY = 'vtt.dice.clear-after';
 /**
- * The dice panel's place on the page (open from the toolbar, who sees a roll, Clear after rolling), the rolls
- * announced, and the game's rolls when the campaign's players roll their own: a prompt before initiative goes in.
+ * The dice panel's place on the page (open from the toolbar, Clear after rolling), and the game's rolls when the
+ * campaign's players roll their own: a prompt before initiative goes in. Rolls come back as log entries, which the
+ * log announces (TableLog).
  */
 @Injectable()
 export class TableDice {
   private readonly store = inject(DndVttTableStore);
   private readonly settings = inject(VttSettingsService);
   private readonly storage = inject(SharedLocalStorageService);
-  private readonly announcer = inject(LiveAnnouncer);
   private readonly prompts = inject(DndVttRollPromptService);
+  private readonly tableLog = inject(TableLog);
   readonly open = computed(() => this.settings.openPanels().includes(DICE_PANEL));
   readonly panelToggles = computed<VttPanelToggle[]>(() => [
     { id: DICE_PANEL, label: 'Dice', icon: 'casino', shown: this.open() },
   ]);
-  readonly share = signal<Share>(
-    DndVttModels.Dice.DND_SHARES.find((s) => s === this.storage.getPersistent<Share>(SHARE_KEY)) ?? 'everyone',
-  );
   readonly clearAfter = signal(this.storage.getPersistent<boolean>(CLEAR_KEY) === true);
-  constructor() {
-    effect(() => {
-      const roll = this.store.lastDiceRoll();
-      if (!roll) return;
-      untracked(() => {
-        const who = roll.user_id === this.store.userId() ? 'You' : roll.name;
-        void this.announcer.announce(`${who} rolled ${roll.expression}: ${roll.total}`, 'polite');
-      });
-    });
-  }
-  setShare(share: Share): void {
-    this.share.set(share);
-    this.storage.setPersistent(SHARE_KEY, share);
-  }
   setClearAfter(clearAfter: boolean): void {
     this.clearAfter.set(clearAfter);
     this.storage.setPersistent(CLEAR_KEY, clearAfter);
   }
-  roll(expression: string, mode: Mode): void {
-    this.store.rollDice(expression, mode, this.share());
+  /** as the character the viewer speaks as in the log, for its @DEX */
+  roll(expression: string, mode: Mode, purpose = '', done?: (ok: boolean) => void): void {
+    this.store.rollDice(expression, mode, purpose, this.tableLog.speakingAs(), done);
   }
   /** With the campaign's players rolling their own, what they rolled first; a row left to the app goes as one */
   rollInitiative(combatantIds: string[], mode: Mode, fight = this.store.encounter()): void {

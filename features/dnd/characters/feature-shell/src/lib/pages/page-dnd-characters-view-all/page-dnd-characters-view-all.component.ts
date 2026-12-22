@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +14,7 @@ import { reconcileLayout, toSavedLayout } from '@ttrpg-ui/shared/table/util';
 import { titleWords } from '@ttrpg-ui/shared/util';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndCharacterApiService, DndCharactersStore } from '@ttrpg-ui/features/dnd/characters/data-access';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 
 type Character = DndCharacterModels.Characters.CharacterSchema;
 type IncomingTransfer = DndCharacterModels.Characters.IncomingTransfer;
@@ -57,7 +57,7 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
 @Component({
   selector: 'lib-page-dnd-characters-view-all',
   imports: [
-    DatePipe,
+    SharedDatePipe,
     RouterLink,
     MatButtonModule,
     MatCardModule,

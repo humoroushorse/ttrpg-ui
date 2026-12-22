@@ -1,0 +1,75 @@
+@use 'shared/scss/tokens/elevation';
+
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+:host {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.vtt-panel-frame {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: var(--g-spacing-sm) var(--g-spacing-md);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-xs);
+  @include elevation.raised;
+
+  // the dock's tab is its card
+  &.vtt-panel-frame-docked {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  // no title to push them over: the header's buttons stay at the end
+  &.vtt-panel-frame-docked .vtt-panel-frame-header {
+    justify-content: flex-end;
+  }
+}
+
+.vtt-panel-frame-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+.vtt-panel-frame-title {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+// what the panel says, scrolling under the header; its children are spaced as the panels always were
+.vtt-panel-frame-body {
+  display: flex;
+  overflow: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+// a corner to drag the size from: faint until pointed at
+.vtt-panel-frame-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1rem;
+  height: 1rem;
+  border-right: medium solid var(--g-color-outline);
+  border-bottom: medium solid var(--g-color-outline);
+  border-bottom-right-radius: 0.75rem;
+  cursor: nwse-resize;
+  opacity: 0.4;
+  touch-action: none;
+
+  &:hover {
+    opacity: 1;
+  }
+}

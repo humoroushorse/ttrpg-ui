@@ -10,7 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { VttToken } from '@ttrpg-ui/shared/vtt/models';
-import { VttPanelHandleDirective, VttPanelMoveComponent } from '@ttrpg-ui/shared/vtt/ui';
+import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { canEditPlay, playHealth, playTarget, sheetLink } from '../play';
 import { DndVttSwatchComponent } from '../swatch/dnd-vtt-swatch.component';
@@ -45,6 +45,7 @@ export interface DndVttPassage {
 @Component({
   selector: 'lib-dnd-vtt-token-card',
   imports: [
+    VttPanelFrameComponent,
     DndVttSwatchComponent,
     FormField,
     FormRoot,
@@ -57,8 +58,6 @@ export interface DndVttPassage {
     NgTemplateOutlet,
     RouterLink,
     TitleCasePipe,
-    VttPanelHandleDirective,
-    VttPanelMoveComponent,
   ],
   templateUrl: './dnd-vtt-token-card.component.html',
   styleUrl: './dnd-vtt-token-card.component.scss',

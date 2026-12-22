@@ -1,0 +1,195 @@
+<div class="dnd-log-scroller" #scroller (scroll)="scrolled()">
+  @if (more()) {
+    <div class="dnd-log-older">
+      <button mat-button type="button" [disabled]="loading()" (click)="loadOlder.emit()">Load older entries</button>
+    </div>
+  }
+  @if (loading() && !views().length) {
+    <mat-spinner diameter="24" aria-label="Loading the log" />
+  } @else if (!views().length) {
+    <p class="g-text-body-sm m-0">{{ emptyText() }}</p>
+  }
+  <ol class="dnd-log-list" role="log" aria-label="Log" [attr.aria-busy]="loading()">
+    @for (view of views(); track view.entry.id) {
+      @if (view.dayStarts) {
+        <li class="dnd-log-divider g-text-label-sm" role="separator">
+          {{ view.entry.created_at | sharedDate: 'fullDate' }}
+        </li>
+      }
+      @if (view.fightStarts) {
+        <li class="dnd-log-divider g-text-label-sm" role="separator">
+          <mat-icon inline aria-hidden="true">swords</mat-icon>
+          In combat
+        </li>
+      }
+      <li
+        class="dnd-log-entry"
+        [class.dnd-log-chat]="view.style === 'chat'"
+        [class.dnd-log-mine]="view.mine && view.style === 'chat'"
+        [class.dnd-log-roll]="view.style === 'roll'"
+        [class.dnd-log-crit]="view.natural === 'crit'"
+        [class.dnd-log-fumble]="view.natural === 'fumble'"
+        [class.dnd-log-fight]="!!view.entry.encounter_id"
+      >
+        <div class="dnd-log-meta g-text-label-sm">
+          @if (view.style === 'note') {
+            <mat-icon inline aria-hidden="true">{{ view.icon }}</mat-icon>
+          }
+          @if (view.entry.kind !== 'combat') {
+            <span>{{ view.mine ? 'You' : view.entry.speaker }}</span>
+          }
+          @if (view.whisperTo) {
+            <mat-icon inline aria-hidden="true">lock</mat-icon>
+            <span>Whisper {{ view.whisperTo }}</span>
+          }
+          @if (view.privacy) {
+            <mat-icon inline aria-hidden="true">visibility_off</mat-icon>
+            <span>{{ view.privacy }}</span>
+          }
+          <time
+            tabindex="0"
+            [attr.datetime]="view.entry.created_at"
+            [matTooltip]="view.entry.created_at | sharedDate: 'medium'"
+            >{{ view.entry.created_at | sharedDate: 'shortTime' }}</time
+          >
+          @if (!view.deleted && (view.canEdit || view.canDelete || view.canReply)) {
+            <button
+              mat-icon-button
+              type="button"
+              class="dnd-log-menu"
+              matTooltip="Message options"
+              aria-label="Message options"
+              [matMenuTriggerFor]="messageMenu"
+              [matMenuTriggerData]="{ view }"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+          }
+        </div>
+        @switch (view.style) {
+          @case ('chat') {
+            @if (view.deleted) {
+              <p class="dnd-log-bubble g-text-body m-0"><em>Message deleted</em></p>
+            } @else if (editing() === view.entry.id) {
+              <form class="dnd-log-edit" #editElement [formRoot]="editForm">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>Message</mat-label>
+                  <textarea
+                    matInput
+                    rows="2"
+                    [formField]="editForm.body"
+                    (keydown.enter)="enter($event, editElement)"
+                    (keydown.escape)="cancelEdit()"
+                  ></textarea>
+                  <mat-error>A message, up to 2,000 characters</mat-error>
+                </mat-form-field>
+                <div class="dnd-log-row">
+                  <button mat-flat-button type="submit">Save</button>
+                  <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
+                </div>
+              </form>
+            } @else {
+              <p class="dnd-log-bubble g-text-body m-0">
+                {{ view.entry.body }}
+                @if (view.entry.edited_at) {
+                  <span class="g-text-label-sm">(edited)</span>
+                }
+              </p>
+            }
+          }
+          @case ('roll') {
+            @if (view.terms.length) {
+              <p class="g-text-body m-0">
+                <strong>{{ view.title }}</strong>
+              </p>
+              <p class="g-text-label-sm m-0" aria-hidden="true">Rolled {{ view.rolled }}</p>
+              <!-- the body says it all for screen readers; the row is what's seen -->
+              <p class="cdk-visually-hidden">{{ view.entry.body }}</p>
+              <div class="dnd-log-roll-row g-text-body" aria-hidden="true">
+                @for (term of view.terms; track $index) {
+                  @if (term.sign) {
+                    <span>{{ term.sign }}</span>
+                  }
+                  @for (die of term.dice; track $index) {
+                    @if (die.dropped) {
+                      <s class="dnd-log-die dnd-log-dropped">{{ die.value }}</s>
+                    } @else {
+                      <span class="dnd-log-die">{{ die.value }}</span>
+                    }
+                  }
+                  @if (term.value !== null) {
+                    <span>{{ term.value }}</span>
+                  }
+                }
+                <span>=</span>
+                <strong
+                  [class.g-color-success]="view.natural === 'crit'"
+                  [class.g-color-error]="view.natural === 'fumble'"
+                  >{{ view.total }}</strong
+                >
+                @if (view.natural === 'crit') {
+                  <span class="g-text-label-sm g-color-success">Nat 20</span>
+                } @else if (view.natural === 'fumble') {
+                  <span class="g-text-label-sm g-color-error">Nat 1</span>
+                }
+              </div>
+              <button
+                mat-icon-button
+                type="button"
+                class="dnd-log-menu dnd-log-expand"
+                [matTooltip]="expanded().has(view.entry.id) ? 'Hide where it came from' : 'Show where it came from'"
+                [attr.aria-label]="
+                  expanded().has(view.entry.id) ? 'Hide where it came from' : 'Show where it came from'
+                "
+                [attr.aria-expanded]="expanded().has(view.entry.id)"
+                (click)="toggleBreakdown(view.entry.id)"
+              >
+                <mat-icon>{{ expanded().has(view.entry.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </button>
+              @if (expanded().has(view.entry.id)) {
+                <ul class="dnd-log-breakdown g-text-label-sm">
+                  @for (term of view.terms; track $index) {
+                    <li>{{ term.detail }}</li>
+                  }
+                </ul>
+              }
+            } @else {
+              <p class="g-text-body m-0">{{ view.entry.body }}</p>
+            }
+          }
+          @default {
+            <p class="g-text-body m-0">{{ view.entry.body }}</p>
+          }
+        }
+      </li>
+    }
+  </ol>
+</div>
+@if (unseen()) {
+  <button mat-flat-button type="button" class="dnd-log-newest" (click)="toNewest()">
+    <mat-icon>arrow_downward</mat-icon>
+    New entries
+  </button>
+}
+<mat-menu #messageMenu="matMenu">
+  <ng-template matMenuContent let-view="view">
+    @if (view.canReply) {
+      <button mat-menu-item type="button" (click)="replyToWhisper(view)">
+        <mat-icon>reply</mat-icon>
+        <span>Reply</span>
+      </button>
+    }
+    @if (view.canEdit) {
+      <button mat-menu-item type="button" (click)="startEdit(view)">
+        <mat-icon>edit</mat-icon>
+        <span>Edit</span>
+      </button>
+    }
+    @if (view.canDelete) {
+      <button mat-menu-item type="button" class="g-color-error" (click)="askRemove(view)">
+        <mat-icon>delete</mat-icon>
+        <span>Delete</span>
+      </button>
+    }
+  </ng-template>
+</mat-menu>

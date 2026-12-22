@@ -1,17 +1,10 @@
-<section class="dnd-vtt-layers" aria-label="Layers">
-  <header class="dnd-vtt-layers-header" libVttPanelHandle>
-    <h3 class="g-text-h3 m-0 grow">Layers</h3>
-    <lib-vtt-panel-move />
-    <button
-      mat-icon-button
-      type="button"
-      matTooltip="Close the layers"
-      aria-label="Close the layers"
-      (click)="dismiss.emit()"
-    >
-      <mat-icon>close</mat-icon>
-    </button>
-  </header>
+<lib-vtt-panel-frame
+  class="dnd-vtt-layers"
+  label="Layers"
+  title="Layers"
+  closeLabel="Close the layers"
+  (dismiss)="dismiss.emit()"
+>
   <p class="g-text-body-sm m-0">
     What your map shows. Hiding one hides it for you only.
     @if (gm()) {
@@ -53,4 +46,4 @@
   } @empty {
     <p class="g-text-body-sm m-0">Nothing on this scene's layers.</p>
   }
-</section>
+</lib-vtt-panel-frame>
