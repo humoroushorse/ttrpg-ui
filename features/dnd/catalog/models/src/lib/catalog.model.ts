@@ -56,6 +56,10 @@ export const catalogLink = (
   queryParams: { source: entry.source.slug },
 });
 
+/** A list row's link name: entries in several sources share a name, so it says which (Fighter, PHB (2024)) */
+export const catalogLinkLabel = (
+  entry: Pick<CatalogVersion, 'name' | 'dnd_version_year'> & { source: Pick<SourceRef, 'name_short'> },
+): string => `${entry.name}, ${entry.source.name_short} (${entry.dnd_version_year})`;
 /** The version an entry is: any entry has these (a spell's flags may be left out) */
 export type VersionOf = Pick<CatalogVersion, 'id' | 'name' | 'dnd_version_year'> &
   Partial<Pick<CatalogVersion, 'is_unearthed_arcana' | 'is_homebrew'>> & {

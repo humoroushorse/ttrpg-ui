@@ -17,6 +17,7 @@ import { titleWords } from '@ttrpg-ui/shared/util';
 import { DndReadingEntry, DndReadingListComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
 import { DndGlossaryModels } from '@ttrpg-ui/features/dnd/glossary/models';
 import { DndGlossaryApiService, DndGlossaryStore } from '@ttrpg-ui/features/dnd/glossary/data-access';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Glossary = DndGlossaryModels.Glossary.GlossarySchema;
 type Column = TableModels.ColumnDef<Glossary>;
@@ -119,6 +120,7 @@ export class PageDndGlossaryViewAllComponent {
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndGlossaryModels.Glossary.glossaryRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
 
   protected readonly view = signal<View>(this.localStorage.get<View>(VIEW_KEY) ?? 'reading');
   protected readonly search = signal('');

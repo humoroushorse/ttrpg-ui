@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatInputModule } from '@angular/material/input';
@@ -7,7 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { RouterModule } from '@angular/router';
-import { AuthService } from '@ttrpg-ui/features/auth/data-access';
+import { AuthService, LOGIN_FAILURE_MESSAGES, loginFailure } from '@ttrpg-ui/features/auth/data-access';
 import { Meta, Title } from '@angular/platform-browser';
 import { SharedCoreService } from '@ttrpg-ui/shared/core/data-access';
 
@@ -38,6 +39,9 @@ export class PageAuthLoginComponent implements OnInit {
   public p = this.authService.authGuardAuthAppLoginRoute();
 
   public hidePassword = true;
+  /** Why the last try failed, said under the form; null: none yet, or trying again */
+  protected readonly failure = signal<string | null>(null);
+  protected readonly busy = signal(false);
 
   public loginForm = new FormGroup({
     username: new FormControl<string>('', { validators: [Validators.required], nonNullable: true }),
@@ -53,9 +57,13 @@ export class PageAuthLoginComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.loginForm.valid) {
-      const value = this.loginForm.value;
-      this.authService.postSessionLogin(value.username as string, value.password as string);
-    }
+    if (this.loginForm.invalid || this.busy()) return;
+    const value = this.loginForm.getRawValue();
+    this.failure.set(null);
+    this.busy.set(true);
+    this.authService
+      .postSessionLogin(value.username, value.password)
+      .pipe(finalize(() => this.busy.set(false)))
+      .subscribe({ error: (error: unknown) => this.failure.set(LOGIN_FAILURE_MESSAGES[loginFailure(error)]) });
   }
 }

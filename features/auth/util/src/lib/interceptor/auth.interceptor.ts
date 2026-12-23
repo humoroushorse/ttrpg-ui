@@ -20,8 +20,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const platformId = inject(PLATFORM_ID);
   const isBrowser = isPlatformBrowser(platformId);
 
-  // Don't intercept refresh or logout requests
-  if (req.url.includes('/auth/session/refresh') || req.url.includes('/auth/session/logout')) {
+  // Don't intercept refresh or logout requests, or signing in: its 401 is a wrong password, not a lapsed session
+  if (
+    req.url.includes('/auth/session/refresh') ||
+    req.url.includes('/auth/session/logout') ||
+    req.url.includes('/auth/session/token')
+  ) {
     return next(req);
   }
 

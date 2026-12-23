@@ -11,6 +11,7 @@ import { reconcileLayout, toSavedLayout } from '@ttrpg-ui/shared/table/util';
 import { titleWords } from '@ttrpg-ui/shared/util';
 import { DndItemModels } from '@ttrpg-ui/features/dnd/items/models';
 import { DndItemsStore } from '@ttrpg-ui/features/dnd/items/data-access';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Item = DndItemModels.Items.ItemSchema;
 type Column = TableModels.ColumnDef<Item>;
@@ -118,6 +119,7 @@ export class PageDndItemsViewAllComponent {
 
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndItemModels.Items.itemRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
 
   constructor() {

@@ -16,6 +16,7 @@ import { reconcileLayout, toSavedLayout } from '@ttrpg-ui/shared/table/util';
 import { DndReadingEntry, DndReadingListComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
 import { DndConditionModels } from '@ttrpg-ui/features/dnd/conditions/models';
 import { DndConditionApiService, DndConditionsStore } from '@ttrpg-ui/features/dnd/conditions/data-access';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Condition = DndConditionModels.Conditions.ConditionSchema;
 type Column = TableModels.ColumnDef<Condition>;
@@ -110,6 +111,7 @@ export class PageDndConditionsViewAllComponent {
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndConditionModels.Conditions.conditionRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
 
   protected readonly view = signal<View>(this.localStorage.get<View>(VIEW_KEY) ?? 'reading');
   protected readonly search = signal('');

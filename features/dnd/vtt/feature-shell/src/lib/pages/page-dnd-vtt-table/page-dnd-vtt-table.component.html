@@ -219,7 +219,7 @@
     }
     <ng-template #layersPanel>
       <lib-dnd-vtt-layers-panel
-        class="dnd-vtt-layers"
+        class="g-floating-panel g-floating-panel-compact dnd-vtt-layers"
         [libVttPanel]="settings.panels()['layers']"
         libVttPanelId="layers"
         (libVttPanelChange)="settings.setPanel('layers', $event)"
@@ -237,7 +237,7 @@
     }
     <ng-template #tokenListPanel>
       <lib-vtt-token-list
-        class="dnd-vtt-token-list"
+        class="g-floating-panel g-floating-panel-compact dnd-vtt-token-list"
         [libVttPanel]="settings.panels()['token-list']"
         libVttPanelId="token-list"
         (libVttPanelChange)="settings.setPanel('token-list', $event)"
@@ -256,7 +256,7 @@
     }
     <ng-template #activeSpellsPanel>
       <lib-dnd-vtt-active-spells
-        class="dnd-vtt-active-spells"
+        class="g-floating-panel g-floating-panel-compact dnd-vtt-active-spells"
         [libVttPanel]="settings.panels()['active-spells']"
         libVttPanelId="active-spells"
         (libVttPanelChange)="settings.setPanel('active-spells', $event)"
@@ -275,7 +275,7 @@
     }
     <ng-template #dicePanel>
       <lib-dnd-vtt-dice
-        class="dnd-vtt-dice"
+        class="g-floating-panel dnd-vtt-dice"
         [libVttPanel]="settings.panels()['dice']"
         libVttPanelId="dice"
         (libVttPanelChange)="settings.setPanel('dice', $event)"
@@ -295,7 +295,7 @@
     }
     <ng-template #logPanel>
       <lib-dnd-vtt-log
-        class="dnd-vtt-log"
+        class="g-floating-panel dnd-vtt-log"
         [libVttPanel]="settings.panels()['log']"
         libVttPanelId="log"
         (libVttPanelChange)="settings.setPanel('log', $event)"
@@ -331,7 +331,7 @@
       @if (store.encounter() ?? store.fightsElsewhere()[0] ?? null; as fight) {
         <!-- hidden, not removed, so it still announces each turn -->
         <lib-dnd-vtt-initiative
-          class="dnd-vtt-initiative"
+          class="g-floating-panel dnd-vtt-initiative"
           [class.dnd-vtt-closed]="!tablePanels.trackerShown()"
           [libVttPanel]="settings.panels()['initiative']"
           libVttPanelId="initiative"
@@ -357,7 +357,7 @@
     </ng-template>
     @if (store.selected(); as token) {
       <lib-dnd-vtt-token-card
-        class="dnd-vtt-token"
+        class="g-floating-panel dnd-vtt-token"
         [libVttPanel]="settings.panels()['frame']"
         libVttPanelId="frame"
         (libVttPanelChange)="settings.setPanel('frame', $event)"
@@ -422,7 +422,7 @@
     } @else if (store.selectedTokens().length > 1) {
       <!-- in the frame's place, where the frame was moved to -->
       <lib-dnd-vtt-selection-bar
-        class="dnd-vtt-token"
+        class="g-floating-panel dnd-vtt-token"
         [libVttPanel]="settings.panels()['frame']"
         libVttPanelId="frame"
         (libVttPanelChange)="settings.setPanel('frame', $event)"
@@ -445,7 +445,7 @@
     <ng-template #statusPanel>
       @if (store.selected(); as token) {
         <lib-dnd-vtt-status-panel
-          class="dnd-vtt-status"
+          class="g-floating-panel g-floating-panel-compact dnd-vtt-status"
           [libVttPanel]="settings.panels()['status']"
           libVttPanelId="status"
           (libVttPanelChange)="settings.setPanel('status', $event)"
@@ -470,7 +470,7 @@
     }
     <ng-template #dmToolsPanel>
       <lib-dnd-vtt-gm-panel
-        class="dnd-vtt-gm"
+        class="g-floating-panel dnd-vtt-gm"
         [libVttPanel]="settings.panels()['dm-tools']"
         libVttPanelId="dm-tools"
         (libVttPanelChange)="settings.setPanel('dm-tools', $event)"
@@ -573,7 +573,7 @@
     }
     <ng-template #statBlockPanel>
       <lib-dnd-vtt-stat-block
-        class="dnd-vtt-stat-block"
+        class="g-floating-panel dnd-vtt-stat-block"
         [libVttPanel]="settings.panels()['stat-block']"
         libVttPanelId="stat-block"
         (libVttPanelChange)="settings.setPanel('stat-block', $event)"
@@ -586,7 +586,7 @@
     }
     <ng-template #trayPanel>
       <lib-dnd-vtt-player-tray
-        class="dnd-vtt-tray"
+        class="g-floating-panel g-floating-panel-compact dnd-vtt-tray"
         [libVttPanel]="settings.panels()['tray']"
         libVttPanelId="tray"
         (libVttPanelChange)="settings.setPanel('tray', $event)"
@@ -668,21 +668,17 @@
     }
   </mat-menu>
   @if (status === 'loading') {
-    <div class="dnd-vtt-message" role="status">
-      <div class="dnd-vtt-message-card">
-        <mat-spinner diameter="40" aria-label="Opening the table" />
-        <p class="g-text-body m-0">Opening the table…</p>
-      </div>
-    </div>
+    <lib-dnd-vtt-table-message [live]="true">
+      <mat-spinner diameter="40" aria-label="Opening the table" />
+      <p class="g-text-body m-0">Opening the table…</p>
+    </lib-dnd-vtt-table-message>
   } @else if (status === 'gone') {
-    <div class="dnd-vtt-message">
-      <div class="dnd-vtt-message-card">
-        <p class="g-text-body m-0">{{ store.goneReason() }}</p>
-        <a mat-stroked-button routerLink="/dnd/campaigns">Campaigns</a>
-      </div>
-    </div>
+    <lib-dnd-vtt-table-message>
+      <p class="g-text-body m-0">{{ store.goneReason() }}</p>
+      <a mat-stroked-button routerLink="/dnd/campaigns">Campaigns</a>
+    </lib-dnd-vtt-table-message>
   } @else if (status === 'ready' && store.curtained()) {
-    <div class="dnd-vtt-message dnd-vtt-curtained">
+    <lib-dnd-vtt-table-message [curtained]="true">
       <lib-dnd-vtt-curtain
         [cards]="store.curtainCards()"
         [characters]="store.characters()"
@@ -695,18 +691,16 @@
         (effectRemove)="onRemoveEffects($event.target, [$event.effectId])"
         (effectsClear)="onClearEffects($event.target, $event.effects)"
       />
-    </div>
+    </lib-dnd-vtt-table-message>
   } @else if (status === 'ready' && !shown) {
-    <div class="dnd-vtt-message" role="status">
-      <div class="dnd-vtt-message-card">
-        <p class="g-text-body m-0">
-          {{
-            gm()
-              ? 'No scene is up yet. Make one in DM tools, then show it to everyone.'
-              : 'Waiting for the DM to put up a scene.'
-          }}
-        </p>
-      </div>
-    </div>
+    <lib-dnd-vtt-table-message [live]="true">
+      <p class="g-text-body m-0">
+        {{
+          gm()
+            ? 'No scene is up yet. Make one in DM tools, then show it to everyone.'
+            : 'Waiting for the DM to put up a scene.'
+        }}
+      </p>
+    </lib-dnd-vtt-table-message>
   }
 </lib-vtt-dock>

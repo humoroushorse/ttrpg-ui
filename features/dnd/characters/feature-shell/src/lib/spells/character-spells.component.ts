@@ -19,7 +19,7 @@ import {
   DndVttCastService,
   DndVttSlotPipsComponent,
   spellMeta,
-} from '@ttrpg-ui/features/dnd/vtt/ui';
+} from '@ttrpg-ui/features/dnd/sheet/ui';
 
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
 type Card = DndVttModels.Vtt.VttCharacterCardSchema;

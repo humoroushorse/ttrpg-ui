@@ -1,0 +1,10 @@
+// as the shell's own toolbar buttons
+[mat-icon-button] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.component-error {
+  color: var(--g-color-error) !important;
+}

@@ -23,20 +23,14 @@
   left: var(--g-spacing-sm);
 }
 
+// the panels: where each sits and starts (g-floating-panel makes it a column that fits the page)
 // beside the toolbar, top to bottom
 .dnd-vtt-initiative {
-  position: absolute;
   top: 5rem;
   left: 4.5rem;
-  display: flex;
   width: 18rem;
   max-width: calc(100% - 5rem);
   max-height: 45%;
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 18rem;
-  --vtt-panel-min-height: 14rem;
 
   &.dnd-vtt-closed {
     display: none;
@@ -45,144 +39,83 @@
 
 // the clicked token's card, in the bottom-left corner
 .dnd-vtt-token {
-  position: absolute;
   bottom: var(--g-spacing-sm);
   left: var(--g-spacing-sm);
-  display: flex;
   width: 22rem;
-  max-width: calc(100% - 2 * var(--g-spacing-sm));
   max-height: 60%;
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 18rem;
-  --vtt-panel-min-height: 14rem;
 }
 
 // the selected token's statuses, beside its frame
 .dnd-vtt-status {
-  position: absolute;
   bottom: var(--g-spacing-sm);
   left: calc(var(--g-spacing-sm) * 2 + 22rem);
-  display: flex;
   width: 22rem;
-  max-width: calc(100% - 2 * var(--g-spacing-sm));
   max-height: 70%;
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 16rem;
-  --vtt-panel-min-height: 10rem;
 }
 
 .dnd-vtt-gm {
-  position: absolute;
   top: 5rem;
   right: var(--g-spacing-sm);
   bottom: var(--g-spacing-sm);
-  display: flex;
   width: 24rem;
-  max-width: calc(100% - 2 * var(--g-spacing-sm));
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 18rem;
-  --vtt-panel-min-height: 14rem;
 }
 
 // the token list, bottom right, over the map's corner
 .dnd-vtt-token-list {
-  position: absolute;
   right: var(--g-spacing-sm);
   bottom: var(--g-spacing-sm);
-  display: flex;
   width: 20rem;
-  max-width: calc(100% - 2 * var(--g-spacing-sm));
   max-height: 40%;
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 16rem;
-  --vtt-panel-min-height: 10rem;
 }
 
 // bottom right, beside the token list
 .dnd-vtt-dice {
-  position: absolute;
   bottom: var(--g-spacing-sm);
   left: 4.5rem;
-  display: flex;
   width: 22rem;
   max-width: calc(100% - 5rem);
   max-height: 70%;
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 18rem;
-  --vtt-panel-min-height: 14rem;
 }
 
 // bottom left too, its own height so the conversation has room; moved like any panel
 .dnd-vtt-log {
-  position: absolute;
   bottom: var(--g-spacing-sm);
   left: calc(4.5rem + 23rem);
-  display: flex;
   width: 24rem;
   max-width: calc(100% - 5rem);
   height: min(36rem, 75%);
-  flex-direction: column;
 
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 18rem;
   --vtt-panel-min-height: 20rem;
 }
 
 .dnd-vtt-active-spells {
-  position: absolute;
   right: calc(var(--g-spacing-sm) * 2 + 20rem);
   bottom: var(--g-spacing-sm);
-  display: flex;
   width: 20rem;
-  max-width: calc(100% - 2 * var(--g-spacing-sm));
   max-height: 40%;
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 16rem;
-  --vtt-panel-min-height: 10rem;
 }
 
 // beside DM tools, where it opens from
 .dnd-vtt-stat-block {
-  position: absolute;
   top: 5rem;
   right: calc(var(--g-spacing-sm) * 2 + 24rem);
-  display: flex;
   width: 24rem;
-  max-width: calc(100% - 2 * var(--g-spacing-sm));
   max-height: calc(100% - 6rem);
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 18rem;
-  --vtt-panel-min-height: 14rem;
 }
 
 // a player's own tokens, where DMs have their tools
 .dnd-vtt-tray {
-  position: absolute;
   top: 5rem;
   right: var(--g-spacing-sm);
-  display: flex;
   width: 20rem;
-  max-width: calc(100% - 2 * var(--g-spacing-sm));
   max-height: calc(100% - 6rem);
-  flex-direction: column;
+}
 
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 16rem;
-  --vtt-panel-min-height: 10rem;
+.dnd-vtt-layers {
+  top: 5rem;
+  right: var(--g-spacing-sm);
+  width: 20rem;
+  max-height: 40%;
 }
 
 // what a map tool is waiting for (drawing the arrival zone)
@@ -201,35 +134,6 @@
   max-width: calc(100% - 2 * var(--g-spacing-sm));
 }
 
-.dnd-vtt-message {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  inset: 0;
-  pointer-events: none;
-}
-
-.dnd-vtt-message-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--g-spacing-md) var(--g-spacing-lg);
-  border-radius: 0.75rem;
-  background: var(--g-color-surface);
-  gap: var(--g-spacing-sm);
-  pointer-events: auto;
-}
-
-// behind the curtain: the player's cards over the empty stage, scrolling when there are many
-.dnd-vtt-curtained {
-  align-items: flex-start;
-  padding-top: 4rem;
-  background: var(--g-color-surface);
-  overflow-y: auto;
-  pointer-events: auto;
-}
-
 // beside the pointer, never in its way
 .dnd-vtt-area-hover {
   position: fixed;
@@ -242,21 +146,6 @@
   background: var(--g-color-surface);
   pointer-events: none;
   transform: translate(1rem, 1rem);
-}
-
-.dnd-vtt-layers {
-  position: absolute;
-  top: 5rem;
-  right: var(--g-spacing-sm);
-  display: flex;
-  width: 20rem;
-  max-width: calc(100% - 2 * var(--g-spacing-sm));
-  max-height: 40%;
-  flex-direction: column;
-
-  // the smallest it resizes to (lib-vtt-panel)
-  --vtt-panel-min-width: 16rem;
-  --vtt-panel-min-height: 10rem;
 }
 
 // the tray's spell picker, under its heading

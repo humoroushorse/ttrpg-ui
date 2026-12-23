@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { DndSlotsChange, DndVttSlotPipsComponent } from '../slot-pips/dnd-vtt-slot-pips.component';
+import { DndSlotsChange, DndVttSlotPipsComponent } from '@ttrpg-ui/features/dnd/sheet/ui';
 import { DndVttFrameActionsComponent } from '../frame-actions/dnd-vtt-frame-actions.component';
 
 type ActiveSpell = DndVttModels.Spells.VttActiveSpellSchema;

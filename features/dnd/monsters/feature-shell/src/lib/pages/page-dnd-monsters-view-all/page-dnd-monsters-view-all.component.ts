@@ -10,6 +10,7 @@ import { SharedAngularMaterialTableComponent } from '@ttrpg-ui/shared/table/ui';
 import { reconcileLayout, toSavedLayout } from '@ttrpg-ui/shared/table/util';
 import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
 import { DndMonstersStore } from '@ttrpg-ui/features/dnd/monsters/data-access';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Monster = DndMonsterModels.Monsters.MonsterSchema;
 type Column = TableModels.ColumnDef<Monster>;
@@ -133,6 +134,7 @@ export class PageDndMonstersViewAllComponent {
 
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndMonsterModels.Monsters.monsterRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
 
   constructor() {

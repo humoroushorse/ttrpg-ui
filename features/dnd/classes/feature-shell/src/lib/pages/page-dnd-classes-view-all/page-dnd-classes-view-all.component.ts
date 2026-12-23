@@ -11,6 +11,7 @@ import { reconcileLayout, toSavedLayout } from '@ttrpg-ui/shared/table/util';
 import { titleWords } from '@ttrpg-ui/shared/util';
 import { DndClassModels } from '@ttrpg-ui/features/dnd/classes/models';
 import { DndClassesStore } from '@ttrpg-ui/features/dnd/classes/data-access';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Class = DndClassModels.Classes.ClassSchema;
 type Column = TableModels.ColumnDef<Class>;
@@ -122,6 +123,7 @@ export class PageDndClassesViewAllComponent {
 
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndClassModels.Classes.classRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
 
   constructor() {

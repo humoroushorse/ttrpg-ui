@@ -118,7 +118,7 @@
               mat-icon-button
               type="button"
               [disabled]="busy() || !canEdit()"
-              [class]="kind === 'successes' ? 'dnd-vtt-tone-ok-text' : 'dnd-vtt-tone-bad-text'"
+              [class]="kind === 'successes' ? 'g-color-success' : 'g-color-error'"
               [attr.aria-label]="kind + ' ' + pip"
               (click)="onDeathSave(kind, pip)"
             >
@@ -184,7 +184,7 @@
 
   @if (playState?.concentrating_on; as spell) {
     <div class="dnd-vtt-frame-concentration">
-      <mat-icon class="dnd-vtt-tone-info-text">self_improvement</mat-icon>
+      <mat-icon class="g-color-info">self_improvement</mat-icon>
       <span class="g-text-body-sm grow">Concentrating on {{ spell }}</span>
       @if (canEdit() && selected.data.characterId) {
         <button mat-button type="button" [disabled]="busy()" (click)="onDropConcentration()">Drop</button>

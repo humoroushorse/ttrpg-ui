@@ -13,7 +13,6 @@ import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { DateAdapter, ErrorStateMatcher, MAT_DATE_FORMATS, MAT_NATIVE_DATE_FORMATS } from '@angular/material/core';
-import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -23,9 +22,10 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { TableModels } from '@ttrpg-ui/shared/table/models';
 import { debounceTime, exhaustMap, filter, scan, startWith, Subject, tap } from 'rxjs';
 import { FilterChange, operatorLabel, resolveFilterParams, takesNoValue, validateFilterValue } from './column-filter';
-import { FilterDateAdapter, toDayString, toLocalDate } from './filter-date';
+import { FilterDateAdapter, toLocalDate } from './filter-date';
 import { SharedTableFilterListboxDirective } from './filter-listbox.directive';
 import { SharedTableYearInputComponent } from './shared-table-year-input.component';
+import { SharedTableDateInputComponent } from './shared-table-date-input.component';
 
 type Filter = SharedModels.Store.Filter;
 type FilterType = SharedModels.Store.FilterType;
@@ -73,8 +73,9 @@ const seeded = <T>(initial: () => T) =>
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
-    MatDatepickerModule,
+    // the next two are used only in an @defer block: the datepicker loads with a date column's filter
     SharedTableYearInputComponent,
+    SharedTableDateInputComponent,
     SharedTableFilterListboxDirective,
   ],
   // its own date setup, so the pickers work in any app and typed dates stay local
@@ -266,10 +267,6 @@ export class SharedTableColumnFilterComponent {
     (end === 'from' ? this.from : this.to).set(value);
     this.emit(false);
   }
-
-  protected readonly toLocalDate = toLocalDate;
-
-  protected readonly toDayString = toDayString;
 
   onBooleanChange(value: FilterType | 'any'): void {
     this.type.set(value === 'any' ? undefined : value);

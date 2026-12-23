@@ -1,0 +1,19 @@
+<button mat-icon-button type="button" [matMenuTriggerFor]="userMenu" matTooltip="Account" aria-label="Account">
+  <mat-icon>person</mat-icon>
+</button>
+
+<mat-menu #userMenu="matMenu">
+  <a mat-menu-item class="w-full" [routerLink]="['user', 'settings']">
+    <mat-icon>settings</mat-icon>
+    User Settings
+  </a>
+  <lib-shared-theme-picker #themePicker [isMenuItem]="true" />
+  <button mat-menu-item type="button" [matMenuTriggerFor]="themePicker.menu">
+    <mat-icon>format_color_fill</mat-icon>
+    <span>Change Theme</span>
+  </button>
+  <button mat-menu-item type="button" class="component-error w-full" (click)="logout()">
+    <mat-icon class="component-error">exit_to_app</mat-icon>
+    Logout
+  </button>
+</mat-menu>

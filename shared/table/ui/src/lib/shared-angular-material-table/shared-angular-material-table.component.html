@@ -117,7 +117,12 @@
         </th>
         <td mat-cell role="gridcell" *matCellDef="let rowData" (contextmenu)="onCellMenu($event, rowData, column)">
           @if (rowLink() && column.field === rowLinkField()) {
-            <a class="shared-table-link" data-grid-primary [routerLink]="rowUrl(rowData)">
+            <a
+              class="shared-table-link"
+              data-grid-primary
+              [routerLink]="rowUrl(rowData)"
+              [attr.aria-label]="rowLinkLabel()?.(rowData) ?? null"
+            >
               {{ getDisplayValue(column, rowData) }}
             </a>
           } @else if (column.cellDataType === 'component') {
@@ -277,13 +282,16 @@
     <div libSharedTableMenuSections role="none">
       @if (columnFilterName(columnDef)) {
         <!-- clicks stay in the filter (the menu would close); its keys are the sections directive's -->
+        <!-- the filter (and the datepicker in it) isn't in the page's bundle: fetched when a column menu first opens -->
         <div data-menu-fields role="none" (click)="$event.stopPropagation()">
-          <lib-shared-table-column-filter
-            [columnDef]="columnDef"
-            [model]="filterModel()[columnId(columnDef)]"
-            [fallbackValues]="serverSidePagination() ? [] : getUniqueColumnValues(columnDef)"
-            (changed)="onFilterChanged(columnDef, $event)"
-          />
+          @defer (on immediate) {
+            <lib-shared-table-column-filter
+              [columnDef]="columnDef"
+              [model]="filterModel()[columnId(columnDef)]"
+              [fallbackValues]="serverSidePagination() ? [] : getUniqueColumnValues(columnDef)"
+              (changed)="onFilterChanged(columnDef, $event)"
+            />
+          }
         </div>
         <mat-divider></mat-divider>
       }

@@ -156,9 +156,10 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${this.apiBaseUrl()}/auth/session/token`, body, { headers });
   }
 
-  public postSessionLogin(username: string, password: string) {
-    this._postSessionLogin(username, password).subscribe({
-      next: (next) => {
+  /** Signs in and leaves the login page; a failure is the caller's to show (loginFailure) */
+  public postSessionLogin(username: string, password: string): Observable<void> {
+    return this._postSessionLogin(username, password).pipe(
+      tap((next) => {
         this.userTokenDecoded.set(this.getUserToken(next.id_token));
         // cookie expiration
         const expiresInSeconds = next.refresh_expires_in; // Get expiration time from Keycloak response
@@ -167,8 +168,9 @@ export class AuthService {
         this.sharedLocalStorageService.set<AuthResponse>(this.authInfoKey, next);
         this.tabs.post({ type: 'auth.signed-in' });
         this.leaveAuthPage();
-      },
-    });
+      }),
+      map(() => undefined),
+    );
   }
 
   public getUserTokenDecoded() {

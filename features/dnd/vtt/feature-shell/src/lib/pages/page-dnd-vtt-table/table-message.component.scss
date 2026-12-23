@@ -1,0 +1,33 @@
+// over the whole stage; only the card takes the pointer
+:host {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dnd-vtt-message-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--g-spacing-md) var(--g-spacing-lg);
+  border-radius: 0.75rem;
+  background: var(--g-color-surface);
+  gap: var(--g-spacing-sm);
+  pointer-events: auto;
+}
+
+// the player's cards lay out as the message's own children
+.dnd-vtt-message-plain {
+  display: contents;
+}
+
+:host(.dnd-vtt-curtained) {
+  align-items: flex-start;
+  padding-top: 4rem;
+  background: var(--g-color-surface);
+  overflow-y: auto;
+  pointer-events: auto;
+}

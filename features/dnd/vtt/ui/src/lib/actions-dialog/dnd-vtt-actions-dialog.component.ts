@@ -10,7 +10,14 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedDialogHeaderComponent } from '@ttrpg-ui/shared/dialog/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { actionMeta, DndSpellSource, DndTurnEntry, spellMeta, turnSections, usesLabel } from './turn-lists';
+import {
+  actionMeta,
+  DndSpellSource,
+  DndTurnEntry,
+  spellMeta,
+  turnSections,
+  usesLabel,
+} from '@ttrpg-ui/features/dnd/sheet/ui';
 
 export interface DndVttActionsData {
   characterName: string;

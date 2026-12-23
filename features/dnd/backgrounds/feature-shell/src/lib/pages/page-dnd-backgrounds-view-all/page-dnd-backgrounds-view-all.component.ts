@@ -10,6 +10,7 @@ import { SharedAngularMaterialTableComponent } from '@ttrpg-ui/shared/table/ui';
 import { reconcileLayout, toSavedLayout } from '@ttrpg-ui/shared/table/util';
 import { DndBackgroundModels } from '@ttrpg-ui/features/dnd/backgrounds/models';
 import { DndBackgroundsStore } from '@ttrpg-ui/features/dnd/backgrounds/data-access';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Background = DndBackgroundModels.Backgrounds.BackgroundSchema;
 type Column = TableModels.ColumnDef<Background>;
@@ -116,6 +117,7 @@ export class PageDndBackgroundsViewAllComponent {
 
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndBackgroundModels.Backgrounds.backgroundRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
 
   constructor() {

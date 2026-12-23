@@ -6,29 +6,26 @@ import { SharedThemeService } from '@ttrpg-ui/shared/theme/data-access';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDividerModule } from '@angular/material/divider';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatMenuModule } from '@angular/material/menu';
-import { SharedThemePickerComponent } from '@ttrpg-ui/shared/theme/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 import { SharedCoreService } from '@ttrpg-ui/shared/core/data-access';
 import { AuthService } from '@ttrpg-ui/features/auth/data-access';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatListModule } from '@angular/material/list';
-import { SharedSidenavRouterItemComponent, SharedSidenavRouterItem } from '@ttrpg-ui/shared/sidenav/ui';
+import { SharedSidenavNavComponent } from '@ttrpg-ui/shared/sidenav/ui';
+// type only, on its own line: a value import beside it would keep the deferred component in the start-up bundle
+import type { SharedSidenavRouterItem } from '@ttrpg-ui/shared/sidenav/ui';
+import { AppAccountMenuComponent } from './account-menu/app-account-menu.component';
 @Component({
   imports: [
     RouterModule,
-    SharedThemePickerComponent,
-    SharedSidenavRouterItemComponent,
+    // the next three are used only in @defer blocks, so they load after start-up
+    SharedSidenavNavComponent,
+    AppAccountMenuComponent,
+    MatTooltip,
     MatToolbarModule,
     MatButtonModule,
     MatIconModule,
-    MatDividerModule,
-    MatMenuModule,
-    MatTooltipModule,
     MatSidenavModule,
-    MatListModule,
   ],
   selector: 'app-root',
   templateUrl: './app.component.html',
@@ -57,10 +54,6 @@ export class AppComponent {
   public userTokenDecoded = this.authService.getUserTokenDecoded();
 
   readonly loginRoute = this.authService.authGuardAuthAppLoginRoute;
-
-  logout() {
-    this.authService.postSessionLogout();
-  }
 
   private readonly router = inject(Router);
   /** A route with `data: { fullPage: true }` (the table) fills the tab: no toolbar, no sidenav */

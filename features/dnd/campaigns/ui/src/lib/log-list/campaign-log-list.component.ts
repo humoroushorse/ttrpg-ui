@@ -24,6 +24,7 @@ import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { logEntryViews, LogEntryView, replyTo } from './log-entry-view';
+import { DndCampaignLogRollComponent } from './campaign-log-roll.component';
 
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
 
@@ -50,6 +51,7 @@ const NEAR_BOTTOM_REM = 3;
     MatProgressSpinnerModule,
     MatTooltipModule,
     SharedDatePipe,
+    DndCampaignLogRollComponent,
   ],
   providers: [SharedDatePipe],
   templateUrl: './campaign-log-list.component.html',

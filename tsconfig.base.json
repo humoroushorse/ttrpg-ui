@@ -124,7 +124,8 @@
       "@ttrpg-ui/shared/rich-popup/ui": ["./shared/rich-popup/ui/src/index.ts"],
       "@ttrpg-ui/features/dnd/campaigns/ui": ["./features/dnd/campaigns/ui/src/index.ts"],
       "@ttrpg-ui/shared/layout/models": ["./shared/layout/models/src/index.ts"],
-      "@ttrpg-ui/shared/layout/data-access": ["./shared/layout/data-access/src/index.ts"]
+      "@ttrpg-ui/shared/layout/data-access": ["./shared/layout/data-access/src/index.ts"],
+      "@ttrpg-ui/features/dnd/sheet/ui": ["./features/dnd/sheet/ui/src/index.ts"]
     },
     "strict": false,
     "noUncheckedSideEffectImports": false,

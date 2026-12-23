@@ -18,7 +18,6 @@ import { HttpClient, provideHttpClient, withInterceptors, withXhr } from '@angul
 import { AppConfigService } from './service/app-config.service';
 import { LocationStrategy } from '@angular/common';
 import { CoreErrorHandler } from '@ttrpg-ui/shared/core/util';
-import { NativeDateAdapter, MAT_DATE_FORMATS, MAT_NATIVE_DATE_FORMATS, DateAdapter } from '@angular/material/core';
 import { AuthInterceptors } from '@ttrpg-ui/features/auth/util';
 import { DndSpellModels } from '@ttrpg-ui/features/dnd/spells/models';
 import { DndClassModels } from '@ttrpg-ui/features/dnd/classes/models';
@@ -211,8 +210,6 @@ export const appConfig: ApplicationConfig = {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
       useValue: { appearance: 'outline' },
     },
-    { provide: DateAdapter, useClass: NativeDateAdapter },
-    { provide: MAT_DATE_FORMATS, useValue: MAT_NATIVE_DATE_FORMATS },
     {
       provide: ErrorHandler,
       useClass: CoreErrorHandler,

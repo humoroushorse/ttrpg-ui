@@ -20,7 +20,8 @@ RUN npm install --legacy-peer-deps
 COPY . .
 
 RUN npx nx run dnd:build:${BUILD_CONFIGURATION} --base-href=${BUILD_BASE_HREF}
-
+# the production build writes hidden source maps (for source-map-explorer on a local build); none are served
+RUN find dist/apps/dnd/browser -name '*.map' -delete
 ################################################################################
 # Stage 2: Serve the application with Nginx
 ################################################################################
