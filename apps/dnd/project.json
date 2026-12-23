@@ -51,15 +51,16 @@
             "inject": false
           }
         ],
-        "scripts": []
+        "scripts": [],
+        "allowedCommonJsDependencies": ["@xmldom/xmldom"]
       },
       "configurations": {
         "production": {
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "500kb",
-              "maximumError": "1mb"
+              "maximumWarning": "775kb",
+              "maximumError": "800kb"
             },
             {
               "type": "anyComponentStyle",
@@ -67,7 +68,8 @@
               "maximumError": "4kb"
             }
           ],
-          "outputHashing": "all"
+          "outputHashing": "all",
+          "sourceMap": { "scripts": true, "styles": false, "hidden": true, "vendor": true }
         },
         "development": {
           "optimization": false,

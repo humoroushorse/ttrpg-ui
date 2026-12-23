@@ -1,0 +1,52 @@
+@let roll = view();
+<p class="g-text-body m-0">
+  <strong>{{ roll.title }}</strong>
+</p>
+<p class="g-text-label-sm m-0" aria-hidden="true">Rolled {{ roll.rolled }}</p>
+<!-- the body says it all for screen readers; the row is what's seen -->
+<p class="cdk-visually-hidden">{{ roll.entry.body }}</p>
+<div class="dnd-log-roll-row g-text-body" aria-hidden="true">
+  @for (term of roll.terms; track $index) {
+    @if (term.sign) {
+      <span>{{ term.sign }}</span>
+    }
+    @for (die of term.dice; track $index) {
+      @if (die.dropped) {
+        <s class="dnd-log-die dnd-log-dropped">{{ die.value }}</s>
+      } @else {
+        <span class="dnd-log-die">{{ die.value }}</span>
+      }
+    }
+    @if (term.value !== null) {
+      <span>{{ term.value }}</span>
+    }
+  }
+  <span>=</span>
+  <strong [class.g-color-success]="roll.natural === 'crit'" [class.g-color-error]="roll.natural === 'fumble'">{{
+    roll.total
+  }}</strong>
+  @if (roll.natural === 'crit') {
+    <span class="g-text-label-sm g-color-success">Nat 20</span>
+  } @else if (roll.natural === 'fumble') {
+    <span class="g-text-label-sm g-color-error">Nat 1</span>
+  }
+</div>
+@let toggleLabel = expanded() ? 'Hide where it came from' : 'Show where it came from';
+<button
+  mat-icon-button
+  type="button"
+  class="dnd-log-expand"
+  [matTooltip]="toggleLabel"
+  [attr.aria-label]="toggleLabel"
+  [attr.aria-expanded]="expanded()"
+  (click)="toggled.emit()"
+>
+  <mat-icon>{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+</button>
+@if (expanded()) {
+  <ul class="dnd-log-breakdown g-text-label-sm">
+    @for (term of roll.terms; track $index) {
+      <li>{{ term.detail }}</li>
+    }
+  </ul>
+}

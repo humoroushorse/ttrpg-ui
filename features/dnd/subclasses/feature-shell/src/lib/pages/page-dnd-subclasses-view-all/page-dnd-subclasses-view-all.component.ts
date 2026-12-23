@@ -12,6 +12,7 @@ import { titleWords } from '@ttrpg-ui/shared/util';
 import { DndClassModels } from '@ttrpg-ui/features/dnd/classes/models';
 import { DndSubclassModels } from '@ttrpg-ui/features/dnd/subclasses/models';
 import { DndSubclassesStore } from '@ttrpg-ui/features/dnd/subclasses/data-access';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Subclass = DndSubclassModels.Subclasses.SubclassSchema;
 type Column = TableModels.ColumnDef<Subclass>;
@@ -146,6 +147,7 @@ const DEFAULT_COLUMN_DEFS: Column[] = [
 export class PageDndSubclassesViewAllComponent {
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndSubclassModels.Subclasses.subclassRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
 
   private readonly localStorage = inject(SharedLocalStorageService);
 

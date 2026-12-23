@@ -15,6 +15,7 @@ import { SharedCoreService } from '@ttrpg-ui/shared/core/data-access';
 import { DndSpellModels } from '@ttrpg-ui/features/dnd/spells/models';
 import { DndSpellApiService, SpellsStore } from '@ttrpg-ui/features/dnd/spells/data-access';
 import { DndSpellTableActionsComponent } from '@ttrpg-ui/features/dnd/spells/ui';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Spell = DndSpellModels.Spells.SpellSchema;
 type Column = TableModels.ColumnDef<Spell>;
@@ -68,6 +69,7 @@ export class PageDndSpellsViewAllComponent implements OnInit {
 
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndSpellModels.Spells.spellRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
 
   private readonly sharedCoreService = inject(SharedCoreService);
 

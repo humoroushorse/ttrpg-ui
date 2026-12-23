@@ -1,0 +1,43 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+// its parts lay out in the log entry's own column
+:host {
+  display: contents;
+}
+
+.dnd-log-roll-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}
+
+// at the card's corner (the entry is positioned)
+.dnd-log-expand {
+  position: absolute;
+  top: var(--g-spacing-xs);
+  right: var(--g-spacing-xs);
+
+  --mat-icon-button-state-layer-size: 1.75rem;
+
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}
+
+// each die in a small box, so the dice read apart from the numbers added
+.dnd-log-die {
+  min-width: 1.5em;
+  padding: 0 0.25em;
+  border: thin solid var(--g-color-outline);
+  border-radius: 0.25rem;
+  text-align: center;
+}
+
+.dnd-log-dropped {
+  opacity: 0.6;
+}
+
+.dnd-log-breakdown {
+  margin: 0;
+  padding-inline-start: var(--g-spacing-md);
+}

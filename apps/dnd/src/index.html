@@ -6,11 +6,19 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!--
+      The app waits for its config before routing: fetch it alongside main.js, not after. Relative to the base href,
+      as AppConfigService asks for it; crossorigin matches its XHR, so the preloaded copy is the one used
+    -->
+    <link rel="preload" href="assets/app.config.json" as="fetch" crossorigin="anonymous" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+    <!-- block, not swap: swapped in, an icon shows as its name ("menu") until the font arrives -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons&display=block" rel="stylesheet" />
   </head>
   <body>
     <app-root></app-root>

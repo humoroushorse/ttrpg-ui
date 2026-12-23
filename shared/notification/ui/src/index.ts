@@ -1,6 +1,3 @@
 export { SharedNotificationComponent } from './lib/shared-notification/shared-notification.component';
-export {
-  provideSharedSnackbar,
-  SharedSnackbarComponent,
-  SharedSnackbarService,
-} from './lib/snackbar/shared-snackbar.component';
+// the snackbar component loads with the first snackbar: only its provider is exported
+export { provideSharedSnackbar, type SnackbarPosition } from './lib/snackbar/provide-shared-snackbar';

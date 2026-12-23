@@ -1,0 +1,18 @@
+// A floating panel's place on a page (lib-vtt-panel): a column, never wider than the page, and the smallest size it
+// resizes to. The page sets where it sits and how big it starts (top / left / right / bottom, width, max-height).
+//   <lib-dnd-vtt-initiative class="g-floating-panel dnd-vtt-initiative" />
+.g-floating-panel {
+  position: absolute;
+  display: flex;
+  max-width: calc(100% - 2 * var(--g-spacing-sm));
+  flex-direction: column;
+
+  --vtt-panel-min-width: 18rem;
+  --vtt-panel-min-height: 14rem;
+}
+
+// a short list or readout: it may shrink further
+.g-floating-panel-compact {
+  --vtt-panel-min-width: 16rem;
+  --vtt-panel-min-height: 10rem;
+}

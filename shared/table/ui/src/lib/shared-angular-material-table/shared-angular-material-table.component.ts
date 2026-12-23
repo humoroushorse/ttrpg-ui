@@ -121,6 +121,11 @@ export class SharedAngularMaterialTableComponent<T> implements AfterViewInit, On
   rowLink = input<((row: T) => string[] | SharedModels.Route.Link) | null>(null);
 
   rowLinkField = input('name');
+  /**
+   * The link's accessible name, when its text alone is shared by rows that go to different pages (Fighter in two
+   * sources). Start it with the text shown, so speech input still finds it
+   */
+  rowLinkLabel = input<((row: T) => string) | null>(null);
 
   /** The right-clicked (or Shift + F10) cell, while its menu is open */
   protected readonly cellMenu = signal<{

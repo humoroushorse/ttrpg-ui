@@ -125,18 +125,6 @@
   background: var(--g-color-warning, var(--g-color-error));
 }
 
-.dnd-vtt-tone-ok-text {
-  color: var(--g-color-success);
-}
-
-.dnd-vtt-tone-bad-text {
-  color: var(--g-color-error);
-}
-
-.dnd-vtt-tone-info-text {
-  color: var(--g-color-info, var(--g-color-primary));
-}
-
 // the portrait and the name, as the frame's title
 .dnd-vtt-frame-heading {
   display: flex;

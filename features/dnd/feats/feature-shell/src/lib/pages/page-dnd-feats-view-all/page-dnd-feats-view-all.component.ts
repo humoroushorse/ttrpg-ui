@@ -10,6 +10,7 @@ import { SharedAngularMaterialTableComponent } from '@ttrpg-ui/shared/table/ui';
 import { reconcileLayout, toSavedLayout } from '@ttrpg-ui/shared/table/util';
 import { DndFeatModels } from '@ttrpg-ui/features/dnd/feats/models';
 import { DndFeatsStore } from '@ttrpg-ui/features/dnd/feats/data-access';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 
 type Feat = DndFeatModels.Feats.FeatSchema;
 type Column = TableModels.ColumnDef<Feat>;
@@ -104,6 +105,7 @@ export class PageDndFeatsViewAllComponent {
 
   /** a row opens its page (the name cell is the link) */
   protected readonly rowLink = DndFeatModels.Feats.featRoute;
+  protected readonly rowLinkLabel = DndCatalogModels.Catalog.catalogLinkLabel;
   protected columnDefs: Column[] = reconcileLayout(this.localStorage.get(LAYOUT_KEY), DEFAULT_COLUMN_DEFS);
 
   constructor() {

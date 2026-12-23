@@ -21,7 +21,7 @@ import { DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndSheetAttacksComponent } from './sheet-attacks.component';
 import { DndSheetDensity } from './sheet-layout';
-import { chargesLine, DndSheetFilter, limitedLine, restLine, sheetSections } from '@ttrpg-ui/features/dnd/vtt/ui';
+import { chargesLine, DndSheetFilter, limitedLine, restLine, sheetSections } from '@ttrpg-ui/features/dnd/sheet/ui';
 
 type Action = DndVttModels.Spells.VttActionEntrySchema;
 type LimitedUse = DndVttModels.Spells.VttLimitedUseSchema;

@@ -1,25 +1,11 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EnvironmentProviders,
-  inject,
-  Injectable,
-  makeEnvironmentProviders,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Injectable } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import {
-  MAT_SNACK_BAR_DATA,
-  MAT_SNACK_BAR_DEFAULT_OPTIONS,
-  MatSnackBar,
-  MatSnackBarAction,
-  MatSnackBarConfig,
-  MatSnackBarRef,
-} from '@angular/material/snack-bar';
+import { MAT_SNACK_BAR_DATA, MatSnackBar, MatSnackBarAction, MatSnackBarRef } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { map, Observable } from 'rxjs';
 import { SharedModels } from '@ttrpg-ui/shared/models';
-
+import type { SnackbarPosition } from './provide-shared-snackbar';
 type Options = SharedModels.Notification.SnackbarOptions;
 type Result = SharedModels.Notification.SnackbarResult;
 
@@ -61,13 +47,14 @@ export class SharedSnackbarComponent {
   }
 }
 
+/** Loaded with the first snackbar (provideSharedSnackbar), so Material's snackbar isn't in the start-up bundle */
 @Injectable({ providedIn: 'root' })
 export class SharedSnackbarService {
   private readonly snackBar = inject(MatSnackBar);
-
   /** Emits once it's gone: the label of the action used, or null */
-  open(options: Options): Observable<Result> {
+  open(options: Options, position: SnackbarPosition = {}): Observable<Result> {
     const ref = this.snackBar.openFromComponent<SharedSnackbarComponent, Options>(SharedSnackbarComponent, {
+      ...position,
       data: options,
       duration: SharedModels.Notification.snackbarDurationMs(options),
       politeness: options.state === 'error' || options.state === 'warning' ? 'assertive' : 'polite',
@@ -75,23 +62,4 @@ export class SharedSnackbarService {
     });
     return ref.afterDismissed().pipe(map(() => ref.instance.used));
   }
-}
-
-/**
- * The app's snackbars, for its providers: SharedNotificationService opens this component, at `position` (Material's
- * bottom center when left out)
- */
-export function provideSharedSnackbar(
-  position: Pick<MatSnackBarConfig, 'horizontalPosition' | 'verticalPosition'> = {},
-): EnvironmentProviders {
-  return makeEnvironmentProviders([
-    { provide: MAT_SNACK_BAR_DEFAULT_OPTIONS, useValue: position },
-    {
-      provide: SharedModels.Notification.SNACKBAR_OPENER,
-      useFactory: () => {
-        const snackbars = inject(SharedSnackbarService);
-        return (options: Options) => snackbars.open(options);
-      },
-    },
-  ]);
 }

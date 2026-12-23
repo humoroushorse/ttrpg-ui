@@ -31,32 +31,47 @@
         </p>
       } @else {
         <ng-container *ngTemplateOutlet="operator" />
+        <!-- the date fields bring Material's datepicker: loaded only when a date column's filter opens -->
         @if (!noValue()) {
-          @if (granularity() === 'year') {
-            <lib-shared-table-year-input
-              [label]="isRange() ? 'From year' : 'Year'"
-              [year]="from()"
-              [error]="fromError()"
-              [min]="dateLimits().min"
-              [max]="dateLimits().max"
-              (yearChange)="onDatePicked('from', $event)"
-            />
-            @if (isRange()) {
+          @defer (on immediate) {
+            @if (granularity() === 'year') {
               <lib-shared-table-year-input
-                label="To year"
-                [year]="to()"
-                [error]="toError()"
+                [label]="isRange() ? 'From year' : 'Year'"
+                [year]="from()"
+                [error]="fromError()"
                 [min]="dateLimits().min"
                 [max]="dateLimits().max"
-                (yearChange)="onDatePicked('to', $event)"
+                (yearChange)="onDatePicked('from', $event)"
               />
-            }
-          } @else {
-            <ng-container
-              *ngTemplateOutlet="datePicker; context: { end: 'from', label: isRange() ? 'From' : 'Date' }"
-            />
-            @if (isRange()) {
-              <ng-container *ngTemplateOutlet="datePicker; context: { end: 'to', label: 'To' }" />
+              @if (isRange()) {
+                <lib-shared-table-year-input
+                  label="To year"
+                  [year]="to()"
+                  [error]="toError()"
+                  [min]="dateLimits().min"
+                  [max]="dateLimits().max"
+                  (yearChange)="onDatePicked('to', $event)"
+                />
+              }
+            } @else {
+              <lib-shared-table-date-input
+                [label]="isRange() ? 'From' : 'Date'"
+                [day]="from()"
+                [error]="fromError()"
+                [min]="dateLimits().min"
+                [max]="dateLimits().max"
+                (dayChange)="onDatePicked('from', $event)"
+              />
+              @if (isRange()) {
+                <lib-shared-table-date-input
+                  label="To"
+                  [day]="to()"
+                  [error]="toError()"
+                  [min]="dateLimits().min"
+                  [max]="dateLimits().max"
+                  (dayChange)="onDatePicked('to', $event)"
+                />
+              }
             }
           }
         }
@@ -194,26 +209,6 @@
       </mat-form-field>
     }
   }
-</ng-template>
-
-<ng-template #datePicker let-end="end" let-label="label">
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>{{ label }}</mat-label>
-    <input
-      matInput
-      [matDatepicker]="picker"
-      [min]="dateLimits().min"
-      [max]="dateLimits().max"
-      [value]="toLocalDate(end === 'from' ? from() : to())"
-      [errorStateMatcher]="end === 'from' ? fromErrorState : toErrorState"
-      (dateChange)="onDatePicked(end, toDayString($event.value))"
-    />
-    <mat-datepicker-toggle matIconSuffix [for]="picker" />
-    <mat-datepicker #picker />
-    @if (end === 'from' ? fromError() : toError(); as error) {
-      <mat-error>{{ error }}</mat-error>
-    }
-  </mat-form-field>
 </ng-template>
 
 <ng-template #searchBox>

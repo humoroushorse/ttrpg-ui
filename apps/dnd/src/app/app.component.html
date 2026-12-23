@@ -2,22 +2,35 @@
 @if (!fullPage()) {
   <mat-toolbar class="component-toolbar w-screen" [style.height]="toolbarHeight() + 'px'">
     <div class="flex w-full flex-row items-center gap-4">
-      <button
-        mat-icon-button
-        aria-label="App menu"
-        [matTooltip]="sidenavOpened$() ? 'Open Sidenav' : 'Close Sidenav'"
-        (click)="toggleSidenav()"
-      >
-        <mat-icon>menu</mat-icon>
-      </button>
+      <!-- the tooltip (and the overlay code under it) loads once the page is idle; the button works before that -->
+      @let navigationLabel = sidenavOpened$() ? 'Close navigation' : 'Open navigation';
+      @defer (on idle) {
+        <button
+          mat-icon-button
+          type="button"
+          [attr.aria-label]="navigationLabel"
+          [matTooltip]="navigationLabel"
+          (click)="toggleSidenav()"
+        >
+          <mat-icon>menu</mat-icon>
+        </button>
+      } @placeholder {
+        <button mat-icon-button type="button" [attr.aria-label]="navigationLabel" (click)="toggleSidenav()">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
       <span>{{ appTitle }}</span>
       <span class="grow"><!-- spacer --></span>
 
       @if (userTokenDecoded(); as userTokenDecoded) {
         <span>{{ userTokenDecoded.name }}</span>
-        <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Account user icon">
-          <mat-icon>person</mat-icon>
-        </button>
+        @defer (on idle) {
+          <app-account-menu />
+        } @placeholder {
+          <button mat-icon-button type="button" aria-label="Account">
+            <mat-icon>person</mat-icon>
+          </button>
+        }
       } @else {
         <a mat-button type="button" [routerLink]="loginRoute()">Login</a>
       }
@@ -34,34 +47,19 @@
     class="w-72 max-w-72"
     role="navigation"
   >
-    <mat-nav-list aria-label="Main navigation">
-      @for (route of defaultRoutes; track route.viewValue) {
-        <lib-shared-sidenav-router-item [routerItem]="route" />
-      }
-    </mat-nav-list>
+    <!-- loads once the page is idle: Material's list and expansion panel aren't needed for the first paint -->
+    @defer (on idle) {
+      <lib-shared-sidenav-nav [routes]="defaultRoutes" />
+    } @placeholder {
+      <nav aria-label="Main navigation"></nav>
+    }
   </mat-sidenav>
   <!-- } -->
 
   <mat-sidenav-content>
     <!-- a flex column at least the content height: pages grow past it, or fill it (the spell table) -->
-    <div class="flex min-h-full flex-col" [class.p-4]="!fullPage()" [class.h-full]="fullPage()">
+    <main class="flex min-h-full flex-col" [class.p-4]="!fullPage()" [class.h-full]="fullPage()">
       <router-outlet></router-outlet>
-    </div>
+    </main>
   </mat-sidenav-content>
 </mat-sidenav-container>
-
-<mat-menu #userMenu="matMenu">
-  <a mat-menu-item class="w-full" [routerLink]="['user', 'settings']">
-    <mat-icon>settings</mat-icon>
-    User Settings
-  </a>
-  <lib-shared-theme-picker #themePicker [isMenuItem]="true" />
-  <button mat-menu-item type="button" [matMenuTriggerFor]="themePicker.menu">
-    <mat-icon>format_color_fill</mat-icon>
-    <span>Change Theme</span>
-  </button>
-  <button mat-menu-item type="button" class="component-error w-full" (click)="logout()">
-    <mat-icon class="component-error">exit_to_app</mat-icon>
-    Logout
-  </button>
-</mat-menu>

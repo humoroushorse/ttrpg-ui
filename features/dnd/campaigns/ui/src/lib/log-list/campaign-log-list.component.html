@@ -99,60 +99,11 @@
           }
           @case ('roll') {
             @if (view.terms.length) {
-              <p class="g-text-body m-0">
-                <strong>{{ view.title }}</strong>
-              </p>
-              <p class="g-text-label-sm m-0" aria-hidden="true">Rolled {{ view.rolled }}</p>
-              <!-- the body says it all for screen readers; the row is what's seen -->
-              <p class="cdk-visually-hidden">{{ view.entry.body }}</p>
-              <div class="dnd-log-roll-row g-text-body" aria-hidden="true">
-                @for (term of view.terms; track $index) {
-                  @if (term.sign) {
-                    <span>{{ term.sign }}</span>
-                  }
-                  @for (die of term.dice; track $index) {
-                    @if (die.dropped) {
-                      <s class="dnd-log-die dnd-log-dropped">{{ die.value }}</s>
-                    } @else {
-                      <span class="dnd-log-die">{{ die.value }}</span>
-                    }
-                  }
-                  @if (term.value !== null) {
-                    <span>{{ term.value }}</span>
-                  }
-                }
-                <span>=</span>
-                <strong
-                  [class.g-color-success]="view.natural === 'crit'"
-                  [class.g-color-error]="view.natural === 'fumble'"
-                  >{{ view.total }}</strong
-                >
-                @if (view.natural === 'crit') {
-                  <span class="g-text-label-sm g-color-success">Nat 20</span>
-                } @else if (view.natural === 'fumble') {
-                  <span class="g-text-label-sm g-color-error">Nat 1</span>
-                }
-              </div>
-              <button
-                mat-icon-button
-                type="button"
-                class="dnd-log-menu dnd-log-expand"
-                [matTooltip]="expanded().has(view.entry.id) ? 'Hide where it came from' : 'Show where it came from'"
-                [attr.aria-label]="
-                  expanded().has(view.entry.id) ? 'Hide where it came from' : 'Show where it came from'
-                "
-                [attr.aria-expanded]="expanded().has(view.entry.id)"
-                (click)="toggleBreakdown(view.entry.id)"
-              >
-                <mat-icon>{{ expanded().has(view.entry.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
-              </button>
-              @if (expanded().has(view.entry.id)) {
-                <ul class="dnd-log-breakdown g-text-label-sm">
-                  @for (term of view.terms; track $index) {
-                    <li>{{ term.detail }}</li>
-                  }
-                </ul>
-              }
+              <lib-dnd-campaign-log-roll
+                [view]="view"
+                [expanded]="expanded().has(view.entry.id)"
+                (toggled)="toggleBreakdown(view.entry.id)"
+              />
             } @else {
               <p class="g-text-body m-0">{{ view.entry.body }}</p>
             }

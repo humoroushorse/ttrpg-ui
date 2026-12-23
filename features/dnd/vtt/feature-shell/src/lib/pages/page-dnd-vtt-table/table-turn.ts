@@ -6,14 +6,8 @@ import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-ac
 import { VttPanelToggle } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttTableStore, DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import {
-  DndActiveSpellGroup,
-  DndSlotsInHand,
-  DndVttActionPick,
-  DndVttActionsService,
-  DndVttCastChoice,
-  DndVttCastService,
-} from '@ttrpg-ui/features/dnd/vtt/ui';
+import { DndActiveSpellGroup, DndVttActionPick, DndVttActionsService } from '@ttrpg-ui/features/dnd/vtt/ui';
+import { DndSlotsInHand, DndVttCastChoice, DndVttCastService } from '@ttrpg-ui/features/dnd/sheet/ui';
 import { TableCasts } from './table-casts';
 import { TableItems } from './table-items';
 

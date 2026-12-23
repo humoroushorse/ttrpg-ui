@@ -17,6 +17,7 @@ import {
 } from '@angular/core';
 import { form, FormField, required, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -53,6 +54,8 @@ const partAt = (parts: readonly Part[], minute: number): Part | undefined =>
     MatSliderModule,
     MatTimepickerModule,
   ],
+  // here, not in the app's providers: the app's would put Material's date code in the start-up bundle
+  providers: [provideNativeDateAdapter()],
   templateUrl: './dnd-vtt-clock.component.html',
   styleUrl: './dnd-vtt-clock.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

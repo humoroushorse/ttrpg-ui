@@ -34,6 +34,10 @@
             <span><a [routerLink]="['/forgot-password']">Forgot Password?</a></span>
           </div>
         </div>
+        <!-- read out when it appears; the text says what happened, not only the color -->
+        @if (failure(); as message) {
+          <p class="g-text-body-sm g-color-error m-0 w-60" role="alert">{{ message }}</p>
+        }
         <button mat-flat-button color="primary" type="submit" class="g-gradient-primary w-60">Login</button>
         <br />
         <div>Don't have an account yet? <a [routerLink]="authService.authGuardAuthAppRegisterRoute()">Register</a></div>
