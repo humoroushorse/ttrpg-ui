@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, Signal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  Signal,
+  signal,
+  WritableSignal,
+} from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -32,6 +41,10 @@ export interface DndVttActionsData {
   star: ((key: string, favorite: boolean) => void) | null;
   /** a marker has no spells to pick from */
   spells: boolean;
+  /** a character's attack rolls, to the log (they don't take the action); null for a marker */
+  roll: ((request: { kind: 'attack' | 'damage'; attack: string }) => void) | null;
+  /** the next attack roll's d20 */
+  nextRoll: WritableSignal<DndVttModels.Vtt.DndRollMode>;
 }
 
 /** What was picked: the dialog closes with it, and the caller takes the action or opens the cast */
@@ -69,6 +82,22 @@ export class DndVttActionsDialogComponent {
     turnSections(this.data.lists(), this.data.uses, this.filterForm.source().value(), this.data.everySpells()),
   );
   protected readonly meta = spellMeta;
+  /** Next roll shows while there are attacks to roll */
+  protected readonly hasAttacks = computed(
+    () => !!this.data.roll && this.sections().some((s) => s.entries.some((e) => this.isAttack(e))),
+  );
+
+  protected isAttack(item: DndTurnEntry): boolean {
+    return item.kind === 'action' && item.entry.kind === 'attack';
+  }
+
+  protected roll(kind: 'attack' | 'damage', item: DndTurnEntry): void {
+    this.data.roll?.({ kind, attack: item.entry.name });
+  }
+
+  protected setNextRoll(mode: DndVttModels.Vtt.DndRollMode): void {
+    this.data.nextRoll.set(mode);
+  }
 
   constructor() {
     // Every spell searches the catalog by name

@@ -43,15 +43,8 @@ import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import {
   DndVttAddEffectService,
-  DndVttAreaDrawBarComponent,
-  DndVttCastBarComponent,
-  DndVttSpellPickerComponent,
-  DndVttSummonBarComponent,
-  DndVttAreasPanelComponent,
   DndVttCurtainComponent,
   DndVttLayersPanelComponent,
-  DndVttLinkBarComponent,
-  DndVttLinksPanelComponent,
   DndVttDownDialogService,
   DndVttActiveSpellsComponent,
   DndVttDiceComponent,
@@ -59,18 +52,32 @@ import {
   DndVttFrameActionsComponent,
   DndVttFrameCombatComponent,
   DndVttFrameSpellsComponent,
-  DndVttGmPanelComponent,
   DndVttInitiativeComponent,
-  DndVttMonsterPickerComponent,
-  DndVttSavedMarkersComponent,
   DndVttStatBlockComponent,
-  DndVttPlayerTrayComponent,
   DndVttSelectionBarComponent,
   DndVttStatusPanelComponent,
   DndVttTokenCardComponent,
-  DndVttNewArea,
   sheetLink,
 } from '@ttrpg-ui/features/dnd/vtt/ui';
+// only in @defer blocks, so each loads when first shown: keep anything eager off these lines
+import {
+  DndVttAreaDrawBarComponent,
+  DndVttAreasPanelComponent,
+  DndVttCastBarComponent,
+  DndVttLinkBarComponent,
+  DndVttPlayerTrayComponent,
+  DndVttRollsPanelComponent,
+  DndVttSpellPickerComponent,
+  DndVttSummonBarComponent,
+} from '@ttrpg-ui/features/dnd/table-panels/ui';
+// the DM's: players never load them
+import {
+  DndVttGmPanelComponent,
+  DndVttLinksPanelComponent,
+  DndVttMonsterPickerComponent,
+  DndVttSavedMarkersComponent,
+} from '@ttrpg-ui/features/dnd/dm-tools/ui';
+import type { DndVttNewArea } from '@ttrpg-ui/features/dnd/table-panels/ui';
 import { promptDownedMarkers } from './downed-markers';
 import { dropOnTable } from './table-drop';
 import { TableAreaPicker } from './table-area-picker';
@@ -87,6 +94,7 @@ import { TableSceneActions } from './table-scene-actions';
 import { TableSelection } from './table-selection';
 import { TableTurn } from './table-turn';
 import { TableDice } from './table-dice';
+import { TableRolls } from './table-rolls';
 import { TableLog } from './table-log';
 import { TablePanels } from './table-panels';
 import { TableDock } from './table-dock';
@@ -116,6 +124,7 @@ const ZOOM_STEP = 1.25;
     DndVttSavedMarkersComponent,
     DndVttStatBlockComponent,
     DndVttPlayerTrayComponent,
+    DndVttRollsPanelComponent,
     DndVttSelectionBarComponent,
     DndVttCurtainComponent,
     DndVttAreaDrawBarComponent,
@@ -174,6 +183,7 @@ export class PageDndVttTableComponent {
   protected readonly tableLinks = inject(TableLinks);
   protected readonly tableTurn = inject(TableTurn);
   protected readonly tableDice = inject(TableDice);
+  protected readonly tableRolls = inject(TableRolls);
   protected readonly tableLog = inject(TableLog);
   protected readonly tablePanels = inject(TablePanels);
   protected readonly tableDock = inject(TableDock);
@@ -430,12 +440,12 @@ export class PageDndVttTableComponent {
 
   protected onMenuClosed(): void {
     this.menu.set(null);
-    // the menu gives focus back to its anchor, which can't take it; after it tried
+    // its anchor can't take focus, so the trigger doesn't restore it (matMenuTriggerRestoreFocus off): what opened
+    // the menu gets it, unless something else took it (a dialog an item opened)
     const opener = this.menuOpener;
     this.menuOpener = null;
-    setTimeout(() => {
-      if (!document.activeElement || document.activeElement === document.body) opener?.focus();
-    });
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || focused.closest('.mat-mdc-menu-panel')) opener?.focus();
   }
 
   /** An area's or a link's menu from Layers (Shift + F10): what the right-click menu offers for it */

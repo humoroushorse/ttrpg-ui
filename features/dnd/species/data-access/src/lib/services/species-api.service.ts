@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndSpeciesModels } from '@ttrpg-ui/features/dnd/species/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Species = DndSpeciesModels.Species.SpeciesSchema;
 
@@ -31,7 +32,7 @@ const LIST_FIELDS: (keyof Species)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndSpeciesApiService implements CatalogApi<Species> {
-  private readonly config = inject(DndSpeciesModels.Service.DND_SPECIES_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

@@ -19,18 +19,18 @@ npm exec nx -- g @ttrpg-ui/workspace-plugin:feature classes --scope=dnd --catalo
 - `--readOnly`: the API service gets list and get, the store has no writes
 - `--requiresLogin`: private data. The auth guard goes on the feature's shell route (so every page needs a login), the nav entries show only when logged in, and there's no sitemap entry
 - `--catalog`: a dnd catalog entity (classes, species, backgrounds, feats, subclasses, items, conditions, glossary). Views live at `:slug` (`/dnd/classes/wizard`, `?source=` / `?edition=` for a version; the old `:source/:slug` redirects) through `@ttrpg-ui/features/dnd/catalog` (route resources, version switcher, 404 with "did you mean"); the models' route function links with `?source=`; the API service gets `getVersions` and `findByName` and sends `?fields=` on the list (classes: 11 KB a page instead of 1.5 MB); view-all gets the source and edition columns
-- `--api` (default: on for features, off for shared), `--apiPath` (default `/<name>`), `--apiBasePathKey` (default `APP_TTRPG_<SCOPE>__API_BASE_PATH`)
+- `--api` (default: on for features; not for shared), `--apiPath` (default `/<name>`), `--apiBasePathKey` (default `APP_TTRPG_<SCOPE>__API_BASE_PATH`). The API pieces inject the scope's one API config token (`DND_API_CONFIG` from `features/dnd/api/models`); the scope's first API library generates that library, or run `library api --type=models --scope=<scope>`
 - `--app` (default: the app named like the scope), `--skipApp`, `--navGroup` (default: the app's first sidenav group)
 - `--singular` when the plural's ending doesn't give it (species, people)
 
 App wiring, when there's a feature-shell and an app:
 
-| File                   | Change                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `app/app.routes.ts`    | `<scope>/<name>` lazy route, first (dnd's `dnd` route ends in `**`)                  |
-| `app/app.config.ts`    | the API config token provider from `AppConfigService`, after the other API providers |
-| `app/app.component.ts` | "Create X" and "View Xs" in the sidenav group                                        |
-| `sitemap.xml`          | the list page                                                                        |
+| File                   | Change                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `app/app.routes.ts`    | `<scope>/<name>` lazy route, first (dnd's `dnd` route ends in `**`)                                  |
+| `app/app.config.ts`    | the scope's API config provider from `AppConfigService`, once per app, after the other API providers |
+| `app/app.component.ts` | "Create X" and "View Xs" in the sidenav group                                                        |
+| `sitemap.xml`          | the list page                                                                                        |
 
 It warns when the API base path key isn't in the app's `AppConfig`.
 
@@ -45,11 +45,11 @@ npm exec nx -- g @ttrpg-ui/workspace-plugin:library table --type=util --location
 
 | Type          | Starter files                                                                                                                                                                                                                                                |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| models        | `<Singular>Schema`, entity id selectors, `<singular>Route()`; with the API, the API config token; with `--catalog`, the shared catalog fields, `SourceRef` and a source/slug route                                                                           |
+| models        | `<Singular>Schema`, entity id selectors, `<singular>Route()`; with `--catalog`, the shared catalog fields, `SourceRef` and a source/slug route                                                                                                               |
 | data-access   | with the API: API service (list/get/create/patch/delete), list store (server paging, sort, filters, create/update/delete), route resources; `--readOnly` drops the writes; `--catalog` adds `getBySlugs` and `LIST_FIELDS`; without the API: a plain service |
 | ui            | an empty index                                                                                                                                                                                                                                               |
 | util          | an empty index                                                                                                                                                                                                                                               |
-| testing       | a `<singular>` factory; with the API, a test provider for the config token                                                                                                                                                                                   |
+| testing       | a `<singular>` factory; with the API, a test provider for the scope's API config token                                                                                                                                                                       |
 | feature-shell | shell component and `lib.routes.ts` with an empty `children`                                                                                                                                                                                                 |
 
 data-access and testing need the models library first. Generated libraries have no test target until one is needed.

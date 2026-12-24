@@ -1,0 +1,40 @@
+<lib-vtt-panel-frame
+  class="dnd-vtt-rolls"
+  label="Rolls"
+  [title]="title()"
+  closeLabel="Close rolls"
+  (dismiss)="dismiss.emit()"
+>
+  @if (characterName()) {
+    <section class="dnd-vtt-rolls-section" aria-labelledby="dnd-vtt-rolls-next">
+      <h4 id="dnd-vtt-rolls-next" class="g-text-h4 m-0">Next roll</h4>
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        aria-labelledby="dnd-vtt-rolls-next"
+        [value]="nextRoll()"
+        (change)="nextRollChange.emit($event.value)"
+      >
+        <mat-button-toggle value="normal">Normal</mat-button-toggle>
+        <mat-button-toggle value="advantage">Advantage</mat-button-toggle>
+        <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
+      </mat-button-toggle-group>
+    </section>
+    @if (situation(); as situation) {
+      <lib-dnd-roll-situation
+        [situation]="situation"
+        [used]="used()"
+        [skipped]="skipped()"
+        [canEnd]="canEnd()"
+        [busy]="busy()"
+        (useToggle)="useToggle.emit($event)"
+        (skipToggle)="skipToggle.emit($event)"
+        (effectEnd)="effectEnd.emit($event)"
+        (alwaysOnChange)="alwaysOnChange.emit($event)"
+      />
+    } @else if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading what affects the rolls" />
+    }
+  } @else {
+    <p class="g-text-body-sm m-0">{{ emptyText() }}</p>
+  }
+</lib-vtt-panel-frame>

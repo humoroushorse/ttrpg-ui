@@ -1,0 +1,19 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+// fills the rest of the panel, scrolling on its own
+:host {
+  display: flex;
+  overflow: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+
+  // room for focus rings at the edges
+  padding: 0.125rem;
+  gap: var(--g-spacing-md);
+}
+
+.sheet-rolls-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}

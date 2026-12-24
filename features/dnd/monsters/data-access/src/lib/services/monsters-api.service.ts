@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndMonsterModels } from '@ttrpg-ui/features/dnd/monsters/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Monster = DndMonsterModels.Monsters.MonsterSchema;
 
@@ -36,7 +37,7 @@ const LIST_FIELDS: (keyof Monster)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndMonsterApiService implements CatalogApi<Monster> {
-  private readonly config = inject(DndMonsterModels.Service.DND_MONSTER_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

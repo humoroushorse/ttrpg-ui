@@ -6,7 +6,7 @@ import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-ac
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { DndVttNewArea } from '@ttrpg-ui/features/dnd/vtt/ui';
+import type { DndVttNewArea } from '@ttrpg-ui/features/dnd/table-panels/ui';
 import { TableAreaPicker } from './table-area-picker';
 import { TableLinks } from './table-links';
 

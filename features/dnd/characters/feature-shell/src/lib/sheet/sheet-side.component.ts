@@ -4,6 +4,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndProficiencyMarkComponent, DndSheetStatComponent } from '@ttrpg-ui/features/dnd/characters/ui';
 import { DndSheetPanels, sectionsIn } from './sheet-layout';
+import { DndSheetRollButtonComponent } from './sheet-roll-button.component';
 import { SheetView } from './sheet-view';
 
 /**
@@ -12,7 +13,13 @@ import { SheetView } from './sheet-view';
  */
 @Component({
   selector: 'lib-dnd-sheet-side',
-  imports: [DndProficiencyMarkComponent, DndSheetStatComponent, MatExpansionModule, UpperCasePipe],
+  imports: [
+    DndProficiencyMarkComponent,
+    DndSheetRollButtonComponent,
+    DndSheetStatComponent,
+    MatExpansionModule,
+    UpperCasePipe,
+  ],
   templateUrl: './sheet-side.component.html',
   styleUrl: './sheet-side.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

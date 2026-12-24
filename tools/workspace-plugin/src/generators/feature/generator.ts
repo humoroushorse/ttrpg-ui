@@ -124,24 +124,25 @@ function wireApp(
   tree.write(routesFile, insertIntoArray(routes, appRoutes, route, 'start'));
   done.push(`route /${routePath} (${routesFile})`);
 
-  // API config provider, next to the other API config providers
+  // the scope's API config provider, once per app, next to the other API config providers
   if (shell.api) {
     const configFile = joinPathFragments(appDir, 'app.config.ts');
     const config = readSource(tree, configFile);
+    const token = v.apiConfigToken as string;
+    const provided = new RegExp(`provide: ${token}\\b`).test(config.getFullText());
     if (!config.getFullText().includes('AppConfigService')) {
-      logger.warn(`${configFile} doesn't use AppConfigService: provide ${v.tokenName} yourself.`);
-    } else {
+      logger.warn(`${configFile} doesn't use AppConfigService: provide ${token} yourself.`);
+    } else if (!provided) {
       const providers = arrayOfProperty(objectOfConst(config, 'appConfig'), 'providers');
       if (!providers) throw new Error(`${configFile}: no appConfig.providers array`);
       const provider =
-        `{ provide: ${v.modelsNamespace}.Service.${v.tokenName}, ` +
-        `useFactory: (appConfigService: AppConfigService) => ({ appConfig: appConfigService.appConfig, initialized: appConfigService.initialized }), ` +
+        `{ provide: ${token}, ` +
+        `useFactory: (appConfigService: AppConfigService) => ({ appConfig: appConfigService.appConfig }), ` +
         `deps: [AppConfigService] }`;
-      const isApiConfig = (e: ts.Expression) =>
-        /_API_SERVICE_CONFIG_TOKEN$/.test(property(e, 'provide')?.getText() ?? '');
+      const isApiConfig = (e: ts.Expression) => /_API_CONFIG$/.test(property(e, 'provide')?.getText() ?? '');
       tree.write(configFile, insertIntoArray(config, providers, provider, { after: isApiConfig }));
-      addNamedImport(tree, configFile, v.modelsNamespace as string, v.modelsImport as string);
-      done.push(`${v.tokenName} provider (${configFile})`);
+      addNamedImport(tree, configFile, token, v.apiConfigImport as string);
+      done.push(`${token} provider (${configFile})`);
     }
     const appConfigModel = joinPathFragments(appDir, 'models/models.ts');
     if (!tree.read(appConfigModel, 'utf-8')?.includes(`${v.apiBasePathKey}`)) {

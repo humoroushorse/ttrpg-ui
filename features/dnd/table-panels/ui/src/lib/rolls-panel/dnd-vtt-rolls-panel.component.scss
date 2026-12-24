@@ -1,0 +1,18 @@
+// the panel's shell is lib-vtt-panel-frame; this is its content's layout
+// where it starts on the map, above the log (here, as the table page's styles are at their budget)
+:host {
+  top: 5rem;
+  left: 27.5rem;
+  display: flex;
+  width: 22rem;
+  max-width: calc(100% - 5rem);
+  min-height: 0;
+  max-height: 40%;
+  flex-direction: column;
+}
+
+.dnd-vtt-rolls-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}

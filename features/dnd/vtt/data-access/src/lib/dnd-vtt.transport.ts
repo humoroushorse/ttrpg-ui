@@ -5,6 +5,7 @@ import { VttCommand, VttCommandResult, VttEvent, VttTableLoad, VttTransport } fr
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { toEvent, toLoad, toToken, toVttError } from './dnd-vtt.mapping';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Data = DndVttModels.Vtt.DndTokenData;
 
@@ -16,7 +17,7 @@ type Data = DndVttModels.Vtt.DndTokenData;
 @Injectable()
 export class DndVttTransport implements VttTransport<Data> {
   private readonly http = inject(HttpClient);
-  private readonly config = inject(DndVttModels.Service.DND_VTT_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
   // a signal: app.config.json can load after this service is made
   private readonly api = computed(() => this.config.appConfig().APP_TTRPG_DND__API_BASE_PATH);
   private readonly base = computed(() => `${this.api()}/vtt`);

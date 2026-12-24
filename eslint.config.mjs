@@ -48,6 +48,16 @@ const boundaries = (rules, extraTags = []) => [
   },
 ];
 
+// a timer guesses when something is ready: wait for the thing instead (ui-standards.md, "Timers"); a real one says
+// why in its disable comment
+const TIMER_MESSAGE =
+  'Wait for the condition, not an amount of time: a render hook, an event, a signal, or RxJS for real time ' +
+  '(ui-standards.md, "Timers"). A real timer: eslint-disable-next-line with the reason.';
+const TIMER_GLOBALS = [
+  { name: 'setTimeout', message: TIMER_MESSAGE },
+  { name: 'setInterval', message: TIMER_MESSAGE },
+];
+
 // sprint-management predates the UI standards (headings, inline templates and styles, browser
 // dialogs); it opts out in its own eslint.config.mjs files until it's brought up to date
 export const legacySprintManagement = {
@@ -59,6 +69,8 @@ export const legacySprintManagement = {
     'max-lines': 'off',
     'no-restricted-imports': 'off',
     'no-restricted-properties': 'off',
+    // its pages wait 100 or 500 ms for a save instead of its result (TODO.md): a warning until that's fixed
+    'no-restricted-globals': ['warn', ...TIMER_GLOBALS],
   },
 };
 export const legacyBoundaries = {
@@ -108,6 +120,7 @@ export default [
       // the browser's alert(), confirm() and prompt() block the page and ignore the theme: ask with
       // SharedConfirmService (@ttrpg-ui/shared/dialog/ui), tell with SharedNotificationService
       'no-alert': 'error',
+      'no-restricted-globals': ['error', ...TIMER_GLOBALS],
       // dates and times only through the shared date pipe (@ttrpg-ui/shared/date/util): its formats, in the viewer's
       // time zone and locale, the same everywhere
       'no-restricted-imports': [

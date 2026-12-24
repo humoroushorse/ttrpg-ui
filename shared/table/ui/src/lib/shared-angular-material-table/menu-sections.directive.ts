@@ -1,4 +1,4 @@
-import { afterNextRender, Directive, ElementRef, inject } from '@angular/core';
+import { afterNextRender, DestroyRef, Directive, ElementRef, inject } from '@angular/core';
 import { MatMenu } from '@angular/material/menu';
 
 /** Marks the fields above a menu's items (a column's filter) */
@@ -27,8 +27,21 @@ export class SharedTableMenuSectionsDirective {
   private readonly menu = inject(MatMenu, { optional: true });
 
   constructor() {
-    // after the menu focuses its first item (which it does after it renders)
-    afterNextRender(() => setTimeout(() => this.fields()[0]?.focus()));
+    // the menu puts focus in itself once open (its first item, or its panel after a click): the first field takes
+    // it then, whenever that is
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const panel = this.host.closest<HTMLElement>('.mat-mdc-menu-panel') ?? this.host;
+      const take = (): void => {
+        const first = this.fields()[0];
+        if (!first || first.contains(document.activeElement)) return;
+        panel.removeEventListener('focusin', take);
+        first.focus();
+      };
+      if (panel.contains(document.activeElement)) take();
+      else panel.addEventListener('focusin', take);
+      destroyRef.onDestroy(() => panel.removeEventListener('focusin', take));
+    });
   }
 
   protected onKey(event: KeyboardEvent): void {

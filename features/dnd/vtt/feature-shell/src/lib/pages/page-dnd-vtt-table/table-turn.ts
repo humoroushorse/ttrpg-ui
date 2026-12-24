@@ -10,6 +10,7 @@ import { DndActiveSpellGroup, DndVttActionPick, DndVttActionsService } from '@tt
 import { DndSlotsInHand, DndVttCastChoice, DndVttCastService } from '@ttrpg-ui/features/dnd/sheet/ui';
 import { TableCasts } from './table-casts';
 import { TableItems } from './table-items';
+import { TableDice } from './table-dice';
 
 type Token = VttToken<DndVttModels.Vtt.DndTokenData>;
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
@@ -32,6 +33,7 @@ export class TableTurn {
   private readonly transport = inject(DndVttTransport);
   private readonly tableCasts = inject(TableCasts);
   private readonly actionsDialog = inject(DndVttActionsService);
+  private readonly dice = inject(TableDice);
   private readonly items = inject(TableItems);
   private readonly castDialog = inject(DndVttCastService);
   private readonly notifications = inject(SharedNotificationService);
@@ -135,6 +137,8 @@ export class TableTurn {
         searchEvery: (name) => this.everyName.next(name),
         star: characterId ? (key, favorite) => this.store.setFavorite(key, favorite) : null,
         spells: !!characterId,
+        roll: characterId ? (request) => this.dice.rollSheet({ ...request, character_id: characterId }) : null,
+        nextRoll: this.dice.nextRoll,
       })
       .subscribe((pick) => {
         if (pick?.kind === 'action' && characterId && this.useItem(token, characterId, uses, pick.entry)) return;

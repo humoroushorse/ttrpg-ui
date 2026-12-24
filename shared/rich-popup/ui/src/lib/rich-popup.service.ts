@@ -44,6 +44,7 @@ export class SharedRichPopupService {
     clearTimeout(this.closeTimer);
     if (this.anchor === anchor && this.overlayRef) return;
     clearTimeout(this.openTimer);
+    // eslint-disable-next-line no-restricted-globals -- the hover delay before opening; cleared on close
     this.openTimer = setTimeout(() => this.open(anchor, load), OPEN_DELAY_MS);
   }
 
@@ -51,6 +52,7 @@ export class SharedRichPopupService {
   closeSoon(): void {
     clearTimeout(this.openTimer);
     clearTimeout(this.closeTimer);
+    // eslint-disable-next-line no-restricted-globals -- time to cross from the link to the popup; cleared on open
     this.closeTimer = setTimeout(() => this.close(), CLOSE_DELAY_MS);
   }
 
@@ -58,11 +60,18 @@ export class SharedRichPopupService {
     return this.anchor === anchor && !!this.overlayRef;
   }
 
+  /** Closes it when it's for a link inside element: the page with the link is going (one about to open checks) */
+  closeWithin(element: HTMLElement): void {
+    if (this.anchor && element.contains(this.anchor)) this.close();
+  }
+
   open(anchor: HTMLElement, load: () => Observable<SharedRichPopupContent>): void {
     clearTimeout(this.openTimer);
     clearTimeout(this.closeTimer);
     if (this.isOpenFor(anchor)) return;
     this.close();
+    // the page moved on during the hover delay: the link is gone
+    if (!anchor.isConnected) return;
     this.anchor = anchor;
     const link = anchor.getAttribute('href') ?? undefined;
     const position = this.overlay

@@ -89,7 +89,7 @@ export function withDndLog() {
         notifications = inject(SharedNotificationService),
       ) => {
         const failed = (what: string) => (error: unknown) =>
-          notifications.open({ message: `Couldn't ${what}${reason(error)}`, state: 'error' });
+          notifications.open({ message: `Couldn't ${what}${reason(error)}`, state: 'error' }).subscribe();
         let reading: Subscription | null = null;
         const query = (): DndCampaignModels.Log.CampaignLogQuery => ({
           kinds: store.logFilter().kinds,
@@ -213,7 +213,9 @@ export function withDndLog() {
             if (!tableId) return;
             api.clear(tableId, clear).subscribe({
               next: ({ removed }) =>
-                notifications.open({ message: removed === 1 ? '1 entry cleared' : `${removed} entries cleared` }),
+                notifications
+                  .open({ message: removed === 1 ? '1 entry cleared' : `${removed} entries cleared` })
+                  .subscribe(),
               error: failed('clear the log'),
             });
           },

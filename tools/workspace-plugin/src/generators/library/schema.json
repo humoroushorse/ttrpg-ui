@@ -48,7 +48,7 @@
     },
     "api": {
       "type": "boolean",
-      "description": "Generate the API pieces: the config token (models), API service, list store and route resources (data-access), test providers (testing). Defaults to true for features, false for shared."
+      "description": "Generate the API pieces: API service, list store and route resources (data-access), test providers (testing). They inject the scope's one API config token from features/<scope>/api/models, generated with the scope's first API library (or on its own: `library api --type=models`). Features only; defaults to true."
     },
     "apiPath": {
       "type": "string",
@@ -56,7 +56,7 @@
     },
     "apiBasePathKey": {
       "type": "string",
-      "description": "The app config key holding the API base path. Defaults to APP_TTRPG_<SCOPE>__API_BASE_PATH (APP_TTRPG_DND__API_BASE_PATH)."
+      "description": "The app config key holding the scope API's base path, typed on the scope's API config token. Defaults to APP_TTRPG_<SCOPE>__API_BASE_PATH (APP_TTRPG_DND__API_BASE_PATH)."
     },
     "readOnly": {
       "type": "boolean",

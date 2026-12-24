@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndConditionModels } from '@ttrpg-ui/features/dnd/conditions/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Condition = DndConditionModels.Conditions.ConditionSchema;
 
@@ -28,7 +29,7 @@ const LIST_FIELDS: (keyof Condition)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndConditionApiService implements CatalogApi<Condition> {
-  private readonly config = inject(DndConditionModels.Service.DND_CONDITION_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

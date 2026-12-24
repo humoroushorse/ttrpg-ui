@@ -1,0 +1,1 @@
+export { <%= apiConfigToken %>, type <%= apiConfigInterface %> } from './lib/api-config';

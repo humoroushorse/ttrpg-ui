@@ -20,6 +20,10 @@ describe('SharedFormsSingleSelectAutocompleteComponent', () => {
     return of(filtered).pipe(delay(100));
   };
 
+  // the search waits out its debounce: fake time, not real
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SharedFormsSingleSelectAutocompleteComponent, ReactiveFormsModule, NoopAnimationsModule],
@@ -32,6 +36,17 @@ describe('SharedFormsSingleSelectAutocompleteComponent', () => {
     fixture.componentRef.setInput('searchFn', mockSearchFn);
   });
 
+  /** the search starts on the field's first focus, then each value waits out the debounce (500 ms) */
+  const type = (value: string) => {
+    const input = (fixture.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
+    input.dispatchEvent(new FocusEvent('focus'));
+    TestBed.tick();
+    component.searchControl.setValue(value);
+    // past the debounce and the mock search's own 100 ms
+    vi.advanceTimersByTime(700);
+    TestBed.tick();
+  };
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
@@ -41,75 +56,55 @@ describe('SharedFormsSingleSelectAutocompleteComponent', () => {
     expect(component.displayValue()).toBe('');
   });
 
-  it('should call searchFn when user types', (done) => {
+  it('should call searchFn when user types', () => {
     const searchSpy = vi.fn().mockReturnValue(of(mockOptions));
     fixture.componentRef.setInput('searchFn', searchSpy);
     fixture.detectChanges();
 
-    component.searchControl.setValue('test');
-
-    setTimeout(() => {
-      expect(searchSpy).toHaveBeenCalledWith('test', 0);
-      done();
-    }, 400);
+    type('test');
+    expect(searchSpy).toHaveBeenCalledWith('test', 0);
   });
 
-  it('should filter options based on search query', (done) => {
+  it('should filter options based on search query', () => {
     fixture.componentRef.setInput('searchFn', mockSearchFn);
     fixture.componentRef.setInput('valueAccessorFn', 'id');
     fixture.componentRef.setInput('viewValueAccessorFn', 'name');
     fixture.detectChanges();
 
-    component.searchControl.setValue('Option 1');
-
-    setTimeout(() => {
-      const options = component.results() as typeof mockOptions;
-      expect(options.length).toBe(1);
-      expect(options[0].name).toBe('Option 1');
-      done();
-    }, 400);
+    type('Option 1');
+    const options = component.results() as typeof mockOptions;
+    expect(options.length).toBe(1);
+    expect(options[0].name).toBe('Option 1');
   });
 
-  it('should set loading state during search', (done) => {
+  it('should set loading state during search', () => {
     fixture.componentRef.setInput('searchFn', mockSearchFn);
     fixture.detectChanges();
 
     expect(component.loading()).toBe(false);
 
-    component.searchControl.setValue('test');
-
-    setTimeout(() => {
-      expect(component.loading()).toBe(false);
-      done();
-    }, 500);
+    type('test');
+    expect(component.loading()).toBe(false);
   });
 
-  it('should respect minSearchLength', (done) => {
+  it('should respect minSearchLength', () => {
     const searchSpy = vi.fn().mockReturnValue(of(mockOptions));
     fixture.componentRef.setInput('searchFn', searchSpy);
     fixture.componentRef.setInput('minSearchLength', 3);
     fixture.detectChanges();
 
-    component.searchControl.setValue('ab');
-
-    setTimeout(() => {
-      expect(searchSpy).not.toHaveBeenCalled();
-      done();
-    }, 400);
+    type('ab');
+    expect(searchSpy).not.toHaveBeenCalled();
   });
 
-  it('should call searchFn when minSearchLength is met', (done) => {
+  it('should call searchFn when minSearchLength is met', () => {
     const searchSpy = vi.fn().mockReturnValue(of(mockOptions));
     fixture.componentRef.setInput('searchFn', searchSpy);
     fixture.componentRef.setInput('minSearchLength', 3);
     fixture.detectChanges();
 
-    component.searchControl.setValue('abc');
-
-    setTimeout(() => {
-      expect(searchSpy).toHaveBeenCalledWith('abc', 0);
-      done();
-    }, 400);
+    type('abc');
+    expect(searchSpy).toHaveBeenCalledWith('abc', 0);
   });
 
   it('should emit selectionChange when option is selected', () => {
@@ -175,19 +170,15 @@ describe('SharedFormsSingleSelectAutocompleteComponent', () => {
     expect(displayValue).toBe('Option 1');
   });
 
-  it('should handle error in searchFn gracefully', (done) => {
+  it('should handle error in searchFn gracefully', () => {
     const errorSearchFn = () => {
       throw new Error('Search failed');
     };
     fixture.componentRef.setInput('searchFn', errorSearchFn);
     fixture.detectChanges();
 
-    component.searchControl.setValue('test');
-
-    setTimeout(() => {
-      expect(component.results()).toEqual([]);
-      done();
-    }, 400);
+    type('test');
+    expect(component.results()).toEqual([]);
   });
 
   it('should implement ControlValueAccessor', () => {

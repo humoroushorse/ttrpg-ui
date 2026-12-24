@@ -2,13 +2,16 @@ import { formatFiles, generateFiles, getProjects, joinPathFragments, logger, Tre
 import { libraryGenerator as angularLibraryGenerator } from '@nx/angular/generators';
 import { existsSync } from 'fs';
 import * as path from 'path';
-import { libraryNames, siblingOf } from './names';
+import { libraryNames, scopeApiNames, siblingOf } from './names';
 import type { LibraryGeneratorSchema, LibraryType } from './schema';
 
 type AngularLibraryOptions = Parameters<typeof angularLibraryGenerator>[1];
 
 /** Types whose starter files import the sibling models library */
 const NEEDS_MODELS: LibraryType[] = ['data-access', 'testing'];
+
+/** Types whose API starter files inject the scope's API config token */
+const NEEDS_SCOPE_API: LibraryType[] = ['data-access', 'testing'];
 
 /**
  * A library in this workspace's layout. Nx's Angular library generator creates the project
@@ -32,6 +35,21 @@ export async function libraryGenerator(tree: Tree, options: LibraryGeneratorSche
     );
   }
 
+  // the scope's first API library brings the scope's API config library with it
+  const before: (() => void)[] = [];
+  const scopeApi = scopeApiNames(lib.scope);
+  if (lib.api && NEEDS_SCOPE_API.includes(lib.type) && !projects.has(scopeApi.projectName)) {
+    before.push(
+      await libraryGenerator(tree, {
+        name: 'api',
+        type: 'models',
+        scope: lib.scope,
+        apiBasePathKey: options.apiBasePathKey,
+        skipFormat: true,
+      }),
+    );
+  }
+
   const installTask = await angularLibraryGenerator(tree, {
     directory: lib.directory,
     name: lib.projectName,
@@ -51,10 +69,14 @@ export async function libraryGenerator(tree: Tree, options: LibraryGeneratorSche
   });
 
   // files/<type>/common always; files/<type>/api or no-api on top (each folder only if the type has it)
-  const files = path.join(__dirname, 'files', lib.type);
-  for (const folder of ['common', lib.api ? 'api' : 'no-api']) {
-    if (existsSync(path.join(files, folder))) {
-      generateFiles(tree, path.join(files, folder), lib.directory, lib.vars);
+  if (lib.scopeApi) {
+    generateFiles(tree, path.join(__dirname, 'files', 'scope-api'), lib.directory, lib.vars);
+  } else {
+    const files = path.join(__dirname, 'files', lib.type);
+    for (const folder of ['common', lib.api ? 'api' : 'no-api']) {
+      if (existsSync(path.join(files, folder))) {
+        generateFiles(tree, path.join(files, folder), lib.directory, lib.vars);
+      }
     }
   }
   generateFiles(tree, path.join(__dirname, 'files', 'readme'), lib.directory, lib.vars);
@@ -63,11 +85,18 @@ export async function libraryGenerator(tree: Tree, options: LibraryGeneratorSche
     await formatFiles(tree);
   }
   return () => {
+    before.forEach((callback) => callback());
     installTask();
     logger.info(
       `Created ${lib.projectName} (${joinPathFragments(lib.directory)}), import it as ${lib.importPath}. ` +
         `Tags: scope:${lib.scope}, type:${lib.type}.`,
     );
+    if (lib.scopeApi) {
+      logger.info(
+        `Provide ${scopeApi.token} once in the app's app.config.ts, from AppConfigService ` +
+          `(the feature generator does this).`,
+      );
+    }
   };
 }
 

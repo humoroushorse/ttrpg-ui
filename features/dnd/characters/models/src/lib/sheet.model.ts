@@ -130,6 +130,12 @@ export interface Attack {
   range?: string;
   properties: string[];
   mastery?: string;
+  /** the Always on spells changing it (True Strike); its name says so too */
+  variant?: string;
+  /** what that means for the turn: "True Strike is your action: one attack, not Extra Attack" */
+  note?: string;
+  /** the damage as the server rolls it; types: what may be picked instead of type (True Strike: radiant) */
+  damage_roll?: { type: string; types?: string[] };
 }
 
 export interface SpellLimit {

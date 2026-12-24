@@ -17,6 +17,18 @@
         <input matInput type="search" [formField]="filterForm.name" />
       </mat-form-field>
     }
+    @if (hasAttacks()) {
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        aria-label="Next roll"
+        [value]="data.nextRoll()"
+        (change)="setNextRoll($event.value)"
+      >
+        <mat-button-toggle value="normal">Normal</mat-button-toggle>
+        <mat-button-toggle value="advantage">Advantage</mat-button-toggle>
+        <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
     @if (data.loading() && !data.lists()) {
       <mat-spinner diameter="32" aria-label="Loading" />
     }
@@ -46,6 +58,24 @@
                   <span class="dnd-vtt-actions-meta g-text-body-sm">{{ line }}</span>
                 }
               </button>
+              @if (data.roll && isAttack(item)) {
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Roll ' + item.entry.name + ' to hit'"
+                  (click)="roll('attack', item)"
+                >
+                  Roll to hit
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Roll ' + item.entry.name + ' damage'"
+                  (click)="roll('damage', item)"
+                >
+                  Roll damage
+                </button>
+              }
             </li>
           }
         </ul>

@@ -5,6 +5,7 @@ import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndSheetStatComponent } from '@ttrpg-ui/features/dnd/characters/ui';
+import { DndSheetRollButtonComponent } from './sheet-roll-button.component';
 
 type Item = DndCharacterModels.Characters.CharacterItem;
 type Attack = DndCharacterModels.Sheet.Attack;
@@ -16,7 +17,7 @@ type Attack = DndCharacterModels.Sheet.Attack;
  */
 @Component({
   selector: 'lib-dnd-sheet-attacks',
-  imports: [DndSheetStatComponent, MatButtonModule],
+  imports: [DndSheetRollButtonComponent, DndSheetStatComponent, MatButtonModule],
   templateUrl: './sheet-attacks.component.html',
   styleUrl: './sheet-attacks.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

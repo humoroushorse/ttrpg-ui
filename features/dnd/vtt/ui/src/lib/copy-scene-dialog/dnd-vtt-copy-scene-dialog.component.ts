@@ -20,7 +20,7 @@ import { Observable, of } from 'rxjs';
 import { SharedDialogHeaderComponent } from '@ttrpg-ui/shared/dialog/ui';
 import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { scenePaths } from '../gm-panel/scene-tree';
+import { scenePaths } from '../scene-tree/scene-tree';
 
 type Scene = DndVttModels.Vtt.VttSceneSchema;
 type Campaign = DndVttModels.SceneCopy.DndCopyCampaign;

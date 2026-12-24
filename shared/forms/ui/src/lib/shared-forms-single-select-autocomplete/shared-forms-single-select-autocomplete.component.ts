@@ -183,6 +183,9 @@ export class SharedFormsSingleSelectAutocompleteComponent implements ControlValu
 
   focused = false;
 
+  /** the next focus comes from a click (a pointerdown comes before the focus it causes) */
+  private pointerFocus = false;
+
   onFocusIn(event: FocusEvent) {
     this.wasFocused.set(true);
     if (!this.focused) {
@@ -193,9 +196,17 @@ export class SharedFormsSingleSelectAutocompleteComponent implements ControlValu
     if (!this.searchControl.value) {
       this.searchControl.setValue('', { emitEvent: true });
     }
-    // typing replaces the shown pick; after the click, which would drop the selection
+    // typing replaces the shown pick
     const searchInput = event.target as HTMLInputElement;
-    setTimeout(() => searchInput.select());
+    searchInput.select();
+    if (this.pointerFocus) {
+      // the mouseup of the click that focused it would put the caret down and drop the selection
+      searchInput.addEventListener('mouseup', (up) => up.preventDefault(), { once: true });
+    }
+    this.pointerFocus = false;
+  }
+  onPointerDown(): void {
+    if (!this.focused) this.pointerFocus = true;
   }
 
   onFocusOut(event: FocusEvent) {

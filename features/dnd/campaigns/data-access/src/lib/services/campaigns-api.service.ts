@@ -4,6 +4,7 @@ import { map, Observable } from 'rxjs';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Campaign = DndCampaignModels.Campaigns.CampaignSchema;
 type CampaignCharacter = DndCampaignModels.Campaigns.CampaignCharacter;
@@ -26,7 +27,7 @@ interface CampaignQueryResponse {
 /** The campaigns API: /campaigns under the configured base path. Lists the campaigns the caller is in */
 @Injectable({ providedIn: 'root' })
 export class DndCampaignApiService {
-  private readonly config = inject(DndCampaignModels.Service.DND_CAMPAIGN_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

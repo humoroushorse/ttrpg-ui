@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndSubclassModels } from '@ttrpg-ui/features/dnd/subclasses/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Subclass = DndSubclassModels.Subclasses.SubclassSchema;
 
@@ -32,7 +33,7 @@ const LIST_FIELDS: (keyof Subclass)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndSubclassApiService implements CatalogApi<Subclass> {
-  private readonly config = inject(DndSubclassModels.Service.DND_SUBCLASS_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

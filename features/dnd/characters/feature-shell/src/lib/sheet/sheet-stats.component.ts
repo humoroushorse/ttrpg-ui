@@ -9,6 +9,7 @@ import { DndSheetStatComponent } from '@ttrpg-ui/features/dnd/characters/ui';
 import { DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { SheetView } from './sheet-view';
+import { DndSheetRollButtonComponent } from './sheet-roll-button.component';
 
 /**
  * The top of the sheet, on every tab: ability scores, then armor class, hit points, initiative, proficiency, speeds,
@@ -17,7 +18,7 @@ import { SheetView } from './sheet-view';
  */
 @Component({
   selector: 'lib-dnd-sheet-stats',
-  imports: [DndSheetStatComponent, MatButtonModule, MatCardModule],
+  imports: [DndSheetRollButtonComponent, DndSheetStatComponent, MatButtonModule, MatCardModule],
   providers: [DndVttTransport],
   templateUrl: './sheet-stats.component.html',
   styleUrl: './sheet-stats.component.scss',

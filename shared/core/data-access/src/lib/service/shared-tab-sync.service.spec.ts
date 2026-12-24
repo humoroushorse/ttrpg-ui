@@ -47,7 +47,7 @@ describe('SharedTabSyncService', () => {
     other.postMessage('nonsense');
     other.postMessage({ type: 'auth.everyone-is-admin' });
     other.postMessage({ type: 'auth.signed-in' });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(seen).toEqual([{ type: 'auth.signed-in' }]);
+    // the channel delivers in order: once the last arrives, the two before it were dropped or not
+    await vi.waitFor(() => expect(seen).toEqual([{ type: 'auth.signed-in' }]));
   });
 });

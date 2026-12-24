@@ -47,8 +47,19 @@ export function withDndDice() {
           next: () => done?.(true),
           error: (error: unknown) => {
             const why = isVttError(error) && error.message ? `: ${error.message}` : '';
-            notifications.open({ message: `Couldn't roll${why}`, state: 'error' });
+            notifications.open({ message: `Couldn't roll${why}`, state: 'error' }).subscribe();
             done?.(false);
+          },
+        });
+      },
+      /** a roll the server builds from a character's sheet (an attack, its damage); the log brings it back */
+      rollSheet(request: Omit<Extract<DndVttModels.Vtt.VttCommandBody, { type: 'roll.sheet' }>, 'type'>): void {
+        const tableId = store.tableId();
+        if (!tableId) return;
+        transport.command(tableId, { ...request, type: 'roll.sheet', command_id: newId() }).subscribe({
+          error: (error: unknown) => {
+            const why = isVttError(error) && error.message ? `: ${error.message}` : '';
+            notifications.open({ message: `Couldn't roll${why}`, state: 'error' }).subscribe();
           },
         });
       },

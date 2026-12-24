@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttTransport } from './dnd-vtt.transport';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 const STATE: DndVttModels.Vtt.VttStateSchema = {
   user_id: 'u2',
@@ -28,7 +29,7 @@ describe('DndVttTransport, player view', () => {
         provideHttpClientTesting(),
         DndVttTransport,
         {
-          provide: DndVttModels.Service.DND_VTT_API_SERVICE_CONFIG_TOKEN,
+          provide: DND_API_CONFIG,
           useValue: { appConfig: signal({ APP_TTRPG_DND__API_BASE_PATH: '/api' }), initialized: true },
         },
       ],

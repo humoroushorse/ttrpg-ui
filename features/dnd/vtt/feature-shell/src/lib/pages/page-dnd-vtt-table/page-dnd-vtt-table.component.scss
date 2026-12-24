@@ -134,6 +134,17 @@
   max-width: calc(100% - 2 * var(--g-spacing-sm));
 }
 
+// while a bar's or a panel's code loads, the first time it's shown: where the bar will be, in the panel's place
+.dnd-vtt-bar-loading {
+  position: absolute;
+  top: 5rem;
+  right: var(--g-spacing-sm);
+}
+
+.dnd-vtt-panel-loading {
+  margin: var(--g-spacing-md) auto;
+}
+
 // beside the pointer, never in its way
 .dnd-vtt-area-hover {
   position: fixed;

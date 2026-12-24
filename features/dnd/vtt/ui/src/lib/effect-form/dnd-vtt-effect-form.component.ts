@@ -1,5 +1,18 @@
 import { TitleCasePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { MatAutocompleteModule, type MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { form, FormField, FormRoot, maxLength, pattern, required, validate } from '@angular/forms/signals';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -10,6 +23,37 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
+import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
+
+type SpellPick = DndCatalogModels.SpellSearch.SpellPick;
+
+/** the skills a spell's rules can ask for (Guidance 2024) */
+const SKILLS: readonly { code: string; name: string }[] = [
+  'acrobatics',
+  'animal_handling',
+  'arcana',
+  'athletics',
+  'deception',
+  'history',
+  'insight',
+  'intimidation',
+  'investigation',
+  'medicine',
+  'nature',
+  'perception',
+  'performance',
+  'persuasion',
+  'religion',
+  'sleight_of_hand',
+  'stealth',
+  'survival',
+].map((code) => ({
+  code,
+  name: code
+    .split('_')
+    .map((w) => (w === 'of' ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' '),
+}));
 
 interface NewEffect {
   kind: DndVttModels.Vtt.DndEffectKind;
@@ -27,6 +71,8 @@ interface NewEffect {
   endsAt: DndVttModels.Vtt.DndDeadlineAt;
   /** null: the caster's turn, else the current one */
   endsOn: string | null;
+  /** what the picked spell's rules ask for (Guidance 2024: a skill code) */
+  skill: string;
 }
 
 /**
@@ -40,6 +86,7 @@ interface NewEffect {
   imports: [
     FormField,
     FormRoot,
+    MatAutocompleteModule,
     MatButtonToggleModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -85,7 +132,21 @@ export class DndVttEffectFormComponent {
     visibility: 'all',
     endsAt: 'start',
     endsOn: null,
+    skill: '',
   });
+  private readonly searchSpells = inject(DndCatalogModels.SpellSearch.DND_SPELL_SEARCH, { optional: true });
+  protected readonly skills = SKILLS;
+  /** the catalog spell picked from the list: its rules then change rolls (Bless); typing on drops it */
+  protected readonly picked = signal<SpellPick | null>(null);
+  private readonly spellQuery = computed(() => (this.newEffect().kind === 'spell' ? this.newEffect().name : ''));
+  protected readonly spellPicks = toSignal(
+    toObservable(this.spellQuery).pipe(
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap((name) => (this.searchSpells && name.trim() ? this.searchSpells(name) : of([]))),
+    ),
+    { initialValue: [] as SpellPick[] },
+  );
   protected readonly effectForm = form(
     this.newEffect,
     (fields) => {
@@ -147,6 +208,11 @@ export class DndVttEffectFormComponent {
   });
 
   constructor() {
+    // typing on after a pick: the name isn't that spell's any more
+    effect(() => {
+      const name = this.newEffect().name;
+      if (untracked(this.picked)?.name !== name) untracked(() => this.picked.set(null));
+    });
     // a condition's own polarity until changed by hand: set when the kind or the condition changes, not on
     // the first run, which only reads them
     let started = false;
@@ -172,12 +238,24 @@ export class DndVttEffectFormComponent {
     });
   }
 
+  protected pickSpell(event: MatAutocompleteSelectedEvent): void {
+    const spell = event.option.value as SpellPick;
+    this.picked.set(spell);
+    this.effectForm.name().value.set(spell.name);
+  }
+
+  /** what the list shows: the name and its source, as the catalog has several of one spell */
+  protected spellLabel(spell: SpellPick | string): string {
+    return typeof spell === 'string' ? spell : spell.name;
+  }
+
   private fromSource(effect: DndVttModels.Vtt.VttEffectSchema): boolean {
     return (effect.source_character_id ?? null) === this.sentSource();
   }
 
   private addEffect(): void {
     const values = this.newEffect();
+    const picked = this.picked();
     const condition = values.kind === 'condition';
     this.add.emit({
       effect_kind: values.kind,
@@ -192,7 +270,11 @@ export class DndVttEffectFormComponent {
       duration_unit: values.unit,
       visibility: values.visibility,
       ...(this.countsDown() ? { ends_at: values.endsAt, ends_on_combatant_id: values.endsOn ?? undefined } : {}),
+      ...(values.kind === 'spell' && picked ? { spell_id: picked.id } : {}),
+      // no skill: offered on any check, ticked before the roll it's for
+      ...(values.kind === 'spell' && picked?.asksSkill && values.skill ? { choice: values.skill } : {}),
     });
+    this.picked.set(null);
     // ready for the next one: the kind, condition, polarity, unit, caster and who sees it stay
     this.newEffect.update((fields) => ({ ...fields, name: '', duration: null, key: false, concentration: false }));
     this.effectForm().reset();

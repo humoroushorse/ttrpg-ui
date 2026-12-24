@@ -1,0 +1,24 @@
+<section class="sheet-rolls-section" aria-labelledby="sheet-last-roll-heading">
+  <h4 id="sheet-last-roll-heading" class="g-text-h4 m-0">Your last roll</h4>
+  @if (rolls.lastRoll(); as entry) {
+    <lib-dnd-campaign-roll-card
+      [entry]="entry"
+      [userId]="feed.userId()"
+      [members]="feed.members()"
+      [dm]="feed.dm()"
+      [grips]="rolls.choices.grips()"
+      [damageTypes]="rolls.choices.damageTypes()"
+      (rollDamage)="rolls.rollDamage($event)"
+    />
+  } @else {
+    <p class="g-text-body-sm m-0">Roll from the sheet and the result shows here and in the log.</p>
+  }
+</section>
+<section class="sheet-rolls-section" aria-labelledby="sheet-next-roll-heading">
+  <h4 id="sheet-next-roll-heading" class="g-text-h4 m-0">Next roll</h4>
+  <lib-dnd-sheet-next-roll />
+</section>
+<lib-dnd-sheet-roll-situation />
+<mat-slide-toggle [checked]="panel.openOnRoll()" (change)="panel.setOpenOnRoll($event.checked)">
+  Open this panel when I roll
+</mat-slide-toggle>

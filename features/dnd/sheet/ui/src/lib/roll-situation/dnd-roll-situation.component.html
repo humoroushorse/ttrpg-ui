@@ -1,0 +1,76 @@
+@if (switches().length) {
+  <section class="dnd-roll-situation-switches" aria-labelledby="dnd-roll-situation-always">
+    <h4 id="dnd-roll-situation-always" class="g-text-h4 m-0">Always on</h4>
+    @for (always of switches(); track always.spell_id) {
+      <mat-slide-toggle
+        [checked]="always.on"
+        [disabled]="busy()"
+        (change)="alwaysOnChange.emit({ switch: always, on: $event.checked })"
+      >
+        {{ always.name }}
+        @if (always.on) {
+          <span class="g-text-body-sm">· {{ switchText().get(always.spell_id) }}</span>
+        }
+      </mat-slide-toggle>
+    }
+  </section>
+}
+<section class="dnd-roll-situation" aria-labelledby="dnd-roll-situation-heading">
+  <h4 id="dnd-roll-situation-heading" class="g-text-h4 m-0">
+    {{ anyOn() ? 'Also affecting your rolls' : 'Affecting your rolls' }}
+  </h4>
+  @if (rows().length) {
+    <ul class="dnd-roll-situation-list">
+      @for (row of rows(); track row.key) {
+        @let isSkipped = skipped().has(row.key);
+        @let isUsed = used().has(row.key);
+        <li class="dnd-roll-situation-row" [class.dnd-roll-situation-off]="isSkipped || (row.offered && !isUsed)">
+          <span class="g-text-body-strong" [class.g-color-error]="row.harmful">{{ row.label }}</span>
+          <span class="g-text-body-sm grow">
+            {{ row.does }}
+            @if (isSkipped) {
+              <span>(skipped on your next roll)</span>
+            }
+          </span>
+          @if (row.offered) {
+            <button
+              mat-button
+              type="button"
+              [attr.aria-pressed]="isUsed"
+              [attr.aria-label]="'Use ' + row.label + ' on your next roll'"
+              (click)="useToggle.emit(row.key)"
+            >
+              Use on next roll
+            </button>
+          }
+          @if (row.skippable) {
+            <button
+              mat-button
+              type="button"
+              [attr.aria-pressed]="isSkipped"
+              [attr.aria-label]="'Skip ' + row.label + ' on your next roll'"
+              (click)="skipToggle.emit(row.key)"
+            >
+              Skip next roll
+            </button>
+          }
+          @if (canEnd() && row.effectId; as effectId) {
+            <button
+              mat-button
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-label]="'End ' + row.label"
+              (click)="effectEnd.emit({ effectId, label: row.label })"
+            >
+              End
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="g-text-body-sm m-0">
+      {{ anyOn() ? 'Nothing else right now.' : 'Nothing is affecting your rolls right now.' }}
+    </p>
+  }
+</section>

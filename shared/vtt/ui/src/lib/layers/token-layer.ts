@@ -282,6 +282,7 @@ export class VttTokensLayer implements VttLayer, VttTokenHandle {
       // stays where it was dropped until the store's move (or the stream) gives it a new position
       this.pinned.set(
         id,
+        // eslint-disable-next-line no-restricted-globals -- a dropped token's pin ends if no move arrives; cleared in destroy and unpin
         setTimeout(() => {
           this.pinned.delete(id);
           this.place(view, view.data.cell);

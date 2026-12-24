@@ -30,7 +30,7 @@ export function withDndClock() {
         transport.command(tableId, { ...body, command_id: newId() }).subscribe({
           error: (error: unknown) => {
             const why = isVttError(error) && error.message ? `: ${error.message}` : '';
-            notifications.open({ message: `Couldn't move the clock${why}`, state: 'error' });
+            notifications.open({ message: `Couldn't move the clock${why}`, state: 'error' }).subscribe();
           },
         });
       };

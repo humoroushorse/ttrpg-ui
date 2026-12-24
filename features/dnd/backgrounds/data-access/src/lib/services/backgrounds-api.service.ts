@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndBackgroundModels } from '@ttrpg-ui/features/dnd/backgrounds/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Background = DndBackgroundModels.Backgrounds.BackgroundSchema;
 
@@ -32,7 +33,7 @@ const LIST_FIELDS: (keyof Background)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndBackgroundApiService implements CatalogApi<Background> {
-  private readonly config = inject(DndBackgroundModels.Service.DND_BACKGROUND_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

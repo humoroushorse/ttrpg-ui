@@ -1,0 +1,25 @@
+@if (rolls.enabled()) {
+  @if (damageTypes().length) {
+    <lib-shared-split-button
+      icon="casino"
+      [label]="'Roll ' + typeLabel(typePicked()) + ' damage'"
+      menuLabel="Choose the damage type"
+      [groups]="typeGroups()"
+      [picks]="{ type: typePicked() }"
+      [busy]="rolls.busy()"
+      (activated)="roll(typePicked())"
+      (picked)="pickType($event.value)"
+    />
+  } @else {
+    <button
+      mat-icon-button
+      type="button"
+      class="sheet-roll-button"
+      [matTooltip]="label()"
+      [attr.aria-label]="label()"
+      (click)="roll()"
+    >
+      <mat-icon>casino</mat-icon>
+    </button>
+  }
+}

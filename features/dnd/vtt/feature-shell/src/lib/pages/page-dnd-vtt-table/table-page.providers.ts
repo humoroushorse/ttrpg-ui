@@ -2,6 +2,7 @@ import { inject, Provider } from '@angular/core';
 import { provideVttPanelOrder } from '@ttrpg-ui/shared/vtt/data-access';
 import { VTT_PANEL_DOCK } from '@ttrpg-ui/shared/vtt/models';
 import { VTT_TOOLS, VttPanelStack } from '@ttrpg-ui/shared/vtt/ui';
+import { DndRollChoices } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { TableAreaPicker } from './table-area-picker';
 import { TableAreas } from './table-areas';
@@ -18,6 +19,7 @@ import { TableLog } from './table-log';
 import { TableMeasure } from './table-measure';
 import { TablePanels } from './table-panels';
 import { TablePlayerView } from './table-player-view';
+import { TableRolls } from './table-rolls';
 import { TableSceneActions } from './table-scene-actions';
 import { TableSelection } from './table-selection';
 import { summonTool } from './table-summon.tool';
@@ -45,8 +47,10 @@ export function tablePageProviders(): Provider[] {
     TableWent,
     TablePlayerView,
     TableTurn,
-    TableDice,
+    DndRollChoices,
     TableLog,
+    TableRolls,
+    TableDice,
     TablePanels,
     TableDock,
     // the panels' Dock and Float, and their drop strip

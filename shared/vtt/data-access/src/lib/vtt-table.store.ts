@@ -260,6 +260,7 @@ export function withVttTable<TData = unknown>() {
         if (retryTimer !== null) clearTimeout(retryTimer);
         const cap = Math.min(RETRY_CAP_MS, 1000 * 2 ** failures);
         failures++;
+        // eslint-disable-next-line no-restricted-globals -- reconnect backoff with jitter; cleared in stop()
         retryTimer = setTimeout(load, 500 + Math.random() * cap);
       };
 

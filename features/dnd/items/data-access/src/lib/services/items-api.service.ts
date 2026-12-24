@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndItemModels } from '@ttrpg-ui/features/dnd/items/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Item = DndItemModels.Items.ItemSchema;
 
@@ -36,7 +37,7 @@ const LIST_FIELDS: (keyof Item)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndItemApiService implements CatalogApi<Item> {
-  private readonly config = inject(DndItemModels.Service.DND_ITEM_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

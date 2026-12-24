@@ -15,6 +15,7 @@ import {
   DndCampaignLogFiltersComponent,
   DndCampaignLogListComponent,
   logFilterNote,
+  type LogDamageRoll,
 } from '@ttrpg-ui/features/dnd/campaigns/ui';
 import { applySuggestion, LogSuggestion, logSuggestions, readLogLine } from './log-commands';
 
@@ -91,6 +92,10 @@ export class DndVttLogComponent {
   readonly clear = output<DndCampaignModels.Log.CampaignLogClear>();
   readonly speakingAsChange = output<string | null>();
   readonly dismiss = output<void>();
+  /** an attack card's grip last used, by character and attack; its Roll damage */
+  readonly grips = input<Readonly<Record<string, DndCampaignModels.Log.RollGrip>>>({});
+  readonly damageTypes = input<Readonly<Record<string, string>>>({});
+  readonly rollDamage = output<LogDamageRoll>();
 
   protected readonly shares = DndCampaignModels.Log.ROLL_SHARES;
   protected readonly note = computed(() => logFilterNote(this.filter()));

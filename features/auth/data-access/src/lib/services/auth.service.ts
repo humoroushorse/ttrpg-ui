@@ -336,18 +336,17 @@ export class AuthService {
     return this.http.post<string>(`${this.apiBaseUrl()}/auth/user`, user, { headers });
   }
 
-  public postUser(user: RegisterUserInput): void {
-    this._postUser(user)
-      .pipe(take(1))
-      .subscribe({
-        // next: () => { this.postSessionLogin(user.userName, user.password) }
-        next: (next) => {
-          if (next) {
-            this.sharedNotificationService.openSnackBar('Account successfully registered!', 'close');
-            this.router.navigate(this.authGuardAuthAppLoginRoute());
-          }
-        },
-      });
+  /** Creates the account and goes to the login page; a failure is the caller's to show (registerFailure) */
+  public register(user: RegisterUserInput): Observable<void> {
+    return this._postUser(user).pipe(
+      tap(() => {
+        this.sharedNotificationService
+          .open({ message: 'Account created. Log in to start.', state: 'success' })
+          .subscribe();
+        this.router.navigate(this.authGuardAuthAppLoginRoute());
+      }),
+      map(() => undefined),
+    );
   }
 
   private _deleteUser(): Observable<null> {

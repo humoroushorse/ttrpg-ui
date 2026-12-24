@@ -41,3 +41,16 @@
   margin: 0;
   padding-inline-start: var(--g-spacing-md);
 }
+
+// a sheet roll's kind beside its title
+.dnd-log-roll-kind {
+  margin-inline-start: var(--g-spacing-xs);
+}
+
+.dnd-log-roll-damage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-xs);
+  margin-block-start: var(--g-spacing-xs);
+}

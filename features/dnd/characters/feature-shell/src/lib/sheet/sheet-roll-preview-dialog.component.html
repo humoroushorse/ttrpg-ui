@@ -1,0 +1,31 @@
+<lib-shared-dialog-header [title]="preview.purpose" />
+<mat-dialog-content>
+  <div class="sheet-roll-preview">
+    <ul class="sheet-roll-preview-list g-text-body" aria-label="What to add">
+      @for (line of lines; track $index) {
+        <li>
+          <span class="sheet-roll-preview-amount g-text-body-strong">{{ line.amount }}</span>
+          <span>{{ line.source }}</span>
+        </li>
+      }
+      @for (extra of optional; track extra.key) {
+        <li>
+          <span class="sheet-roll-preview-amount g-text-body-strong">{{ extra.amount }}</span>
+          <span
+            >{{ extra.source }} <span class="g-text-body-sm">(optional{{ extra.once ? ', used up' : '' }})</span></span
+          >
+        </li>
+      }
+    </ul>
+    @for (reason of preview.mode_reasons ?? []; track reason) {
+      <p class="g-text-body m-0">{{ reason }}</p>
+    }
+    @if (preview.skipped?.length) {
+      <p class="g-text-body-sm m-0">Left off: {{ preview.skipped?.join(', ') }}</p>
+    }
+    <p class="g-text-body-strong m-0">Total: {{ total }}</p>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Close</button>
+</mat-dialog-actions>

@@ -21,3 +21,4 @@ export type {
   DndTurnEntry,
   DndTurnSection,
 } from './lib/turn-lists/turn-lists';
+export * from './lib/roll-situation/dnd-roll-situation.component';

@@ -7,7 +7,10 @@
         <div class="flex flex-col items-center gap-1">
           <span class="g-text-label">{{ a.name }}</span>
           <span class="g-text-title-lg"><lib-dnd-sheet-stat [stat]="a.score" [label]="a.name" /></span>
-          <span class="g-text-body-strong">{{ a.modifierText }}</span>
+          <span class="g-text-body-strong">
+            {{ a.modifierText }}
+            <lib-dnd-sheet-roll-button kind="check" [ability]="a.code" [label]="'Roll ' + a.name + ' check'" />
+          </span>
         </div>
       </mat-card-content>
     </mat-card>

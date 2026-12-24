@@ -1,16 +1,18 @@
-@use 'shared/scss/tokens/elevation';
-
 // layout only; type and color come from the shared g-text-* and g-color-* classes
+// fills the page's sidebar (mat-sidenav), which gives the surface and the edge
+:host {
+  display: block;
+  height: 100%;
+}
+
 .sheet-panel {
   display: flex;
   overflow: hidden;
   height: 100%;
+  box-sizing: border-box;
   flex-direction: column;
   padding: var(--g-spacing-sm);
-  border-radius: 0.75rem;
-  background: var(--g-color-surface);
   gap: var(--g-spacing-xs);
-  @include elevation.raised;
 }
 
 .sheet-panel-row {
