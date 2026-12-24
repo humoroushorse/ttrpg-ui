@@ -6,6 +6,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { TableModels } from '@ttrpg-ui/shared/table/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Spell = DndSpellModels.Spells.SpellSchema;
 
@@ -27,9 +28,7 @@ interface SourceQueryResponse {
   providedIn: 'root',
 })
 export class DndSpellApiService implements CatalogApi<Spell> {
-  private readonly serviceConfig: DndSpellModels.Service.DndSpellApiServiceConfig = inject(
-    DndSpellModels.Service.DND_SPELL_API_SERVICE_CONFIG_TOKEN,
-  );
+  private readonly serviceConfig = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

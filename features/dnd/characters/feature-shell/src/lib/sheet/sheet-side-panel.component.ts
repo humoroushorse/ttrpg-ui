@@ -1,14 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -21,17 +11,20 @@ import {
   DndCampaignLogListComponent,
   logFilterNote,
 } from '@ttrpg-ui/features/dnd/campaigns/ui';
-
-/** the panel's tabs; more come (item and spell search) */
-export type SheetPanelTab = 'log';
-const TABS: readonly { id: SheetPanelTab; label: string }[] = [{ id: 'log', label: 'Log' }];
+import { DndSheetPanel, type SheetPanelTab } from './sheet-panel';
+import { DndSheetRolls } from './sheet-rolls';
+import { DndSheetRollsTabComponent } from './sheet-rolls-tab.component';
+/** Rolls only for whoever may roll for the character */
+const TABS: readonly { id: SheetPanelTab; label: string }[] = [
+  { id: 'rolls', label: 'Rolls' },
+  { id: 'log', label: 'Log' },
+];
 /** kept in this browser */
-const TAB_KEY = 'sheet.side-panel.tab';
 const FILTER_KEY = 'sheet.log.filter';
 
 /**
- * The sheet's side panel (docs/vtt/lld-dnd.md, "Campaign log"): tabs of tools beside the sheet, the campaign's log for
- * now. The log here is its campaign entries (a fight's are the table's), read-only but for the viewer's own messages,
+ * The sheet's side panel (docs/vtt/lld-dnd.md, "Campaign log"): tabs of tools beside the sheet, its rolls and the
+ * campaign's log for now. The log here is its campaign entries (a fight's are the table's), read-only but for the viewer's own messages,
  * live from the campaign's stream.
  */
 @Component({
@@ -39,6 +32,7 @@ const FILTER_KEY = 'sheet.log.filter';
   imports: [
     DndCampaignLogFiltersComponent,
     DndCampaignLogListComponent,
+    DndSheetRollsTabComponent,
     MatButtonModule,
     MatIconModule,
     MatTabsModule,
@@ -51,16 +45,20 @@ const FILTER_KEY = 'sheet.log.filter';
 })
 export class DndSheetSidePanelComponent {
   private readonly storage = inject(SharedLocalStorageService);
+  private readonly panel = inject(DndSheetPanel);
   protected readonly feed = inject(DndCampaignLogFeed);
+  /** the page's: an attack card's Roll damage */
+  protected readonly rolls = inject(DndSheetRolls);
 
   readonly campaignId = input.required<string>();
   readonly dismiss = output<void>();
 
-  protected readonly tabs = TABS;
-  protected readonly tabIndex = signal(
+  protected readonly tabs = computed(() => TABS.filter((t) => t.id !== 'rolls' || this.rolls.enabled()));
+  /** the panel's tab, or the first when it isn't shown */
+  protected readonly tabIndex = computed(() =>
     Math.max(
       0,
-      TABS.findIndex((t) => t.id === this.storage.getPersistent<SheetPanelTab>(TAB_KEY)),
+      this.tabs().findIndex((t) => t.id === this.panel.tab()),
     ),
   );
   /** what the filters show: campaign entries always, so only the kinds are said */
@@ -76,8 +74,7 @@ export class DndSheetSidePanelComponent {
   }
 
   protected selectTab(index: number): void {
-    this.tabIndex.set(index);
-    this.storage.setPersistent(TAB_KEY, TABS[index]?.id ?? 'log');
+    this.panel.selectTab(this.tabs()[index]?.id ?? 'log');
   }
 
   protected setFilter(filter: DndCampaignModels.Log.LogFilter): void {

@@ -125,8 +125,12 @@ export class DndVttStatusPanelComponent {
   /** every source of one status the viewer may remove, as Clear all does for every status */
   protected onRemoveAll(effects: Effect[]): void {
     this.effectsClear.emit({ target: this.target(), effects });
-    // the button goes with the status
-    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('section')?.focus());
+    // the button goes with the status: the panel keeps the focus
+    this.focusPanel();
+  }
+
+  private focusPanel(): void {
+    this.host.nativeElement.querySelector<HTMLElement>('section')?.focus();
   }
 
   protected onRemove(effect: Effect): void {
@@ -150,8 +154,8 @@ export class DndVttStatusPanelComponent {
       .subscribe((yes) => {
         if (!yes) return;
         this.effectsClear.emit({ target: this.target(), effects });
-        // Clear all goes with them, and the dialog would give focus back to it
-        setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('section')?.focus());
+        // Clear all goes with them; the dialog has given focus back to it before afterClosed
+        this.focusPanel();
       });
   }
 }

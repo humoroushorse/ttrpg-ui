@@ -23,6 +23,8 @@
         </li>
       }
       <li
+        tabindex="-1"
+        [id]="entryElementId(view.entry.id)"
         class="dnd-log-entry"
         [class.dnd-log-chat]="view.style === 'chat'"
         [class.dnd-log-mine]="view.mine && view.style === 'chat'"
@@ -102,7 +104,11 @@
               <lib-dnd-campaign-log-roll
                 [view]="view"
                 [expanded]="expanded().has(view.entry.id)"
+                [grip]="(view.damage && grips()[view.damage.key]) || 'one_handed'"
+                [damageType]="view.damage ? damageTypes()[view.damage.key] : undefined"
                 (toggled)="toggleBreakdown(view.entry.id)"
+                (rollDamage)="onRollDamage(view, $event)"
+                (showEntry)="showEntry($event)"
               />
             } @else {
               <p class="g-text-body m-0">{{ view.entry.body }}</p>

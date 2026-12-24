@@ -19,6 +19,22 @@ export interface LogTermView {
   detail: string;
 }
 
+/** An attack roll's damage, as its card offers it */
+export interface LogDamageView {
+  attack: string;
+  versatile: boolean;
+  /** the damage types to pick from, the weapon's first (True Strike: and radiant); empty when there's one */
+  types: string[];
+  /** the attack came up a natural 20: the damage dice are doubled */
+  critical: boolean;
+  /** whoever rolled the attack, or a DM */
+  mayRoll: boolean;
+  /** the damage roll once made: its entry, and its total when the list has it */
+  rolled: { id: string; total: number | null } | null;
+  /** what the grip last picked is kept under: the character and the attack */
+  key: string;
+}
+
 export interface LogEntryView {
   entry: Entry;
   style: LogEntryStyle;
@@ -38,6 +54,9 @@ export interface LogEntryView {
   total: number | null;
   /** a roll that counts one d20 and rolled a natural 20 or 1 */
   natural: 'crit' | 'fumble' | null;
+  /** a sheet roll's tag: "Attack", "Skill check"; empty for the rest */
+  kindLabel: string;
+  damage: LogDamageView | null;
   /** the first of a fight's entries: a divider goes above it */
   fightStarts: boolean;
   /** the first of a day's entries: its date goes above it */
@@ -105,6 +124,24 @@ function titleOf(entry: Entry): string {
   return payload.source === 'dice' ? 'Manual roll' : 'Roll';
 }
 
+function damageOf(entry: Entry, byId: ReadonlyMap<string, Entry>, mine: boolean, dm: boolean): LogDamageView | null {
+  const payload = entry.payload;
+  if (payload.kind !== 'attack' || !payload.damage || !payload.sheet) return null;
+  const rolledId = payload.damage_entry_id;
+  return {
+    attack: payload.damage.attack,
+    versatile: !!payload.damage.versatile,
+    types: payload.damage.types ?? [],
+    critical: DndCampaignModels.Log.naturalD20(entry) === 20,
+    mayRoll: mine || dm,
+    rolled: rolledId ? { id: rolledId, total: byId.get(rolledId)?.payload.total ?? null } : null,
+    key: `${payload.sheet.character_id}:${payload.damage.attack}`,
+  };
+}
+
+/** The id an entry's list item has, for a link to it */
+export const logEntryElementId = (entryId: string): string => `dnd-log-entry-${entryId}`;
+
 /** a day's key in the viewer's time zone, given by the caller's date pipe */
 export type DayOf = (iso: string) => string;
 
@@ -120,6 +157,7 @@ export function logEntryViews(
     dayOf: DayOf;
   },
 ): LogEntryView[] {
+  const byId = new Map(entries.map((e) => [e.id, e]));
   return entries.map((entry, i) => {
     const mine = !!entry.user_id && entry.user_id === options.viewerId;
     const style: LogEntryStyle = entry.kind === 'chat' ? 'chat' : entry.kind === 'rolls' ? 'roll' : 'note';
@@ -140,6 +178,8 @@ export function logEntryViews(
       terms: roll ? (entry.payload.terms ?? []).map((t, j) => termView(t, j === 0)) : [],
       total: roll ? (entry.payload.total ?? null) : null,
       natural: d20 === 20 ? 'crit' : d20 === 1 ? 'fumble' : null,
+      kindLabel: entry.payload.kind ? DndCampaignModels.Log.SHEET_ROLL_KIND_LABELS[entry.payload.kind] : '',
+      damage: roll ? damageOf(entry, byId, mine, options.dm) : null,
       fightStarts: !!entry.encounter_id && entry.encounter_id !== previous?.encounter_id,
       dayStarts: !previous || options.dayOf(previous.created_at) !== options.dayOf(entry.created_at),
       icon: DndCampaignModels.Log.LOG_KIND_LABELS[entry.kind].icon,

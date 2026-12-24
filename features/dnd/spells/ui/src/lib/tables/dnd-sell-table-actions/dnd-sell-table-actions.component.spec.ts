@@ -6,7 +6,7 @@ import { AUTH_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/features/auth/models';
 import { SHARED_CORE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/core/models';
 import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/local-storage/models';
 import { DndSpellTableActionsComponent } from './dnd-sell-table-actions.component';
-import { DndSpellModels } from '@ttrpg-ui/features/dnd/spells/models';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 describe('DndSpellTableActionsComponent', () => {
   let component: DndSpellTableActionsComponent;
@@ -24,7 +24,7 @@ describe('DndSpellTableActionsComponent', () => {
           useValue: { appConfig: () => ({ APP_TTRPG_DND__API_BASE_PATH: 'http://test' }) },
         },
         {
-          provide: DndSpellModels.Service.DND_SPELL_API_SERVICE_CONFIG_TOKEN,
+          provide: DND_API_CONFIG,
           useValue: { appConfig: () => ({ APP_TTRPG_DND__API_BASE_PATH: 'http://test' }) },
         },
         {

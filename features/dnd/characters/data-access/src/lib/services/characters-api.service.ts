@@ -4,6 +4,7 @@ import { map, Observable } from 'rxjs';
 import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Character = DndCharacterModels.Characters.CharacterSchema;
 type CharacterDetail = DndCharacterModels.Characters.CharacterDetail;
@@ -21,7 +22,7 @@ interface CharacterQueryResponse {
  */
 @Injectable({ providedIn: 'root' })
 export class DndCharacterApiService {
-  private readonly config = inject(DndCharacterModels.Service.DND_CHARACTER_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

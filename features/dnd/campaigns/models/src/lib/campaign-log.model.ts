@@ -51,21 +51,96 @@ export interface LogDiceTerm {
 }
 
 /** What a roll entry's payload carries */
+/** What a sheet roll is (go_dnd sheetroll) */
+export type SheetRollKind = 'attack' | 'damage' | 'save' | 'check' | 'skill';
+
+export type RollMode = 'normal' | 'advantage' | 'disadvantage';
+
+/** How a versatile weapon is held for its damage */
+export type RollGrip = 'one_handed' | 'two_handed';
+
+export type RollAbility = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
+
+/** What a sheet roll came from */
+export interface SheetRollSource {
+  character_id: string;
+  attack?: string;
+  ability?: RollAbility;
+  skill?: string;
+  grip?: RollGrip;
+  damage_type?: string;
+}
+
+/**
+ * A roll from a character's sheet, built on the server (POST /campaigns/{id}/log/rolls, the table's roll.sheet).
+ * With parent_entry_id, an attack roll's damage: its character and attack come from that entry.
+ */
+export interface SheetRollRequest {
+  kind: SheetRollKind;
+  character_id?: string;
+  attack?: string;
+  ability?: RollAbility;
+  skill?: string;
+  grip?: RollGrip;
+  /** damage: one of the types the card offers (True Strike: radiant); the weapon's by default */
+  damage_type?: string;
+  mode?: RollMode;
+  parent_entry_id?: string;
+  /** offered bonuses and modes to use, by key (effect:<id>, condition:<code>) */
+  use?: string[];
+  /** bonuses and modes to leave off this roll (a player's: only what helps), and exhaustion */
+  skip?: string[];
+}
+
 export interface LogRollPayload {
-  /** the dice panel's or /r */
-  source?: 'dice';
+  /** the dice panel's or /r (dice), a sheet's roll (sheet) */
+  source?: 'dice' | 'sheet';
   /** the game's own */
   roll?: 'initiative' | 'last_charge' | 'recharge';
   /** what it's for: "Stealth", "Fireball damage"; none on a manual roll */
   purpose?: string;
   expression?: string;
-  mode?: 'normal' | 'advantage' | 'disadvantage';
+  mode?: RollMode;
   terms?: LogDiceTerm[];
   total?: number;
   item?: string;
   /** a recharge: the charges that came back */
   regained?: number;
+  /** a sheet roll's */
+  kind?: SheetRollKind;
+  sheet?: SheetRollSource;
+  /** an attack's: the damage its card offers, and its damage roll's entry once rolled */
+  damage?: { attack: string; versatile?: boolean; types?: string[] };
+  damage_entry_id?: string;
+  /** a damage roll's: the attack it's for, and whether that was a natural 20 */
+  parent_entry_id?: string;
+  critical?: boolean;
+  /** why the d20 had advantage or disadvantage: "Disadvantage: Poisoned" */
+  mode_reasons?: string[];
+  /** what the roll left off: "Bless" */
+  skipped?: string[];
 }
+
+/** A sheet roll as it would be built, nothing rolled (Show modifiers instead of rolling) */
+export interface SheetRollPreview {
+  purpose: string;
+  kind: SheetRollKind;
+  terms: LogDiceTerm[];
+  mode: RollMode;
+  mode_reasons?: string[];
+  skipped?: string[];
+  /** offered bonuses that would apply if used, each used up when it is */
+  optional?: { key: string; label: string; die?: string; amount?: number; once?: boolean }[];
+}
+
+/** The kind's tag on a sheet roll's card */
+export const SHEET_ROLL_KIND_LABELS: Record<SheetRollKind, string> = {
+  attack: 'Attack',
+  damage: 'Damage',
+  save: 'Save',
+  check: 'Check',
+  skill: 'Skill check',
+};
 
 export interface CampaignLogEntry {
   id: string;

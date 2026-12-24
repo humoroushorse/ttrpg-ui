@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndClassModels } from '@ttrpg-ui/features/dnd/classes/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Class = DndClassModels.Classes.ClassSchema;
 
@@ -32,7 +33,7 @@ const LIST_FIELDS: (keyof Class)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndClassApiService implements CatalogApi<Class> {
-  private readonly config = inject(DndClassModels.Service.DND_CLASS_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

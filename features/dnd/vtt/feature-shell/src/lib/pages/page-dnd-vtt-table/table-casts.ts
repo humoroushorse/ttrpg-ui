@@ -20,7 +20,7 @@ import {
   pointed,
 } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { DndVttCastView } from '@ttrpg-ui/features/dnd/vtt/ui';
+import type { DndVttCastView } from '@ttrpg-ui/features/dnd/table-panels/ui';
 
 type Spell = DndVttModels.Casts.DndCastSpellDetail;
 type Option = DndVttModels.Casts.DndCastOption;

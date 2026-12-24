@@ -72,6 +72,7 @@ export async function createStageParts(options: {
   // glyphs drawn before the app's font arrives would be in the fallback font for good
   await Promise.race([
     document.fonts.load(`48px ${theme.fontFamily}`).catch(() => undefined),
+    // eslint-disable-next-line no-restricted-globals -- doesn't wait for the font forever; it only settles a promise
     new Promise((resolve) => setTimeout(resolve, 2000)),
   ]);
   const labelFont = `vtt-label-${++fonts}`;

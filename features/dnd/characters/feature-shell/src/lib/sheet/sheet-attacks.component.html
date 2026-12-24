@@ -19,9 +19,20 @@
               <td role="cell">
                 <span class="g-table-reflow-label" aria-hidden="true">To hit</span>
                 <lib-dnd-sheet-stat [stat]="attack.bonus" [label]="attack.name + ' attack'" [bonus]="true" />
+                <lib-dnd-sheet-roll-button
+                  kind="attack"
+                  [attack]="attack.name"
+                  [label]="'Roll ' + attack.name + ' attack'"
+                />
               </td>
               <td role="cell">
                 <span class="g-table-reflow-label" aria-hidden="true">Damage</span>{{ attack.damage }}
+                <lib-dnd-sheet-roll-button
+                  kind="damage"
+                  [attack]="attack.name"
+                  [damageRoll]="attack.damage_roll"
+                  [label]="'Roll ' + attack.name + ' damage'"
+                />
               </td>
               <td role="cell">{{ attack.properties.join(', ') }}</td>
             </tr>
@@ -42,16 +53,38 @@
               <dt class="g-text-label">To hit</dt>
               <dd class="g-text-title">
                 <lib-dnd-sheet-stat [stat]="attack.bonus" [label]="attack.name + ' attack'" [bonus]="true" />
+                <lib-dnd-sheet-roll-button
+                  kind="attack"
+                  [attack]="attack.name"
+                  [label]="'Roll ' + attack.name + ' attack'"
+                />
               </dd>
             </div>
             <div>
               <dt class="g-text-label">Damage</dt>
-              <dd class="g-text-body">{{ attack.damage }}</dd>
+              <dd class="g-text-body">
+                {{ attack.damage }}
+                <lib-dnd-sheet-roll-button
+                  kind="damage"
+                  [attack]="attack.name"
+                  [damageRoll]="attack.damage_roll"
+                  [label]="'Roll ' + attack.name + ' damage'"
+                />
+              </dd>
             </div>
             @if (attack.versatile) {
               <div>
                 <dt class="g-text-label">Two-handed</dt>
-                <dd class="g-text-body">{{ attack.versatile }}</dd>
+                <dd class="g-text-body">
+                  {{ attack.versatile }}
+                  <lib-dnd-sheet-roll-button
+                    kind="damage"
+                    grip="two_handed"
+                    [attack]="attack.name"
+                    [damageRoll]="attack.damage_roll"
+                    [label]="'Roll ' + attack.name + ' damage, two-handed'"
+                  />
+                </dd>
               </div>
             }
             @if (attack.mastery) {
@@ -61,6 +94,9 @@
               </div>
             }
           </dl>
+          @if (attack.note) {
+            <p class="g-text-body-sm m-0">{{ attack.note }}</p>
+          }
           @if (attack.properties.length || !attack.proficient || attack.damage_note) {
             <p class="g-text-body-sm m-0">
               {{ attack.properties.join(', ') }}

@@ -1,0 +1,18 @@
+@if (rolls.enabled()) {
+  <div class="sheet-next-roll">
+    <mat-button-toggle-group
+      hideSingleSelectionIndicator
+      aria-label="Next roll"
+      [value]="rolls.choices.nextRoll()"
+      (change)="set($event.value)"
+    >
+      <mat-button-toggle value="normal">Normal</mat-button-toggle>
+      <mat-button-toggle value="advantage">Advantage</mat-button-toggle>
+      <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
+    </mat-button-toggle-group>
+    <!-- a table without the app's dice: the roll buttons say what to add -->
+    <mat-slide-toggle [checked]="rolls.showModifiers()" (change)="rolls.setShowModifiers($event.checked)">
+      Show modifiers instead of rolling
+    </mat-slide-toggle>
+  </div>
+}

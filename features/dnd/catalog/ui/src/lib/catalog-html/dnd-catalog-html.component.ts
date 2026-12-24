@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { SharedRichPopupService } from '@ttrpg-ui/shared/rich-popup/ui';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
@@ -36,6 +36,12 @@ export class DndCatalogHtmlComponent {
   /** Android focuses a tapped link before its click, which opens the popup; the tap still only shows it */
   private openAtPress = false;
   protected readonly linked = computed(() => refsToLinks(this.html()));
+
+  constructor() {
+    // the service is the app's: a popup for one of these links doesn't outlive them
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    inject(DestroyRef).onDestroy(() => this.popups.closeWithin(host));
+  }
 
   private refAnchor(event: Event): HTMLAnchorElement | null {
     const anchor = (event.target as HTMLElement | null)?.closest('a.g-ref');

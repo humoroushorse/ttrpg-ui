@@ -8,21 +8,24 @@
       [selectedIndex]="tabIndex()"
       (selectedIndexChange)="selectTab($event)"
     >
-      @for (tab of tabs; track tab.id) {
+      @for (tab of tabs(); track tab.id) {
         <mat-tab [label]="tab.label" />
       }
     </mat-tab-group>
     <button
       mat-icon-button
       type="button"
-      matTooltip="Close the side panel"
-      aria-label="Close the side panel"
+      matTooltip="Collapse the side panel"
+      aria-label="Collapse the side panel"
       (click)="dismiss.emit()"
     >
-      <mat-icon>close</mat-icon>
+      <mat-icon>keyboard_double_arrow_right</mat-icon>
     </button>
   </div>
-  @switch (tabs[tabIndex()].id) {
+  @switch (tabs()[tabIndex()].id) {
+    @case ('rolls') {
+      <lib-dnd-sheet-rolls-tab />
+    }
     @case ('log') {
       <div class="sheet-panel-row">
         <p class="g-text-body-sm m-0 grow" role="status">{{ note() ?? "The campaign's log, outside fights" }}</p>
@@ -41,10 +44,13 @@
         [loading]="feed.loading()"
         [dm]="feed.dm()"
         [replies]="false"
+        [grips]="rolls.choices.grips()"
+        [damageTypes]="rolls.choices.damageTypes()"
         [emptyText]="note() ? 'Nothing here with these filters.' : 'Nothing in the log yet.'"
         (loadOlder)="feed.loadOlder()"
         (edit)="feed.edit($event.id, $event.body)"
         (remove)="feed.remove($event)"
+        (rollDamage)="rolls.rollDamage($event)"
       />
     }
   }

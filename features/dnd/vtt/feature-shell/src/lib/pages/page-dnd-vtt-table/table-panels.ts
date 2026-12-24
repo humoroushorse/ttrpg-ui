@@ -7,8 +7,9 @@ import { TableLinks } from './table-links';
 import { ACTIVE_SPELLS, TableTurn } from './table-turn';
 import { DICE_PANEL, TableDice } from './table-dice';
 import { LOG_PANEL, TableLog } from './table-log';
+import { ROLLS_PANEL, TableRolls } from './table-rolls';
 /** opened from the toolbar and closed until asked for; the turn tracker is shown until hidden instead */
-const OPENED = ['token-list', 'layers', ACTIVE_SPELLS, DICE_PANEL, LOG_PANEL];
+const OPENED = ['token-list', 'layers', ACTIVE_SPELLS, DICE_PANEL, ROLLS_PANEL, LOG_PANEL];
 /** Which panels are open: the toolbar's, which it shows and hides, and the page's own; and closing them all at once */
 @Injectable()
 export class TablePanels {
@@ -19,6 +20,7 @@ export class TablePanels {
   private readonly tableTurn = inject(TableTurn);
   private readonly tableDice = inject(TableDice);
   private readonly tableLog = inject(TableLog);
+  private readonly tableRolls = inject(TableRolls);
   readonly trackerShown = computed(() => !this.settings.hiddenPanels().includes('initiative'));
   /** the keyboard's and screen readers' way onto the map; closed until asked for */
   readonly tokenListOpen = computed(() => this.settings.openPanels().includes('token-list'));
@@ -53,6 +55,7 @@ export class TablePanels {
       : []),
     ...this.tableTurn.panelToggles(),
     ...this.tableDice.panelToggles(),
+    ...this.tableRolls.panelToggles(),
     ...this.tableLog.panelToggles(),
   ]);
   /** any panel open, the toolbar's or the page's own: Close all panels shows */

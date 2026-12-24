@@ -1,0 +1,39 @@
+// one switch a line
+.dnd-roll-situation-switches {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--g-spacing-xs);
+  margin-block-end: var(--g-spacing-sm);
+}
+
+// a band: one row each, the controls at the end
+.dnd-roll-situation {
+  display: flex;
+  flex-direction: column;
+  padding: var(--g-spacing-sm);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--g-color-primary) 8%, transparent);
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-roll-situation-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-roll-situation-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-sm);
+}
+
+// left off the next roll (or not used yet): dimmed, and the text says so
+.dnd-roll-situation-off {
+  opacity: 0.6;
+}

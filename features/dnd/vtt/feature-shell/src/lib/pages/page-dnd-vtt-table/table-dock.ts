@@ -8,6 +8,7 @@ import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DICE_PANEL, TableDice } from './table-dice';
 import { LOG_PANEL, TableLog } from './table-log';
 import { TablePanels } from './table-panels';
+import { ROLLS_PANEL, TableRolls } from './table-rolls';
 import { ACTIVE_SPELLS, TableTurn } from './table-turn';
 
 /**
@@ -20,6 +21,7 @@ const DOCKABLE: Readonly<Record<string, Omit<VttDockTab, 'id'>>> = {
   initiative: { label: 'Turn tracker', icon: 'format_list_numbered' },
   [ACTIVE_SPELLS]: { label: 'Active spells', icon: 'auto_awesome' },
   [DICE_PANEL]: { label: 'Dice', icon: 'casino' },
+  [ROLLS_PANEL]: { label: 'Rolls', icon: 'exposure' },
   [LOG_PANEL]: { label: 'Log', icon: 'forum' },
   status: { label: 'Statuses', icon: 'healing' },
   'dm-tools': { label: 'DM tools', icon: 'tune' },
@@ -43,6 +45,7 @@ export class TableDock implements VttPanelDock {
   private readonly panels = inject(TablePanels);
   private readonly tableTurn = inject(TableTurn);
   private readonly tableDice = inject(TableDice);
+  private readonly tableRolls = inject(TableRolls);
   private readonly tableLog = inject(TableLog);
   private readonly announcer = inject(LiveAnnouncer);
   private readonly screen = inject(SharedScreenService);
@@ -190,6 +193,8 @@ export class TableDock implements VttPanelDock {
         return this.tableDice.open();
       case LOG_PANEL:
         return this.tableLog.open();
+      case ROLLS_PANEL:
+        return this.tableRolls.open();
       case 'status':
         return panels.statusOpen() && !!this.store.selected();
       case 'dm-tools':

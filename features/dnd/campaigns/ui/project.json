@@ -8,6 +8,14 @@
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "tsConfig": "features/dnd/campaigns/ui/tsconfig.spec.json",
+        "buildTarget": "dnd:build:development",
+        "watch": false
+      }
     }
   }
 }

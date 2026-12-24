@@ -5,6 +5,7 @@ import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-ac
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from './campaigns-api.service';
 import { DndCampaignLogApiService } from './campaign-log-api.service';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
 type Filter = DndCampaignModels.Log.LogFilter;
@@ -20,7 +21,7 @@ export class DndCampaignLogFeed {
   private readonly api = inject(DndCampaignLogApiService);
   private readonly campaigns = inject(DndCampaignApiService);
   private readonly notifications = inject(SharedNotificationService);
-  private readonly config = inject(DndCampaignModels.Service.DND_CAMPAIGN_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   /** oldest first */
   readonly entries = signal<readonly Entry[]>([]);
@@ -178,6 +179,6 @@ export class DndCampaignLogFeed {
 
   private failed(what: string, error: unknown): void {
     const detail = error instanceof HttpErrorResponse ? (error.error as { detail?: string } | null)?.detail : null;
-    this.notifications.open({ message: `Couldn't ${what}${detail ? `: ${detail}` : ''}`, state: 'error' });
+    this.notifications.open({ message: `Couldn't ${what}${detail ? `: ${detail}` : ''}`, state: 'error' }).subscribe();
   }
 }

@@ -23,11 +23,19 @@ import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
-import { logEntryViews, LogEntryView, replyTo } from './log-entry-view';
-import { DndCampaignLogRollComponent } from './campaign-log-roll.component';
+import { logEntryElementId, logEntryViews, LogEntryView, replyTo } from './log-entry-view';
+import { DndCampaignLogRollComponent, type LogDamagePicks } from './campaign-log-roll.component';
 
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
+type Grip = DndCampaignModels.Log.RollGrip;
 
+/** An attack card's Roll damage: the attack's entry, the grip and damage type, and what to keep them under */
+export interface LogDamageRoll {
+  entryId: string;
+  grip: Grip;
+  damageType?: string;
+  key: string;
+}
 /** this close to the top, the next older page loads; this close to the bottom counts as at the bottom */
 const NEAR_TOP_REM = 4;
 const NEAR_BOTTOM_REM = 3;
@@ -80,6 +88,13 @@ export class DndCampaignLogListComponent {
   readonly remove = output<string>();
   /** who a reply to a whisper goes to */
   readonly reply = output<string[]>();
+  /** the grip last used, by character and attack (LogDamageView.key) */
+  readonly grips = input<Readonly<Record<string, Grip>>>({});
+  /** the damage type last picked per attack (True Strike: radiant) */
+  readonly damageTypes = input<Readonly<Record<string, string>>>({});
+  readonly rollDamage = output<LogDamageRoll>();
+
+  protected readonly entryElementId = logEntryElementId;
 
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
   protected readonly views = computed(() =>
@@ -149,6 +164,17 @@ export class DndCampaignLogListComponent {
     element.scrollTop = element.scrollHeight;
     this.away.set(false);
     this.unseen.set(false);
+  }
+
+  protected onRollDamage(view: LogEntryView, picks: LogDamagePicks): void {
+    if (view.damage) this.rollDamage.emit({ entryId: view.entry.id, ...picks, key: view.damage.key });
+  }
+
+  /** an entry this list has: in view and focused, so it's read out; one older than the list's pages isn't */
+  protected showEntry(entryId: string): void {
+    const element = this.scroller().nativeElement.querySelector<HTMLElement>(`#${logEntryElementId(entryId)}`);
+    element?.scrollIntoView({ block: 'nearest' });
+    element?.focus();
   }
 
   protected toggleBreakdown(id: string): void {

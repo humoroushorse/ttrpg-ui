@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndFeatModels } from '@ttrpg-ui/features/dnd/feats/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Feat = DndFeatModels.Feats.FeatSchema;
 
@@ -30,7 +31,7 @@ const LIST_FIELDS: (keyof Feat)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndFeatApiService implements CatalogApi<Feat> {
-  private readonly config = inject(DndFeatModels.Service.DND_FEAT_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

@@ -39,6 +39,7 @@ export class VttHoldDirective {
     this.stop();
     this.shift = event.shiftKey;
     this.step();
+    // eslint-disable-next-line no-restricted-globals -- the hold delay before repeating; cleared on release and destroy
     this.timer = setTimeout(() => this.tick(), DELAY_MS);
   }
 
@@ -64,6 +65,7 @@ export class VttHoldDirective {
 
   private tick(): void {
     this.step();
+    // eslint-disable-next-line no-restricted-globals -- the repeat rate while held; cleared on release and destroy
     this.timer = setTimeout(() => this.tick(), REPEAT_MS);
   }
 }

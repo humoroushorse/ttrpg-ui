@@ -125,7 +125,10 @@
       "@ttrpg-ui/features/dnd/campaigns/ui": ["./features/dnd/campaigns/ui/src/index.ts"],
       "@ttrpg-ui/shared/layout/models": ["./shared/layout/models/src/index.ts"],
       "@ttrpg-ui/shared/layout/data-access": ["./shared/layout/data-access/src/index.ts"],
-      "@ttrpg-ui/features/dnd/sheet/ui": ["./features/dnd/sheet/ui/src/index.ts"]
+      "@ttrpg-ui/features/dnd/sheet/ui": ["./features/dnd/sheet/ui/src/index.ts"],
+      "@ttrpg-ui/features/dnd/api/models": ["./features/dnd/api/models/src/index.ts"],
+      "@ttrpg-ui/features/dnd/table-panels/ui": ["./features/dnd/table-panels/ui/src/index.ts"],
+      "@ttrpg-ui/features/dnd/dm-tools/ui": ["./features/dnd/dm-tools/ui/src/index.ts"]
     },
     "strict": false,
     "noUncheckedSideEffectImports": false,

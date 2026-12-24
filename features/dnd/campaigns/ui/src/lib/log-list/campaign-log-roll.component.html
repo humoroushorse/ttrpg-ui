@@ -1,8 +1,17 @@
 @let roll = view();
 <p class="g-text-body m-0">
   <strong>{{ roll.title }}</strong>
+  @if (roll.kindLabel) {
+    <span class="g-text-label-sm dnd-log-roll-kind">{{ roll.kindLabel }}</span>
+  }
 </p>
 <p class="g-text-label-sm m-0" aria-hidden="true">Rolled {{ roll.rolled }}</p>
+@for (reason of roll.entry.payload.mode_reasons ?? []; track reason) {
+  <p class="g-text-label-sm m-0">{{ reason }}</p>
+}
+@if (roll.entry.payload.skipped?.length) {
+  <p class="g-text-label-sm m-0">Skipped: {{ roll.entry.payload.skipped?.join(', ') }}</p>
+}
 <!-- the body says it all for screen readers; the row is what's seen -->
 <p class="cdk-visually-hidden">{{ roll.entry.body }}</p>
 <div class="dnd-log-roll-row g-text-body" aria-hidden="true">
@@ -49,4 +58,21 @@
       <li>{{ term.detail }}</li>
     }
   </ul>
+}
+@if (roll.damage; as damage) {
+  <div class="dnd-log-roll-damage">
+    @if (damage.rolled; as rolled) {
+      <span class="g-text-body-sm">Damage {{ rolled.total === null ? 'rolled' : rolled.total }}</span>
+      <button mat-button type="button" (click)="showEntry.emit(rolled.id)">Show the damage roll</button>
+    } @else if (damage.mayRoll) {
+      <lib-shared-split-button
+        [label]="damageLabel()"
+        menuLabel="Choose how to roll the damage"
+        [groups]="groups()"
+        [picks]="picks()"
+        (activated)="onRollDamage()"
+        (picked)="pick($event.group, $event.value)"
+      />
+    }
+  </div>
 }

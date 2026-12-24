@@ -2,6 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import { SharedModels } from '@ttrpg-ui/shared/models';
+import { <%= apiConfigToken %> } from '<%= apiConfigImport %>';
 import { <%= modelsNamespace %> } from '<%= modelsImport %>';
 <% if (catalog) { %>import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
@@ -28,7 +29,7 @@ const LIST_FIELDS: (keyof <%= Singular %>)[] = [
 <% } %>
 @Injectable({ providedIn: 'root' })
 export class <%= serviceClass %><% if (catalog) { %> implements CatalogApi<<%= Singular %>><% } %> {
-  private readonly config = inject(<%= modelsNamespace %>.Service.<%= tokenName %>);
+  private readonly config = inject(<%= apiConfigToken %>);
 
   private readonly http = inject(HttpClient);
 

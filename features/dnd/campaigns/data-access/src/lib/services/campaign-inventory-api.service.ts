@@ -2,6 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Inventory = DndCampaignModels.Inventory.CampaignInventory;
 type CampaignEvent = DndCampaignModels.Inventory.CampaignEvent;
@@ -13,7 +14,7 @@ type CampaignEvent = DndCampaignModels.Inventory.CampaignEvent;
  */
 @Injectable({ providedIn: 'root' })
 export class DndCampaignInventoryApiService {
-  private readonly config = inject(DndCampaignModels.Service.DND_CAMPAIGN_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
   private readonly http = inject(HttpClient);
   private readonly url = computed(() => `${this.config.appConfig().APP_TTRPG_DND__API_BASE_PATH}/campaigns`);
 

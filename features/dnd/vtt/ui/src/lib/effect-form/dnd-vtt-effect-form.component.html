@@ -37,8 +37,20 @@
       <input
         matInput
         [formField]="effectForm.name"
+        [matAutocomplete]="spellList"
+        [matAutocompleteDisabled]="kind !== 'spell'"
         [placeholder]="kind === 'spell' ? 'Bless, Hex, Faerie Fire' : 'Cursed, Inspired, Marked'"
       />
+      <mat-autocomplete #spellList="matAutocomplete" [displayWith]="spellLabel" (optionSelected)="pickSpell($event)">
+        @for (spell of spellPicks(); track spell.id) {
+          <mat-option [value]="spell"
+            >{{ spell.name }} <span class="g-text-body-sm">{{ spell.source }}</span></mat-option
+          >
+        }
+      </mat-autocomplete>
+      @if (kind === 'spell' && effectForm.name().value().trim() && !picked()) {
+        <mat-hint>Pick it from the list for its rules to apply</mat-hint>
+      }
       @if (repeat(); as same) {
         @if (!heldTwice()) {
           <mat-hint class="g-color-warning">{{ same }}: this adds another</mat-hint>
@@ -52,6 +64,18 @@
         <mat-error>{{ kind === 'spell' ? 'Name the spell' : 'Give it a name' }}</mat-error>
       }
     </mat-form-field>
+    @if (picked()?.asksSkill) {
+      <mat-form-field>
+        <mat-label>Skill</mat-label>
+        <mat-select [formField]="effectForm.skill">
+          <mat-option value="">Choose when rolling</mat-option>
+          @for (skill of skills; track skill.code) {
+            <mat-option [value]="skill.code">{{ skill.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Empty: offered on any check, when you roll</mat-hint>
+      </mat-form-field>
+    }
   }
   <mat-button-toggle-group
     hideSingleSelectionIndicator

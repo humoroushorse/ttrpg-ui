@@ -1,0 +1,11 @@
+import { InjectionToken, Signal } from '@angular/core';
+
+/** What the <%= scope %> API's services need: the app config (loaded at startup, so a signal) holding its base path */
+export interface <%= apiConfigInterface %> {
+  appConfig: Signal<{
+    <%= apiBasePathKey %>: string;
+  }>;
+}
+
+/** One token for every service of the <%= scope %> API, provided once by the app (app.config.ts) from AppConfigService */
+export const <%= apiConfigToken %> = new InjectionToken<<%= apiConfigInterface %>>('<%= Scope %> API config');

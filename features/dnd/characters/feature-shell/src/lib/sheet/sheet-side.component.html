@@ -17,6 +17,7 @@
               <lib-dnd-proficiency-mark [level]="save.stat.proficient ? 'proficient' : 'none'" />
               <span class="grow">{{ save.name }}</span>
               <lib-dnd-sheet-stat [stat]="save.stat" [label]="save.name + ' save'" [bonus]="true" />
+              <lib-dnd-sheet-roll-button kind="save" [ability]="save.code" [label]="'Roll ' + save.name + ' save'" />
             </li>
           }
         </ul>
@@ -36,6 +37,11 @@
                   {{ skill.name }} <span class="g-text-caption">{{ skill.stat.ability | uppercase }}</span>
                 </span>
                 <lib-dnd-sheet-stat [stat]="skill.stat" [label]="skill.name" [bonus]="true" />
+                <lib-dnd-sheet-roll-button
+                  kind="skill"
+                  [skill]="skill.code"
+                  [label]="'Roll ' + skill.name + ' check'"
+                />
               </li>
             }
           </ul>

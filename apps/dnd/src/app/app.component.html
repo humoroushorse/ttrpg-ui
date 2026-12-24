@@ -1,7 +1,8 @@
 <!-- a full-page route (the table) gets the whole tab; the outlet below stays put, so its page isn't made twice -->
 @if (!fullPage()) {
-  <mat-toolbar class="component-toolbar w-screen" [style.height]="toolbarHeight() + 'px'">
-    <div class="flex w-full flex-row items-center gap-4">
+  <!-- full width, never wider: a long user name shortens, or a narrow screen zooms the whole page out to fit it -->
+  <mat-toolbar class="component-toolbar w-full" [style.height]="toolbarHeight() + 'px'">
+    <div class="flex w-full min-w-0 flex-row items-center gap-4">
       <!-- the tooltip (and the overlay code under it) loads once the page is idle; the button works before that -->
       @let navigationLabel = sidenavOpened$() ? 'Close navigation' : 'Open navigation';
       @defer (on idle) {
@@ -19,11 +20,11 @@
           <mat-icon>menu</mat-icon>
         </button>
       }
-      <span>{{ appTitle }}</span>
+      <span class="shrink-0">{{ appTitle }}</span>
       <span class="grow"><!-- spacer --></span>
 
       @if (userTokenDecoded(); as userTokenDecoded) {
-        <span>{{ userTokenDecoded.name }}</span>
+        <span class="min-w-0 truncate" [title]="userTokenDecoded.name">{{ userTokenDecoded.name }}</span>
         @defer (on idle) {
           <app-account-menu />
         } @placeholder {

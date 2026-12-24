@@ -15,6 +15,7 @@
     initiative: initiativePanel,
     'active-spells': activeSpellsPanel,
     dice: dicePanel,
+    rolls: rollsPanel,
     log: logPanel,
     status: statusPanel,
     'dm-tools': dmToolsPanel,
@@ -74,65 +75,81 @@
       }
     </div>
   }
-  @if (tableAreas.drawing(); as drawing) {
-    <lib-dnd-vtt-area-draw-bar
-      class="dnd-vtt-fit"
-      [name]="drawing.name"
-      [count]="tableAreas.count()"
-      [cursorLabel]="tableAreas.cursorLabel()"
-      [pen]="tableAreas.pen()"
-      [busy]="store.busy()"
-      (penChange)="tableAreas.setPen($event)"
-      (cursorMove)="tableAreas.moveCursor($event.step, $event.mark)"
-      (cursorToggle)="tableAreas.toggleCursor()"
-      (done)="tableAreas.done()"
-      (drawingCancel)="tableAreas.cancel()"
-    />
+  @defer (when tableAreas.drawing(); prefetch on idle) {
+    @if (tableAreas.drawing(); as drawing) {
+      <lib-dnd-vtt-area-draw-bar
+        class="dnd-vtt-fit"
+        [name]="drawing.name"
+        [count]="tableAreas.count()"
+        [cursorLabel]="tableAreas.cursorLabel()"
+        [pen]="tableAreas.pen()"
+        [busy]="store.busy()"
+        (penChange)="tableAreas.setPen($event)"
+        (cursorMove)="tableAreas.moveCursor($event.step, $event.mark)"
+        (cursorToggle)="tableAreas.toggleCursor()"
+        (done)="tableAreas.done()"
+        (drawingCancel)="tableAreas.cancel()"
+      />
+    }
+  } @loading (after 100ms) {
+    <mat-spinner class="dnd-vtt-bar-loading" diameter="24" aria-label="Loading the drawing bar" />
   }
-  @if (tableCasts.view(); as cast) {
-    <lib-dnd-vtt-cast-bar
-      class="dnd-vtt-fit"
-      [cast]="cast"
-      [legalOnly]="tableCasts.legalOnly()"
-      [cursorLabel]="tableCasts.cursorLabel()"
-      [busy]="store.busy()"
-      (optionChange)="tableCasts.setOption($event)"
-      (sizeChange)="tableCasts.setSize($event)"
-      (sizeStep)="tableCasts.resize($event)"
-      (angleStep)="tableCasts.rotate($event)"
-      (legalOnlyChange)="tableCasts.setLegalOnly($event)"
-      (cursorMove)="tableCasts.moveCursor($event)"
-      (cursorPlace)="tableCasts.cursorPlace()"
-      (castCancel)="tableCasts.cancel()"
-      (removeCast)="onRemoveCast()"
-    />
+  @defer (when tableCasts.view(); prefetch on idle) {
+    @if (tableCasts.view(); as cast) {
+      <lib-dnd-vtt-cast-bar
+        class="dnd-vtt-fit"
+        [cast]="cast"
+        [legalOnly]="tableCasts.legalOnly()"
+        [cursorLabel]="tableCasts.cursorLabel()"
+        [busy]="store.busy()"
+        (optionChange)="tableCasts.setOption($event)"
+        (sizeChange)="tableCasts.setSize($event)"
+        (sizeStep)="tableCasts.resize($event)"
+        (angleStep)="tableCasts.rotate($event)"
+        (legalOnlyChange)="tableCasts.setLegalOnly($event)"
+        (cursorMove)="tableCasts.moveCursor($event)"
+        (cursorPlace)="tableCasts.cursorPlace()"
+        (castCancel)="tableCasts.cancel()"
+        (removeCast)="onRemoveCast()"
+      />
+    }
+  } @loading (after 100ms) {
+    <mat-spinner class="dnd-vtt-bar-loading" diameter="24" aria-label="Loading the casting bar" />
   }
-  @if (tableSummons.view(); as summon) {
-    <lib-dnd-vtt-summon-bar
-      class="dnd-vtt-fit"
-      [summon]="summon"
-      [cursorLabel]="tableSummons.cursorLabel()"
-      [busy]="store.busy()"
-      (optionChange)="tableSummons.setOption($event)"
-      (pick)="tableSummons.pick($event)"
-      (controllerChange)="tableSummons.setController($event)"
-      (searchChange)="tableSummons.setSearch($event)"
-      (cursorMove)="tableSummons.moveCursor($event)"
-      (cursorPlace)="tableSummons.cursorPlace()"
-      (placeCustom)="tableSummons.placeCustom($event.name, $event.sizeCells)"
-      (done)="tableSummons.done()"
-    />
+  @defer (when tableSummons.view(); prefetch on idle) {
+    @if (tableSummons.view(); as summon) {
+      <lib-dnd-vtt-summon-bar
+        class="dnd-vtt-fit"
+        [summon]="summon"
+        [cursorLabel]="tableSummons.cursorLabel()"
+        [busy]="store.busy()"
+        (optionChange)="tableSummons.setOption($event)"
+        (pick)="tableSummons.pick($event)"
+        (controllerChange)="tableSummons.setController($event)"
+        (searchChange)="tableSummons.setSearch($event)"
+        (cursorMove)="tableSummons.moveCursor($event)"
+        (cursorPlace)="tableSummons.cursorPlace()"
+        (placeCustom)="tableSummons.placeCustom($event.name, $event.sizeCells)"
+        (done)="tableSummons.done()"
+      />
+    }
+  } @loading (after 100ms) {
+    <mat-spinner class="dnd-vtt-bar-loading" diameter="24" aria-label="Loading the summoning bar" />
   }
-  @if (tableLinks.view(); as placing) {
-    <lib-dnd-vtt-link-bar
-      class="dnd-vtt-fit"
-      [title]="placing.title"
-      [hint]="placing.hint"
-      [cursorLabel]="tableLinks.cursorLabel()"
-      (cursorMove)="tableLinks.moveCursor($event)"
-      (cursorPlace)="tableLinks.cursorPlace()"
-      (linkCancel)="tableLinks.cancel()"
-    />
+  @defer (when tableLinks.view(); prefetch on idle) {
+    @if (tableLinks.view(); as placing) {
+      <lib-dnd-vtt-link-bar
+        class="dnd-vtt-fit"
+        [title]="placing.title"
+        [hint]="placing.hint"
+        [cursorLabel]="tableLinks.cursorLabel()"
+        (cursorMove)="tableLinks.moveCursor($event)"
+        (cursorPlace)="tableLinks.cursorPlace()"
+        (linkCancel)="tableLinks.cancel()"
+      />
+    }
+  } @loading (after 100ms) {
+    <mat-spinner class="dnd-vtt-bar-loading" diameter="24" aria-label="Loading the link bar" />
   }
   <h1 class="g-text-h1 sr-only">{{ shown?.name ?? 'Table' }}</h1>
   <lib-dnd-vtt-table-top-bar
@@ -290,6 +307,37 @@
         (dismiss)="settings.setPanelOpen('dice', false)"
       />
     </ng-template>
+    @if (tableDock.floating('rolls')) {
+      <ng-container [ngTemplateOutlet]="rollsPanel" />
+    }
+    <ng-template #rollsPanel>
+      <!-- loads the first time it opens -->
+      @defer (on immediate) {
+        @let rollsFor = tableRolls.character();
+        @let rollChoices = tableRolls.shownChoices();
+        <lib-dnd-vtt-rolls-panel
+          class="g-floating-panel g-floating-panel-compact"
+          [libVttPanel]="settings.panels()['rolls']"
+          libVttPanelId="rolls"
+          (libVttPanelChange)="settings.setPanel('rolls', $event)"
+          [characterName]="rollsFor?.name ?? null"
+          [emptyText]="tableRolls.emptyText()"
+          [situation]="tableRolls.situation.hasValue() ? tableRolls.situation.value() : null"
+          [loading]="tableRolls.situation.isLoading()"
+          [nextRoll]="tableDice.nextRoll()"
+          [used]="rollChoices.use"
+          [skipped]="rollChoices.skip"
+          [canEnd]="!!rollsFor"
+          [busy]="store.busy() || tableRolls.switching()"
+          (nextRollChange)="tableDice.nextRoll.set($event)"
+          (useToggle)="tableRolls.toggleUse($event)"
+          (skipToggle)="tableRolls.toggleSkip($event)"
+          (effectEnd)="tableRolls.end($event.effectId, $event.label)"
+          (alwaysOnChange)="tableRolls.setAlwaysOn($event.switch.spell_id, $event.on)"
+          (dismiss)="settings.setPanelOpen('rolls', false)"
+        />
+      }
+    </ng-template>
     @if (tableDock.floating('log')) {
       <ng-container [ngTemplateOutlet]="logPanel" />
     }
@@ -314,6 +362,9 @@
         [(draft)]="tableLog.draft"
         (send)="tableLog.send($event)"
         (rollDice)="tableDice.roll($event.expression, 'normal', '', $event.done)"
+        [grips]="tableDice.grips()"
+        [damageTypes]="tableDice.damageTypes()"
+        (rollDamage)="tableDice.rollDamage($event)"
         (loadOlder)="store.loadOlderLog()"
         (edit)="store.editMessage($event.id, $event.body)"
         (remove)="store.deleteMessage($event)"
@@ -469,104 +520,109 @@
       <ng-container [ngTemplateOutlet]="dmToolsPanel" />
     }
     <ng-template #dmToolsPanel>
-      <lib-dnd-vtt-gm-panel
-        class="g-floating-panel dnd-vtt-gm"
-        [libVttPanel]="settings.panels()['dm-tools']"
-        libVttPanelId="dm-tools"
-        (libVttPanelChange)="settings.setPanel('dm-tools', $event)"
-        [scenes]="store.scenes()"
-        [activeSceneId]="store.activeSceneId()"
-        [currentSceneId]="shown?.id ?? null"
-        [following]="store.requestedSceneId() === null"
-        [characters]="store.characters()"
-        [arrivalArea]="store.arrivalArea()"
-        [tableSettings]="store.tableSettings()"
-        [markerAt]="markerAt()"
-        [openTab]="gmTab()"
-        [members]="store.members()"
-        [memberScenes]="store.memberScenes()"
-        [recentlyDeleted]="store.recentlyDeleted()"
-        [placed]="store.placed()"
-        [busy]="store.busy()"
-        [hasMap]="gridFit.mapSize() !== null"
-        (fitGrid)="onFitGrid()"
-        (saveStart)="sceneActions.saveStart()"
-        (resetToStart)="sceneActions.resetToStart()"
-        (openScene)="sceneActions.open($event)"
-        (activateScene)="store.activateScene($event)"
-        (createScene)="sceneActions.create($event)"
-        (addCharacter)="store.addCharacterToken($event)"
-        (addMarker)="store.addMarker($event)"
-        (moveMember)="store.moveMember($event.userId, $event.sceneId)"
-        (updateScene)="store.updateScene($event.id, $event.fields)"
-        (deleteScene)="sceneActions.delete($event)"
-        (copyScene)="sceneActions.copy($event)"
-        (openRecentlyDeleted)="store.loadRecentlyDeleted()"
-        (restoreScene)="store.restoreScene($event)"
-        (placeParty)="store.placeParty()"
-        [areas]="store.areas()"
-        [drawingArea]="!!tableAreas.drawing()"
-        (createArea)="onDrawArea($event)"
-        (changeArea)="store.updateArea($event.areaId, $event.fields)"
-        (redrawArea)="onDrawArea($event)"
-        (removeArea)="store.removeArea($event)"
-        (drawArrivalZone)="onDrawZone()"
-        (clearArrivalZone)="onClearArrival()"
-        (clearMarkerAt)="markerAt.set(null)"
-        (updateTableSettings)="store.updateTableSettings($event)"
-        (restParty)="store.rest($event.kind, $event.characterIds)"
-        (dismiss)="gmOpen.set(false)"
-      >
-        <lib-dnd-vtt-monster-picker
-          [monsters]="store.monsters()"
-          [total]="store.monstersTotal()"
-          [loading]="store.monstersLoading()"
-          [edition]="store.monsterEdition()"
-          [srdOnly]="store.srdOnly()"
-          [busy]="store.monstersBusy()"
-          [placeAt]="markerAt()"
-          (queryChange)="store.searchMonsters($event)"
-          (place)="store.placeMonsters($event)"
-          (statBlockOpen)="store.openStatBlock($event)"
-          (clearPlaceAt)="markerAt.set(null)"
-          (summonCreature)="gmOpen.set(false); tableSummons.startCreature()"
-        />
-        <lib-dnd-vtt-spell-picker
-          dndVttSpellPicker
-          [spells]="store.castSpells()"
-          [total]="store.castSpellsTotal()"
-          [loading]="store.castSpellsLoading()"
-          [edition]="store.castEdition()"
-          [casterName]="tableCasts.selectedCaster()?.name ?? null"
-          [lastSearch]="store.castQuery()"
-          (queryChange)="store.searchCastSpells($event)"
-          (cast)="gmOpen.set(false); tableCasts.start($event)"
-          (summon)="gmOpen.set(false); tableSummons.start($event)"
-        />
-        <lib-dnd-vtt-saved-markers
-          dndVttSavedMarkers
-          [markers]="store.savedMarkers()"
-          [busy]="store.savedMarkersBusy()"
-          [placeAt]="markerAt()"
-          (place)="store.placeSavedMarker($event.markerId, $event.count, markerAt())"
-          (markerCreate)="store.createSavedMarker($event)"
-          (markerUpdate)="store.updateSavedMarker($event.markerId, $event.changes)"
-          (markerRemove)="onRemoveSavedMarker($event)"
-          (clearPlaceAt)="markerAt.set(null)"
-        />
-        <lib-dnd-vtt-links-panel
-          dndVttLinks
-          [links]="store.links()"
-          [sceneId]="shown?.id ?? null"
+      <!-- loads the first time it opens -->
+      @defer (on immediate) {
+        <lib-dnd-vtt-gm-panel
+          class="g-floating-panel dnd-vtt-gm"
+          [libVttPanel]="settings.panels()['dm-tools']"
+          libVttPanelId="dm-tools"
+          (libVttPanelChange)="settings.setPanel('dm-tools', $event)"
           [scenes]="store.scenes()"
+          [activeSceneId]="store.activeSceneId()"
+          [currentSceneId]="shown?.id ?? null"
+          [following]="store.requestedSceneId() === null"
+          [characters]="store.characters()"
+          [arrivalArea]="store.arrivalArea()"
+          [tableSettings]="store.tableSettings()"
+          [markerAt]="markerAt()"
+          [openTab]="gmTab()"
+          [members]="store.members()"
+          [memberScenes]="store.memberScenes()"
+          [recentlyDeleted]="store.recentlyDeleted()"
+          [placed]="store.placed()"
           [busy]="store.busy()"
-          [placing]="!!tableLinks.placing()"
-          (create)="gmOpen.set(false); tableLinks.start($event)"
-          (linkChange)="store.updateLink($event.linkId, $event.fields)"
-          (moveEnd)="gmOpen.set(false); tableLinks.moveEnd($event.linkId, $event.end)"
-          (remove)="tableLinks.remove($event)"
-        />
-      </lib-dnd-vtt-gm-panel>
+          [hasMap]="gridFit.mapSize() !== null"
+          (fitGrid)="onFitGrid()"
+          (saveStart)="sceneActions.saveStart()"
+          (resetToStart)="sceneActions.resetToStart()"
+          (openScene)="sceneActions.open($event)"
+          (activateScene)="store.activateScene($event)"
+          (createScene)="sceneActions.create($event)"
+          (addCharacter)="store.addCharacterToken($event)"
+          (addMarker)="store.addMarker($event)"
+          (moveMember)="store.moveMember($event.userId, $event.sceneId)"
+          (updateScene)="store.updateScene($event.id, $event.fields)"
+          (deleteScene)="sceneActions.delete($event)"
+          (copyScene)="sceneActions.copy($event)"
+          (openRecentlyDeleted)="store.loadRecentlyDeleted()"
+          (restoreScene)="store.restoreScene($event)"
+          (placeParty)="store.placeParty()"
+          [areas]="store.areas()"
+          [drawingArea]="!!tableAreas.drawing()"
+          (createArea)="onDrawArea($event)"
+          (changeArea)="store.updateArea($event.areaId, $event.fields)"
+          (redrawArea)="onDrawArea($event)"
+          (removeArea)="store.removeArea($event)"
+          (drawArrivalZone)="onDrawZone()"
+          (clearArrivalZone)="onClearArrival()"
+          (clearMarkerAt)="markerAt.set(null)"
+          (updateTableSettings)="store.updateTableSettings($event)"
+          (restParty)="store.rest($event.kind, $event.characterIds)"
+          (dismiss)="gmOpen.set(false)"
+        >
+          <lib-dnd-vtt-monster-picker
+            [monsters]="store.monsters()"
+            [total]="store.monstersTotal()"
+            [loading]="store.monstersLoading()"
+            [edition]="store.monsterEdition()"
+            [srdOnly]="store.srdOnly()"
+            [busy]="store.monstersBusy()"
+            [placeAt]="markerAt()"
+            (queryChange)="store.searchMonsters($event)"
+            (place)="store.placeMonsters($event)"
+            (statBlockOpen)="store.openStatBlock($event)"
+            (clearPlaceAt)="markerAt.set(null)"
+            (summonCreature)="gmOpen.set(false); tableSummons.startCreature()"
+          />
+          <lib-dnd-vtt-spell-picker
+            dndVttSpellPicker
+            [spells]="store.castSpells()"
+            [total]="store.castSpellsTotal()"
+            [loading]="store.castSpellsLoading()"
+            [edition]="store.castEdition()"
+            [casterName]="tableCasts.selectedCaster()?.name ?? null"
+            [lastSearch]="store.castQuery()"
+            (queryChange)="store.searchCastSpells($event)"
+            (cast)="gmOpen.set(false); tableCasts.start($event)"
+            (summon)="gmOpen.set(false); tableSummons.start($event)"
+          />
+          <lib-dnd-vtt-saved-markers
+            dndVttSavedMarkers
+            [markers]="store.savedMarkers()"
+            [busy]="store.savedMarkersBusy()"
+            [placeAt]="markerAt()"
+            (place)="store.placeSavedMarker($event.markerId, $event.count, markerAt())"
+            (markerCreate)="store.createSavedMarker($event)"
+            (markerUpdate)="store.updateSavedMarker($event.markerId, $event.changes)"
+            (markerRemove)="onRemoveSavedMarker($event)"
+            (clearPlaceAt)="markerAt.set(null)"
+          />
+          <lib-dnd-vtt-links-panel
+            dndVttLinks
+            [links]="store.links()"
+            [sceneId]="shown?.id ?? null"
+            [scenes]="store.scenes()"
+            [busy]="store.busy()"
+            [placing]="!!tableLinks.placing()"
+            (create)="gmOpen.set(false); tableLinks.start($event)"
+            (linkChange)="store.updateLink($event.linkId, $event.fields)"
+            (moveEnd)="gmOpen.set(false); tableLinks.moveEnd($event.linkId, $event.end)"
+            (remove)="tableLinks.remove($event)"
+          />
+        </lib-dnd-vtt-gm-panel>
+      } @loading (after 100ms) {
+        <mat-spinner class="dnd-vtt-panel-loading" diameter="24" aria-label="Loading the DM tools" />
+      }
     </ng-template>
     @if (tableDock.floating('stat-block')) {
       <ng-container [ngTemplateOutlet]="statBlockPanel" />
@@ -585,57 +641,63 @@
       <ng-container [ngTemplateOutlet]="trayPanel" />
     }
     <ng-template #trayPanel>
-      <lib-dnd-vtt-player-tray
-        class="g-floating-panel g-floating-panel-compact dnd-vtt-tray"
-        [libVttPanel]="settings.panels()['tray']"
-        libVttPanelId="tray"
-        (libVttPanelChange)="settings.setPanel('tray', $event)"
-        [placeable]="store.placeable()"
-        [mine]="store.mine()"
-        [canSummon]="store.canSummon()"
-        [hasZone]="store.arrivalArea() !== null"
-        [busy]="store.busy()"
-        (placeCharacter)="store.placeOwnCharacter($event, store.arrivalArea()?.cells ?? null)"
-        (summonCreature)="tableSummons.startCreature()"
-        (dismiss)="trayOpen.set(false)"
-      >
-        @if (store.tableSettings().spell_areas === 'players') {
-          <section class="dnd-vtt-tray-spells" aria-labelledby="dnd-vtt-tray-spells">
-            <h4 id="dnd-vtt-tray-spells" class="g-text-h4 m-0">Cast a spell</h4>
-            <lib-dnd-vtt-spell-picker
-              [spells]="store.castSpells()"
-              [total]="store.castSpellsTotal()"
-              [loading]="store.castSpellsLoading()"
-              [edition]="store.castEdition()"
-              [casterName]="tableCasts.selectedCaster()?.name ?? null"
-              [lastSearch]="store.castQuery()"
-              [ownTokens]="true"
-              (queryChange)="store.searchCastSpells($event)"
-              (cast)="tableCasts.start($event)"
-              (summon)="tableSummons.start($event)"
+      <!-- loads the first time it opens -->
+      @defer (on immediate) {
+        <lib-dnd-vtt-player-tray
+          class="g-floating-panel g-floating-panel-compact dnd-vtt-tray"
+          [libVttPanel]="settings.panels()['tray']"
+          libVttPanelId="tray"
+          (libVttPanelChange)="settings.setPanel('tray', $event)"
+          [placeable]="store.placeable()"
+          [mine]="store.mine()"
+          [canSummon]="store.canSummon()"
+          [hasZone]="store.arrivalArea() !== null"
+          [busy]="store.busy()"
+          (placeCharacter)="store.placeOwnCharacter($event, store.arrivalArea()?.cells ?? null)"
+          (summonCreature)="tableSummons.startCreature()"
+          (dismiss)="trayOpen.set(false)"
+        >
+          @if (store.tableSettings().spell_areas === 'players') {
+            <section class="dnd-vtt-tray-spells" aria-labelledby="dnd-vtt-tray-spells">
+              <h4 id="dnd-vtt-tray-spells" class="g-text-h4 m-0">Cast a spell</h4>
+              <lib-dnd-vtt-spell-picker
+                [spells]="store.castSpells()"
+                [total]="store.castSpellsTotal()"
+                [loading]="store.castSpellsLoading()"
+                [edition]="store.castEdition()"
+                [casterName]="tableCasts.selectedCaster()?.name ?? null"
+                [lastSearch]="store.castQuery()"
+                [ownTokens]="true"
+                (queryChange)="store.searchCastSpells($event)"
+                (cast)="tableCasts.start($event)"
+                (summon)="tableSummons.start($event)"
+              />
+            </section>
+          }
+          @if (tableAreas.spellCasters().length || tableAreas.ownSpellAreas().length) {
+            <lib-dnd-vtt-areas-panel
+              [kinds]="['spell']"
+              [areas]="tableAreas.ownSpellAreas()"
+              [casters]="tableAreas.spellCasters()"
+              [gm]="false"
+              [busy]="store.busy()"
+              [drawing]="!!tableAreas.drawing()"
+              (create)="onDrawArea($event)"
+              (areaChange)="store.updateArea($event.areaId, $event.fields)"
+              (redraw)="onDrawArea($event)"
+              (remove)="store.removeArea($event)"
             />
-          </section>
-        }
-        @if (tableAreas.spellCasters().length || tableAreas.ownSpellAreas().length) {
-          <lib-dnd-vtt-areas-panel
-            [kinds]="['spell']"
-            [areas]="tableAreas.ownSpellAreas()"
-            [casters]="tableAreas.spellCasters()"
-            [gm]="false"
-            [busy]="store.busy()"
-            [drawing]="!!tableAreas.drawing()"
-            (create)="onDrawArea($event)"
-            (areaChange)="store.updateArea($event.areaId, $event.fields)"
-            (redraw)="onDrawArea($event)"
-            (remove)="store.removeArea($event)"
-          />
-        }
-      </lib-dnd-vtt-player-tray>
+          }
+        </lib-dnd-vtt-player-tray>
+      } @loading (after 100ms) {
+        <mat-spinner class="dnd-vtt-panel-loading" diameter="24" aria-label="Loading the tray" />
+      }
     </ng-template>
   </ng-container>
   @let open = menu();
   <div
     #tableMenuTrigger="matMenuTrigger"
+    [matMenuTriggerRestoreFocus]="false"
     class="dnd-vtt-menu-anchor"
     aria-hidden="true"
     [style.left.px]="open?.at?.client?.x ?? 0"

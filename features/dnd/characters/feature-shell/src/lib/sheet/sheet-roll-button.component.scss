@@ -1,0 +1,11 @@
+// sits in a line of text beside the number it rolls
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.sheet-roll-button {
+  --mat-icon-button-state-layer-size: 2rem;
+
+  padding: 0.25rem;
+}

@@ -55,7 +55,7 @@
     },
     "api": {
       "type": "boolean",
-      "description": "Generate the API pieces (config token, API service, list store, route resources, test providers). Defaults to true for features, false for shared."
+      "description": "Generate the API pieces (API service, list store, route resources, test providers), sharing the scope's one API config token (features/<scope>/api/models, made with the scope's first API library; the app provides it once). Features only; defaults to true."
     },
     "apiPath": {
       "type": "string",

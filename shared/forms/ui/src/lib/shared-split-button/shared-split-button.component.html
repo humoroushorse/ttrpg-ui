@@ -1,0 +1,76 @@
+<div class="shared-split" role="group" [attr.aria-label]="label()">
+  @if (icon(); as icon) {
+    <button
+      #main
+      mat-icon-button
+      type="button"
+      class="shared-split-icon-button"
+      [matTooltip]="label()"
+      [attr.aria-label]="label()"
+      [attr.aria-busy]="busy()"
+      (click)="activate()"
+    >
+      <mat-icon>{{ icon }}</mat-icon>
+    </button>
+  } @else {
+    <button
+      #main
+      mat-stroked-button
+      type="button"
+      class="shared-split-main"
+      [class.shared-split-joined]="groups().length"
+      [attr.aria-busy]="busy()"
+      (click)="activate()"
+    >
+      {{ label() }}
+    </button>
+  }
+  @if (groups().length && icon()) {
+    <button
+      #arrow
+      mat-icon-button
+      type="button"
+      class="shared-split-icon-arrow"
+      [matMenuTriggerFor]="choices"
+      [matMenuTriggerRestoreFocus]="false"
+      (menuClosed)="menuClosed()"
+      [matTooltip]="menuLabel()"
+      [attr.aria-label]="menuLabel()"
+    >
+      <mat-icon>arrow_drop_down</mat-icon>
+    </button>
+  } @else if (groups().length) {
+    <button
+      #arrow
+      mat-stroked-button
+      type="button"
+      class="shared-split-arrow"
+      [matMenuTriggerFor]="choices"
+      [matMenuTriggerRestoreFocus]="false"
+      (menuClosed)="menuClosed()"
+      [matTooltip]="menuLabel()"
+      [attr.aria-label]="menuLabel()"
+    >
+      <mat-icon class="shared-split-icon">arrow_drop_down</mat-icon>
+    </button>
+  }
+  <!-- outside the arrows' branches, so either finds it -->
+  <mat-menu #choices="matMenu">
+    @for (group of groups(); track group.id) {
+      <p class="g-text-label-sm shared-split-group" role="presentation">{{ group.label }}</p>
+      @for (option of group.options; track option.value) {
+        @let checked = picks()[group.id] === option.value;
+        <button
+          mat-menu-item
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="checked"
+          (click)="pick(group.id, option.value)"
+        >
+          <mat-icon>{{ checked ? 'check' : '' }}</mat-icon>
+          <span>{{ option.label }}</span>
+        </button>
+      }
+    }
+  </mat-menu>
+</div>

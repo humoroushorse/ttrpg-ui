@@ -18,6 +18,7 @@ import type { VttItemUseSchema } from './items.model';
 import type { DndTurnCommand, VttActiveSpellSchema } from './spells.model';
 import type { VttTokenHealthSchema } from './play.model';
 import type { VttCellRun, VttMeasure } from '@ttrpg-ui/shared/vtt/models';
+import type { DndDiceRollCommand, DndSheetRollCommand } from './roll-commands.model';
 
 export * from './encounter.model';
 export * from './saved-marker.model';
@@ -250,6 +251,9 @@ export interface VttEffectSchema {
   /** held up by its source's concentration */
   concentration?: boolean;
   source_character_id?: string;
+  /** a spell effect's catalog spell: its effect atoms change the bearer's rolls (Bless), and what it had picked */
+  spell_id?: string;
+  choice?: string;
   duration?: { amount: number; unit: DndDurationUnit };
   deadline?: VttEffectDeadlineSchema;
   visibility: DndEffectVisibility;
@@ -288,6 +292,10 @@ export interface DndEffectFields {
   concentration: boolean;
   /** the caster */
   source_character_id: string | null;
+  /** a spell effect's catalog spell, so its rules apply (Bless's 1d4); left out, it only shows */
+  spell_id?: string | null;
+  /** what the spell's rules ask to pick (Guidance 2024: a skill code) */
+  choice?: string;
   duration_amount: number | null;
   duration_unit: DndDurationUnit;
   visibility: DndEffectVisibility;
@@ -429,18 +437,8 @@ export type VttCommandBody =
   | (CommandBase & { type: 'combatant.remove'; combatant_id: string })
   /** rolled: the d20s rolled at the table (play.dice players), for one combatant */
   | (CommandBase & { type: 'initiative.roll'; combatant_ids: string[]; mode?: DndRollMode; rolled?: number[] })
-  /** the dice panel: needs no scene */
-  | (CommandBase & {
-      type: 'dice.roll';
-      /** dice, or a /r line: "1d20 + @DEX adv # Stealth" */
-      expression: string;
-      mode?: DndRollMode;
-      audience?: DndShare;
-      /** what it's for; left out, a manual roll */
-      purpose?: string;
-      /** the character spoken as, for @DEX and the name */
-      character_id?: string | null;
-    })
+  | (CommandBase & DndDiceRollCommand)
+  | (CommandBase & DndSheetRollCommand)
   /** DMs; what's left out stays */
   | (CommandBase & { type: 'clock.set'; day?: number; minute?: number; exact?: boolean })
   | (CommandBase & { type: 'clock.next' })

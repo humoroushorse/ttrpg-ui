@@ -5,6 +5,7 @@ import { SharedModels } from '@ttrpg-ui/shared/models';
 import { DndGlossaryModels } from '@ttrpg-ui/features/dnd/glossary/models';
 import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { CatalogApi, findCatalogByName, getCatalogVersions } from '@ttrpg-ui/features/dnd/catalog/data-access';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Glossary = DndGlossaryModels.Glossary.GlossarySchema;
 
@@ -29,7 +30,7 @@ const LIST_FIELDS: (keyof Glossary)[] = [
 
 @Injectable({ providedIn: 'root' })
 export class DndGlossaryApiService implements CatalogApi<Glossary> {
-  private readonly config = inject(DndGlossaryModels.Service.DND_GLOSSARY_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
 
   private readonly http = inject(HttpClient);
 

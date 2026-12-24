@@ -47,6 +47,8 @@ export interface LibraryNames {
   /** @ttrpg-ui/features/dnd/characters/models */
   importPath: string;
   api: boolean;
+  /** features/<scope>/api/models: the one API config token its scope's services share */
+  scopeApi: boolean;
   /** a dnd catalog entity: :slug URLs with ?source=, the shared catalog fields */
   catalog: boolean;
   /** EJS substitutions for the starter files */
@@ -59,6 +61,15 @@ export function siblingOf(lib: Pick<LibraryNames, 'location' | 'scope' | 'name'>
     lib.location === 'shared' ? `shared/${lib.name}/${type}` : `features/${lib.scope}/${lib.name}/${type}`;
   const projectName = lib.location === 'shared' ? `shared-${lib.name}-${type}` : `${lib.scope}-${lib.name}-${type}`;
   return { directory, projectName, importPath: `@ttrpg-ui/${directory}` };
+}
+
+/** The scope's API config library and its token: DND_API_CONFIG in @ttrpg-ui/features/dnd/api/models */
+export function scopeApiNames(scope: string) {
+  return {
+    ...siblingOf({ location: 'features', scope, name: 'api' }, 'models'),
+    token: `${names(scope).constantName}_API_CONFIG`,
+    configInterface: `${names(scope).className}ApiConfig`,
+  };
 }
 
 export function libraryNames(options: LibraryGeneratorSchema): LibraryNames {
@@ -80,12 +91,18 @@ export function libraryNames(options: LibraryGeneratorSchema): LibraryNames {
   if (catalog && (location !== 'features' || !api)) {
     throw new Error('--catalog is for a features entity with the API pieces (not --location=shared, not --no-api)');
   }
+  if (api && location === 'shared') {
+    throw new Error(
+      '--api is for a features scope: its services share the scope API config (features/<scope>/api/models)',
+    );
+  }
+  const scopeApi = location === 'features' && name === 'api' && type === 'models';
+  const apiConfig = scopeApiNames(scope);
   const { directory, projectName, importPath } = siblingOf({ location, scope, name }, type);
 
   const Scope = names(scope).className;
   const Plural = names(name).className;
   const Singular = names(singular).className;
-  const SINGULAR = names(singular).constantName;
   // DndSpellModels for a feature; TableModels for shared (the existing namespaces' style)
   const modelsNamespace = location === 'shared' ? `${Plural}Models` : `${Scope}${Singular}Models`;
   const entityPrefix = location === 'shared' ? '' : Scope;
@@ -100,6 +117,7 @@ export function libraryNames(options: LibraryGeneratorSchema): LibraryNames {
     projectName,
     importPath,
     api,
+    scopeApi,
     catalog,
     vars: {
       type,
@@ -126,8 +144,9 @@ export function libraryNames(options: LibraryGeneratorSchema): LibraryNames {
       serviceClass: `${entityPrefix}${Singular}ApiService`,
       plainServiceClass: `${entityPrefix || 'Shared'}${Plural}Service`,
       storeName: `${entityPrefix}${Plural}Store`,
-      configInterface: `${entityPrefix}${Singular}ApiServiceConfig`,
-      tokenName: `${entityPrefix ? `${names(scope).constantName}_` : ''}${SINGULAR}_API_SERVICE_CONFIG_TOKEN`,
+      apiConfigToken: apiConfig.token,
+      apiConfigInterface: apiConfig.configInterface,
+      apiConfigImport: apiConfig.importPath,
       apiPath: options.apiPath ?? `/${name}`,
       apiBasePathKey: options.apiBasePathKey ?? `APP_TTRPG_${names(scope).constantName}__API_BASE_PATH`,
       routesConst: `${names(scope).propertyName}${Plural}Routes`,

@@ -5,7 +5,7 @@ import { cellId, runsOf } from '@ttrpg-ui/shared/vtt/util';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { distanceFeet, DndVttTableStore, footprint } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { DndVttSummonView } from '@ttrpg-ui/features/dnd/vtt/ui';
+import type { DndVttSummonView } from '@ttrpg-ui/features/dnd/table-panels/ui';
 import { TableCasts } from './table-casts';
 
 type Spell = DndVttModels.Summons.VttSpellSummons;

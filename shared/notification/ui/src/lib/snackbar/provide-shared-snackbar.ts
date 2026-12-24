@@ -36,6 +36,7 @@ export function provideSharedSnackbar(position: SnackbarPosition = {}): Environm
     provideEnvironmentInitializer(() => {
       const prefetch = () => void load();
       if (typeof requestIdleCallback === 'function') requestIdleCallback(prefetch);
+      // eslint-disable-next-line no-restricted-globals -- Safari has no requestIdleCallback
       else setTimeout(prefetch);
     }),
   ]);

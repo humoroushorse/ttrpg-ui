@@ -1,0 +1,20 @@
+.sheet-roll-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.sheet-roll-preview-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+// the amounts line up in a column
+.sheet-roll-preview-amount {
+  display: inline-block;
+  min-width: 4rem;
+}

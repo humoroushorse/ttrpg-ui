@@ -1,0 +1,16 @@
+@if (view(); as view) {
+  <div
+    class="dnd-roll-card"
+    [class.dnd-roll-card-crit]="view.natural === 'crit'"
+    [class.dnd-roll-card-fumble]="view.natural === 'fumble'"
+  >
+    <lib-dnd-campaign-log-roll
+      [view]="view"
+      [expanded]="expanded()"
+      [grip]="(view.damage && grips()[view.damage.key]) || 'one_handed'"
+      [damageType]="view.damage ? damageTypes()[view.damage.key] : undefined"
+      (toggled)="expanded.set(!expanded())"
+      (rollDamage)="onRollDamage($event)"
+    />
+  </div>
+}

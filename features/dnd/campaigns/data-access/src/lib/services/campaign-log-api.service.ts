@@ -2,6 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
 
@@ -12,7 +13,7 @@ type Entry = DndCampaignModels.Log.CampaignLogEntry;
  */
 @Injectable({ providedIn: 'root' })
 export class DndCampaignLogApiService {
-  private readonly config = inject(DndCampaignModels.Service.DND_CAMPAIGN_API_SERVICE_CONFIG_TOKEN);
+  private readonly config = inject(DND_API_CONFIG);
   private readonly http = inject(HttpClient);
   private readonly base = computed(() => `${this.config.appConfig().APP_TTRPG_DND__API_BASE_PATH}/campaigns`);
 
@@ -36,6 +37,19 @@ export class DndCampaignLogApiService {
   /** opId: so a send retried is written once */
   send(campaignId: string, message: DndCampaignModels.Log.CampaignLogMessage, opId: string): Observable<Entry> {
     return this.http.post<Entry>(this.url(campaignId), message, { headers: { 'Op-Id': opId } });
+  }
+
+  /** A roll the server builds from a character's sheet; opId: so a roll retried is written once */
+  rollFromSheet(campaignId: string, request: DndCampaignModels.Log.SheetRollRequest, opId: string): Observable<Entry> {
+    return this.http.post<Entry>(this.url(campaignId, '/rolls'), request, { headers: { 'Op-Id': opId } });
+  }
+
+  /** What a sheet roll would add, nothing rolled or written */
+  previewFromSheet(
+    campaignId: string,
+    request: DndCampaignModels.Log.SheetRollRequest,
+  ): Observable<DndCampaignModels.Log.SheetRollPreview> {
+    return this.http.post<DndCampaignModels.Log.SheetRollPreview>(this.url(campaignId, '/rolls/preview'), request);
   }
 
   edit(campaignId: string, entryId: string, body: string): Observable<Entry> {

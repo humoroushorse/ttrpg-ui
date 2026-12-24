@@ -61,6 +61,10 @@ export function withDndMeasures() {
     withMethods((store, transport = inject(DndVttTransport), notifications = inject(SharedNotificationService)) => {
       let pending: VttMeasure | null | undefined;
       let timer: ReturnType<typeof setTimeout> | null = null;
+      // a drag update waiting when the viewer leaves the table isn't sent
+      inject(DestroyRef).onDestroy(() => {
+        if (timer) clearTimeout(timer);
+      });
       let sentAt = 0;
       let shownTo: Exclude<VttShare, 'self'> = 'everyone';
       const send = (body: SceneCommandBody, failed: string | null) => {
@@ -94,6 +98,7 @@ export function withDndMeasures() {
           const wait = Math.max(sentAt + DRAG_EVERY_MS - Date.now(), 0);
           // the end of a drag goes at once, so it doesn't linger on the others' maps
           if (measure === null || wait === 0) flush();
+          // eslint-disable-next-line no-restricted-globals -- the drag's send rate; cleared on destroy
           else timer = setTimeout(flush, wait);
         },
         /** The viewer's measure kept for everyone on the scene, or the DMs, replacing the one they had anywhere */
@@ -158,6 +163,7 @@ export function withDndMeasures() {
           else patchState(store, { lastShown: measure });
         });
         // a drag whose tab went quiet is taken off the map
+        // eslint-disable-next-line no-restricted-globals -- sweeps drags gone quiet; cleared on destroy
         const sweep = setInterval(() => {
           const now = Date.now();
           for (const [userId, at] of liveAt) {

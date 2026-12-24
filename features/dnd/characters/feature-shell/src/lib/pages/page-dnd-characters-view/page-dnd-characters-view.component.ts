@@ -1,13 +1,20 @@
 import {
+  afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
+  ElementRef,
   inject,
   input,
   linkedSignal,
   Resource,
   ResourceRef,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
@@ -18,13 +25,18 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
-import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
-import { DndCharacterApiService, DndCharactersStore } from '@ttrpg-ui/features/dnd/characters/data-access';
+import {
+  DndCharacterApiService,
+  DndCharactersStore,
+  DndRollChoices,
+} from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
 import { DndPreparedSpellsComponent } from '../../spells/prepared-spells.component';
@@ -38,6 +50,12 @@ import { DndSheetSideComponent } from '../../sheet/sheet-side.component';
 import { DndSheetSidePanelComponent } from '../../sheet/sheet-side-panel.component';
 import { DndSheetStatsComponent } from '../../sheet/sheet-stats.component';
 import { viewOf } from '../../sheet/sheet-view';
+import { DndSheetRolls } from '../../sheet/sheet-rolls';
+import { DndSheetPanel } from '../../sheet/sheet-panel';
+import { DndSheetRollsButtonComponent } from '../../sheet/sheet-rolls-button.component';
+
+/** the page width the side panel goes beside the sheet at, pushing it over; narrower, it opens over it */
+const PANEL_BESIDE_REM = 84;
 
 type Character = DndCharacterModels.Characters.CharacterDetail;
 type Sheet = DndCharacterModels.Sheet.CharacterSheet;
@@ -50,9 +68,6 @@ const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
  * A character's sheet (docs/vtt/lld-dnd.md, "The sheet's Actions tab and limited uses"): the header, the stats on
  * every tab, the side column, the tabs (`?tab=`, Actions by default), and the panels below, all from SHEET_LAYOUT
  */
-/** kept in this browser: whether the sheet's side panel is open */
-const PANEL_KEY = 'sheet.side-panel.open';
-
 @Component({
   selector: 'lib-page-dnd-characters-view',
   imports: [
@@ -63,7 +78,9 @@ const PANEL_KEY = 'sheet.side-panel.open';
     MatIconModule,
     MatProgressBarModule,
     MatSelectModule,
+    MatSidenavModule,
     MatTabsModule,
+    MatTooltipModule,
     DndCharacterSpellsComponent,
     DndPreparedSpellsComponent,
     DndSheetActionsComponent,
@@ -73,7 +90,9 @@ const PANEL_KEY = 'sheet.side-panel.open';
     DndSheetSideComponent,
     DndSheetSidePanelComponent,
     DndSheetStatsComponent,
+    DndSheetRollsButtonComponent,
   ],
+  providers: [DndRollChoices, DndSheetPanel, DndSheetRolls],
   templateUrl: './page-dnd-characters-view.component.html',
   styleUrl: './page-dnd-characters-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,10 +107,22 @@ export class PageDndCharactersViewComponent {
   private readonly api = inject(DndCharacterApiService);
 
   private readonly campaignApi = inject(DndCampaignApiService);
-  private readonly storage = inject(SharedLocalStorageService);
-  /** the side panel (the campaign's log), open or not in this browser */
-  protected readonly panelOpen = signal(this.storage.getPersistent<boolean>(PANEL_KEY) === true);
+  /** the side panel (rolls, the campaign's log), open or not in this browser */
+  protected readonly panel = inject(DndSheetPanel);
+  /** where focus goes once the strip and the panel have swapped, by the viewer's click */
+  protected readonly focusOnSwap = signal<'panel' | 'strip' | null>(null);
+  private readonly stripExpand = viewChild<unknown, ElementRef<HTMLElement>>('stripExpand', { read: ElementRef });
+  private readonly sidePanel = viewChild<unknown, ElementRef<HTMLElement>>('sidePanel', { read: ElementRef });
 
+  protected expandPanel(): void {
+    this.focusOnSwap.set('panel');
+    this.panel.setOpen(true);
+  }
+
+  protected collapsePanel(): void {
+    this.focusOnSwap.set('strip');
+    this.panel.setOpen(false);
+  }
   /** Route resource (`characterRouteResources`): the build */
   readonly character = input.required<ResourceRef<Character | undefined>>();
 
@@ -105,11 +136,6 @@ export class PageDndCharactersViewComponent {
   });
 
   protected readonly campaignRoute = DndCampaignModels.Campaigns.campaignRoute;
-
-  protected setPanelOpen(open: boolean): void {
-    this.panelOpen.set(open);
-    this.storage.setPersistent(PANEL_KEY, open);
-  }
 
   /** A prepared-spell toggle is saving */
   protected readonly savingSpell = signal(false);
@@ -162,7 +188,47 @@ export class PageDndCharactersViewComponent {
     return error instanceof HttpErrorResponse && error.status === 404 ? 'Character not found.' : getErrorMessage(error);
   });
 
+  private readonly rolls = inject(DndSheetRolls);
+
   constructor() {
+    // rolls go to its campaign's log, made by its owner or a DM, at the level the server rolls (its current one)
+    effect(() => {
+      const character = this.shownCharacter();
+      const campaign = this.campaignOf.hasValue() ? this.campaignOf.value() : undefined;
+      const viewer = character?.viewer;
+      const mayRoll = !!viewer && (viewer.owner || viewer.campaign_role === 'dm');
+      const current = this.shownSheet()?.level === character?.current_level;
+      this.rolls.target.set(
+        character && campaign
+          ? { campaignId: campaign.id, characterId: mayRoll && current ? character.id : null }
+          : null,
+      );
+    });
+    // where the side panel fits beside the sheet it pushes it over (and a roll opens it); narrower, it goes over it
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const observer = new ResizeObserver(([entry]) => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        this.panel.besideSheet.set(!!entry && entry.contentRect.width >= PANEL_BESIDE_REM * rem);
+      });
+      observer.observe(host);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+    this.rolls.reloadSheet = () => this.sheet().reload();
+    // the button clicked is gone with the swap: focus the panel's first control, or the strip's Expand
+    afterRenderEffect(() => {
+      const want = this.focusOnSwap();
+      const target =
+        want === 'strip'
+          ? this.stripExpand()?.nativeElement
+          : want === 'panel'
+            ? this.sidePanel()?.nativeElement.querySelector<HTMLElement>('[role="tab"], button')
+            : null;
+      if (!target) return;
+      target.focus();
+      untracked(() => this.focusOnSwap.set(null));
+    });
     pageMeta(() => {
       const character = this.shownCharacter();
       return {
