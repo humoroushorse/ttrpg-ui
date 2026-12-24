@@ -4,6 +4,22 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import * as fc from 'fast-check';
 import { sanitizeHtml, sanitizeMarkdown, sanitizeUrl, sanitizeApiResponse } from './sanitization.util';
 
+/**
+ * Sanitized HTML can't run anything, read as the browser reads it: no element that runs or loads code, no event
+ * handler attribute, no attribute value starting javascript:. Text that only mentions them is inert, so the string
+ * isn't searched (a leading "<?" opens a bogus comment that swallows a <style> tag, leaving its CSS as plain text).
+ */
+function expectInert(html: string): void {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  expect(doc.querySelector('script, iframe, object, embed, style, link, meta, base')).toBeNull();
+  for (const element of Array.from(doc.body.querySelectorAll('*'))) {
+    for (const attribute of Array.from(element.attributes)) {
+      expect(attribute.name).not.toMatch(/^on/i);
+      expect(attribute.value.trim()).not.toMatch(/^javascript:/i);
+    }
+  }
+}
+
 describe('Sanitization Utilities - Property Tests', () => {
   let sanitizer: DomSanitizer;
 
@@ -45,22 +61,9 @@ describe('Sanitization Utilities - Property Tests', () => {
             // Act: Sanitize the input
             const sanitized = sanitizeHtml(input, sanitizer);
 
-            // Assert: Sanitized output should not contain executable script patterns
-            // Angular's sanitizer neutralizes dangerous content by:
-            // 1. Removing script tags entirely
-            // 2. Adding "unsafe:" prefix to dangerous URLs (making them non-executable)
-            // 3. Removing event handlers (on* attributes)
-            // 4. Removing dangerous elements like iframe, object, embed
-            expect(sanitized).not.toMatch(/<script[^>]*>/i);
-            // Check that javascript: URLs are either removed or prefixed with "unsafe:"
-            // which makes them non-executable
-            if (sanitized.includes('javascript:')) {
-              expect(sanitized).toMatch(/unsafe:javascript:/i);
-            }
-            expect(sanitized).not.toMatch(/on\w+\s*=/i); // Event handlers should be removed
-            expect(sanitized).not.toMatch(/<iframe[^>]*>/i);
-            expect(sanitized).not.toMatch(/<object[^>]*>/i);
-            expect(sanitized).not.toMatch(/<embed[^>]*>/i);
+            // Assert: Angular's sanitizer drops script, iframe, object, embed and style, event handlers, and gives
+            // javascript: URLs an "unsafe:" prefix, so nothing in the output runs
+            expectInert(sanitized);
           },
         ),
         { numRuns: 100 },
@@ -85,21 +88,8 @@ describe('Sanitization Utilities - Property Tests', () => {
             // Act: Sanitize the markdown
             const sanitized = sanitizeMarkdown(input, sanitizer);
 
-            // Assert: Sanitized output should not contain executable script patterns
-            expect(sanitized).not.toMatch(/<script[^>]*>/i);
-
-            // Check that javascript: URLs are either removed, HTML-encoded, or prefixed with "unsafe:"
-            // Markdown links may be HTML-encoded (e.g., &#10; for newlines)
-            // which prevents execution
-            const hasRawJavascript = sanitized.match(/javascript:/i) && !sanitized.match(/unsafe:javascript:/i);
-            if (hasRawJavascript) {
-              // If javascript: appears without unsafe: prefix, it should be HTML-encoded
-              // or the link should be broken/removed
-              const isHtmlEncoded = sanitized.includes('&#');
-              expect(isHtmlEncoded || !sanitized.includes('javascript:')).toBe(true);
-            }
-
-            expect(sanitized).not.toMatch(/on\w+\s*=/i);
+            // Assert: nothing in the output runs (markdown links stay text until rendered)
+            expectInert(sanitized);
           },
         ),
         { numRuns: 100 },
@@ -148,14 +138,8 @@ describe('Sanitization Utilities - Property Tests', () => {
             const sanitized = sanitizeApiResponse(apiResponse, sanitizer, ['content', 'description']);
 
             // Assert: Specified fields should be sanitized
-            if (typeof sanitized.content === 'string') {
-              expect(sanitized.content).not.toMatch(/<script[^>]*>/i);
-              expect(sanitized.content).not.toMatch(/on\w+\s*=/i);
-            }
-            if (typeof sanitized.description === 'string') {
-              expect(sanitized.description).not.toMatch(/<script[^>]*>/i);
-              expect(sanitized.description).not.toMatch(/on\w+\s*=/i);
-            }
+            if (typeof sanitized.content === 'string') expectInert(sanitized.content);
+            if (typeof sanitized.description === 'string') expectInert(sanitized.description);
 
             // Assert: Non-specified fields should remain unchanged
             expect(sanitized.id).toBe(apiResponse.id);
