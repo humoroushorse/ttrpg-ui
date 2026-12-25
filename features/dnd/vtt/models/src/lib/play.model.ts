@@ -1,4 +1,6 @@
-import type { DndHealthCue, VttEffectSchema } from './vtt.model';
+import type { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import type { DndHealthCue, VttEffectSchema, VttTokenSchema } from './vtt.model';
+import type { VttItemUseSchema } from './items.model';
 import type { VttActiveSpellSchema } from './spells.model';
 
 /** A token's state in play as this viewer may see it; numbers for the DMs and whoever plays it */
@@ -46,4 +48,21 @@ export interface VttCharacterCardSchema {
   /** with can_edit: its active spells, and whether the viewer may cast it a spell without a slot */
   active_spells?: VttActiveSpellSchema[];
   can_cast_without_slot?: boolean;
+}
+
+/** A command's answer (POST /vtt/campaigns/{id}/commands, POST /characters/{id}/commands) */
+export interface VttCommandResultSchema {
+  /** null for a ping */
+  seq: number | null;
+  /** for token.add and token.update */
+  token?: VttTokenSchema;
+  /** for monster.place */
+  tokens?: VttTokenSchema[];
+  /** what the rules warn about, done anyway ("Action already used this turn") */
+  warnings?: string[];
+  item?: VttItemUseSchema;
+  /** a character with no campaign's play state after its command (POST /characters/{id}/commands) */
+  state?: VttTokenHealthSchema;
+  /** dice.roll for a character with no campaign: the entry in its own log */
+  entry?: DndCampaignModels.Log.CampaignLogEntry;
 }

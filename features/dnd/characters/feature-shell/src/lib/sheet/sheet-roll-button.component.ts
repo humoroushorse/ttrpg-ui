@@ -10,9 +10,9 @@ const ABILITIES: readonly string[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const typeLabel = (type: string): string => type.charAt(0).toUpperCase() + type.slice(1);
 
 /**
- * A Roll button beside a sheet number: the roll goes to the campaign's log. A damage roll with types to pick (True
- * Strike: radiant or the weapon's) is a split button: it rolls the type last picked for the attack (the log's attack
- * cards share it), the arrow changes it. Nothing while the sheet can't roll
+ * A Roll button beside a sheet number: the roll goes to the campaign's log, or with no campaign the character's own.
+ * A damage roll with types to pick (True Strike: radiant or the weapon's) is a split button: it rolls the type last
+ * picked for the attack (the log's attack cards share it), the arrow changes it. Nothing while the sheet can't roll
  */
 @Component({
   selector: 'lib-dnd-sheet-roll-button',

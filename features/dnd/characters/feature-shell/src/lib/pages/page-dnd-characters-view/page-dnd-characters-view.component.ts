@@ -51,6 +51,7 @@ import { DndSheetSidePanelComponent } from '../../sheet/sheet-side-panel.compone
 import { DndSheetStatsComponent } from '../../sheet/sheet-stats.component';
 import { viewOf } from '../../sheet/sheet-view';
 import { DndSheetRolls } from '../../sheet/sheet-rolls';
+import { DndSheetPlay } from '../../sheet/sheet-play';
 import { DndSheetPanel } from '../../sheet/sheet-panel';
 import { DndSheetRollsButtonComponent } from '../../sheet/sheet-rolls-button.component';
 
@@ -92,7 +93,7 @@ const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
     DndSheetStatsComponent,
     DndSheetRollsButtonComponent,
   ],
-  providers: [DndRollChoices, DndSheetPanel, DndSheetRolls],
+  providers: [DndRollChoices, DndSheetPanel, DndSheetRolls, DndSheetPlay],
   templateUrl: './page-dnd-characters-view.component.html',
   styleUrl: './page-dnd-characters-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,7 +108,7 @@ export class PageDndCharactersViewComponent {
   private readonly api = inject(DndCharacterApiService);
 
   private readonly campaignApi = inject(DndCampaignApiService);
-  /** the side panel (rolls, the campaign's log), open or not in this browser */
+  /** the side panel (rolls, the log), open or not in this browser */
   protected readonly panel = inject(DndSheetPanel);
   /** where focus goes once the strip and the panel have swapped, by the viewer's click */
   protected readonly focusOnSwap = signal<'panel' | 'strip' | null>(null);
@@ -188,19 +189,38 @@ export class PageDndCharactersViewComponent {
     return error instanceof HttpErrorResponse && error.status === 404 ? 'Character not found.' : getErrorMessage(error);
   });
 
-  private readonly rolls = inject(DndSheetRolls);
+  /** whose rolls the sheet makes; set once the character (and its campaign, when it has one) is read */
+  protected readonly rolls = inject(DndSheetRolls);
+  /** its card: hit points, effects, slots and uses, read again after each change */
+  private readonly sheetPlay = inject(DndSheetPlay);
 
   constructor() {
-    // rolls go to its campaign's log, made by its owner or a DM, at the level the server rolls (its current one)
     effect(() => {
       const character = this.shownCharacter();
-      const campaign = this.campaignOf.hasValue() ? this.campaignOf.value() : undefined;
+      const atCurrentLevel = this.shownSheet()?.level === character?.current_level;
+      this.sheetPlay.target.set(
+        character
+          ? {
+              characterId: character.id,
+              campaignId: character.campaign_id ?? null,
+              dm: character.viewer?.campaign_role === 'dm',
+              atCurrentLevel,
+            }
+          : null,
+      );
+    });
+    // rolls go to its campaign's log, made by its owner or a DM, or with no campaign to its own log, made by whoever
+    // may edit it; at the level the server rolls (its current one)
+    effect(() => {
+      const character = this.shownCharacter();
+      const campaign = valueOf(this.campaignOf);
       const viewer = character?.viewer;
-      const mayRoll = !!viewer && (viewer.owner || viewer.campaign_role === 'dm');
+      const inCampaign = !!character?.campaign_id;
+      const mayRoll = inCampaign ? !!viewer && (viewer.owner || viewer.campaign_role === 'dm') : this.canEdit();
       const current = this.shownSheet()?.level === character?.current_level;
       this.rolls.target.set(
-        character && campaign
-          ? { campaignId: campaign.id, characterId: mayRoll && current ? character.id : null }
+        character && (!inCampaign || campaign)
+          ? { characterId: character.id, campaignId: campaign?.id ?? null, mayRoll: mayRoll && current }
           : null,
       );
     });
@@ -273,11 +293,12 @@ export class PageDndCharactersViewComponent {
     });
   }
 
-  /** After a spell, inventory, modifier or details write: the build and sheet again */
+  /** After a spell, inventory, modifier, details write or a rest: the build, sheet and card again */
   protected reloadAfterSpell(): void {
     this.savingSpell.set(false);
     this.character().reload();
     this.sheet().reload();
+    this.sheetPlay.reload();
   }
 
   /** An editor took themselves off: it may not be theirs to see now */

@@ -1,0 +1,12 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+// the field and Roll line up on the field's text
+.sheet-dice {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g-spacing-sm);
+}
+
+.sheet-dice-field {
+  min-width: 0;
+  flex: 1 1 auto;
+}

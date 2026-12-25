@@ -14,7 +14,6 @@ import type { DndLinkAdd, DndLinkChange, DndLinkGo, VttSceneLink } from './link.
 import type { VttViewingSchema } from './player-view.model';
 import type { DndPlaySettings, DndShare, VttClockSchema } from './dice.model';
 import type { VttSharedMeasureSchema } from './measure.model';
-import type { VttItemUseSchema } from './items.model';
 import type { DndTurnCommand, VttActiveSpellSchema } from './spells.model';
 import type { VttTokenHealthSchema } from './play.model';
 import type { VttCellRun, VttMeasure } from '@ttrpg-ui/shared/vtt/models';
@@ -448,18 +447,6 @@ export type VttCommandBody =
   | (CommandBase & { type: 'turn.next' | 'turn.previous'; from: number })
   | (CommandBase & DndTurnCommand)
   | { type: 'ping'; scene_id: string; x: number; y: number };
-
-export interface VttCommandResultSchema {
-  /** null for a ping */
-  seq: number | null;
-  /** for token.add and token.update */
-  token?: VttTokenSchema;
-  /** for monster.place */
-  tokens?: VttTokenSchema[];
-  /** what the rules warn about, done anyway ("Action already used this turn") */
-  warnings?: string[];
-  item?: VttItemUseSchema;
-}
 
 /** The event types the stream sends (`event:` lines) */
 export const VTT_EVENT_TYPES = [

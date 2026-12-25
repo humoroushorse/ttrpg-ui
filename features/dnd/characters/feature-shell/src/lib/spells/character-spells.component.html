@@ -4,7 +4,7 @@
     <div class="character-spells">
       <div class="character-spells-header">
         <h3 class="g-text-h3 m-0 grow">Spells</h3>
-        @if (campaignId()) {
+        @if (campaignId() || card()) {
           <button
             mat-icon-button
             type="button"
@@ -63,6 +63,18 @@
             Pact slots: {{ pactSlots() }} of {{ ordinal(spellcasting?.pact_slot_level ?? 1) }} level
           </p>
         }
+      }
+      @if (concentratingOn(); as spell) {
+        <div class="character-spells-item">
+          <span class="character-spells-name">
+            <span class="g-text-body"
+              ><mat-icon inline class="g-color-info">self_improvement</mat-icon> Concentrating on {{ spell }}</span
+            >
+          </span>
+          @if (canCast()) {
+            <button mat-button type="button" [disabled]="busy()" (click)="dropConcentration()">Drop</button>
+          }
+        </div>
       }
       @if (activeSpells().length) {
         <section class="character-spells-section" aria-label="Active spells">

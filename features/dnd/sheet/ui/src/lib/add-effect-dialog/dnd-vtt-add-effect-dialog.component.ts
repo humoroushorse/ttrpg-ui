@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { SharedDialogHeaderComponent } from '@ttrpg-ui/shared/dialog/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttEffectFormComponent } from '../effect-form/dnd-vtt-effect-form.component';
-
 export interface DndVttAddEffectData {
   casters: readonly { id: string; name: string }[];
   gm: boolean;
@@ -17,7 +17,6 @@ export interface DndVttAddEffectData {
   /** default "Add a status"; "Add a status to 4 tokens" for several */
   title?: string;
 }
-
 /**
  * Adding a status, in a dialog so the status panel beside the frame stays a list. The form closes the
  * dialog with its effect; the caller sends it.
@@ -33,8 +32,26 @@ export class DndVttAddEffectDialogComponent {
   protected readonly data = inject<DndVttAddEffectData>(MAT_DIALOG_DATA);
   private readonly dialogRef =
     inject<MatDialogRef<DndVttAddEffectDialogComponent, DndVttModels.Vtt.DndEffectFields>>(MatDialogRef);
-
   protected onAdd(effect: DndVttModels.Vtt.DndEffectFields): void {
     this.dialogRef.close(effect);
   }
+}
+/** The add-status dialog, as the table and the sheet open it; the effect to add, or undefined when cancelled */
+export function openAddEffectDialog(
+  dialog: MatDialog,
+  data: DndVttAddEffectData,
+): Observable<DndVttModels.Vtt.DndEffectFields | undefined> {
+  return dialog
+    .open<DndVttAddEffectDialogComponent, DndVttAddEffectData, DndVttModels.Vtt.DndEffectFields>(
+      DndVttAddEffectDialogComponent,
+      {
+        data,
+        ariaLabel: data.title ?? 'Add a status',
+        width: '34rem',
+        maxWidth: '95vw',
+        maxHeight: '90vh',
+        autoFocus: '.dnd-vtt-effect-form button',
+      },
+    )
+    .afterClosed();
 }

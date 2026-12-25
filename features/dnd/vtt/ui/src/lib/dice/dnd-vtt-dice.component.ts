@@ -12,7 +12,7 @@ import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { addDie, averageLine, parseDice, rollLine, singleD20, STANDARD_DICE } from './dice-expression';
+import { addDie, averageLine, parseDice, rollLine, singleD20, STANDARD_DICE } from '@ttrpg-ui/features/dnd/sheet/ui';
 type Roll = DndCampaignModels.Log.CampaignLogEntry;
 type Share = DndCampaignModels.Log.RollShare;
 type Mode = DndVttModels.Vtt.DndRollMode;

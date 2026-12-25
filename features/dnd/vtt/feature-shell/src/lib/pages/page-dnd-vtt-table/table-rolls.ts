@@ -5,7 +5,7 @@ import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-ac
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
 import { VttPanelToggle } from '@ttrpg-ui/shared/vtt/ui';
-import { DndRollChoices, DndRollSituationApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
+import { DndCharacterPlayApiService, DndRollChoices } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { TableLog } from './table-log';
@@ -21,7 +21,7 @@ export const ROLLS_PANEL = 'rolls';
 export class TableRolls {
   private readonly store = inject(DndVttTableStore);
   private readonly settings = inject(VttSettingsService);
-  private readonly api = inject(DndRollSituationApiService);
+  private readonly api = inject(DndCharacterPlayApiService);
   private readonly confirm = inject(SharedConfirmService);
   private readonly notifications = inject(SharedNotificationService);
   private readonly tableLog = inject(TableLog);
@@ -56,7 +56,7 @@ export class TableRolls {
       const characterId = this.character()?.id;
       return this.open() && tableId && characterId ? { tableId, characterId, changed: this.changed() } : undefined;
     },
-    stream: ({ params }) => this.api.situation(params.tableId, params.characterId),
+    stream: ({ params }) => this.api.situation(params.characterId),
   });
   constructor() {
     const subscription = this.store.systemFeed.subscribe((event) => {

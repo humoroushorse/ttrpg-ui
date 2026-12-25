@@ -1,17 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
-import { isVttError } from '@ttrpg-ui/shared/vtt/models';
-import { newId } from '@ttrpg-ui/shared/vtt/util';
+import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCatalogLinkComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndSheetStatComponent } from '@ttrpg-ui/features/dnd/characters/ui';
-import { DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import {
   DndSlotsChange,
@@ -20,9 +18,9 @@ import {
   DndVttSlotPipsComponent,
   spellMeta,
 } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndSheetPlay, type SheetChange, type SheetCommand } from '../sheet/sheet-play';
 
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
-type Card = DndVttModels.Vtt.VttCharacterCardSchema;
 
 /** A level's spells, cantrips first */
 interface SpellLevel {
@@ -33,9 +31,12 @@ interface SpellLevel {
 
 /**
  * The sheet's Spells card (docs/vtt/lld-dnd.md, "The sheet's Spells card"): its spellcasting numbers, then the
- * spells it has by level. In a campaign, each level's slots as the table has them, Cast (the table's dialog;
- * a spell with an area waits to be placed on the table) and its active spells; read again after each change, and
- * with Refresh. The prepared-spells picker is projected (`[sheetPrepare]`), behind Change prepared spells.
+ * spells it has by level, each level's slots used, Cast (the dialog the table uses too) and its active spells, from the
+ * character's card (its play state), in a campaign or not (DECISIONS.md, "The sheet stands alone"). In a campaign
+ * the card and the commands are its table's, and a spell with an area waits to be placed there; with none, an area
+ * has no map. The card is the page's (DndSheetPlay), read again after each change and with Refresh; while the
+ * character concentrates, the spell and Drop. The prepared-spells picker is projected
+ * (`[sheetPrepare]`), behind Change prepared spells.
  */
 @Component({
   selector: 'lib-dnd-character-spells',
@@ -48,7 +49,6 @@ interface SpellLevel {
     MatIconModule,
     MatTooltipModule,
   ],
-  providers: [DndVttTransport],
   templateUrl: './character-spells.component.html',
   styleUrl: './character-spells.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,7 +61,7 @@ export class DndCharacterSpellsComponent {
   readonly canPrepare = input(false);
 
   private readonly characters = inject(DndCharacterApiService);
-  private readonly transport = inject(DndVttTransport);
+  private readonly play = inject(DndSheetPlay);
   private readonly castDialog = inject(DndVttCastService);
   private readonly notifications = inject(SharedNotificationService);
 
@@ -69,8 +69,8 @@ export class DndCharacterSpellsComponent {
   protected readonly ordinal = DndVttModels.Spells.ordinal;
   protected readonly preparing = signal(false);
   protected readonly busy = signal(false);
-  /** the table's card: slots used and active spells; null outside a campaign or while loading */
-  protected readonly card = signal<Card | null>(null);
+  /** the character's card: slots used and active spells; null while loading or when the viewer can't read it */
+  protected readonly card = this.play.card;
   protected readonly campaignId = computed(() => this.character().campaign_id);
 
   /** read again whenever the character is (a prepared spell, a level) */
@@ -92,7 +92,7 @@ export class DndCharacterSpellsComponent {
       }));
   });
 
-  /** the table's slots of a level, when it has any */
+  /** the sheet's slots of a level, when it has any */
   protected slotsAt(level: number): number {
     return this.sheet().spellcasting?.slots?.[level - 1] ?? 0;
   }
@@ -100,23 +100,16 @@ export class DndCharacterSpellsComponent {
   protected readonly pactSlots = computed(() => this.sheet().spellcasting?.pact_slots ?? 0);
   protected readonly canCast = computed(() => this.canEdit() && !!this.card()?.can_edit);
   protected readonly activeSpells = computed(() => this.card()?.active_spells ?? []);
-
-  constructor() {
-    effect(() => {
-      const campaignId = this.campaignId();
-      const id = this.character().id;
-      this.sheet();
-      untracked(() => this.loadCard(campaignId, id));
-    });
-  }
+  protected readonly concentratingOn = computed(() => this.card()?.health.concentrating_on ?? null);
 
   protected refresh(): void {
-    this.loadCard(this.campaignId(), this.character().id);
+    this.play.reload();
   }
 
   protected cast(spell: Spell): void {
     if (spell.level === 0) {
-      this.send(this.castOf(spell, { level: 0, slot: 'none', map: spell.area_shapes.length ? 'waiting' : 'none' }));
+      const map = this.campaignId() && spell.area_shapes.length ? 'waiting' : 'none';
+      this.send(this.castOf(spell, { level: 0, slot: 'none', map }));
       return;
     }
     const card = this.card();
@@ -133,17 +126,35 @@ export class DndCharacterSpellsComponent {
         },
         withoutSlot: !!card?.can_cast_without_slot,
         canDraw: false,
+        withMap: !!this.campaignId(),
       })
       .subscribe((choice) => choice && this.send(this.castOf(spell, choice)));
   }
 
+  /** Undo, with no campaign, sets the slots back as they were */
   protected onSlots(change: DndSlotsChange): void {
-    this.send({
-      type: 'slots.update',
-      character_id: this.character().id,
-      ...(change.slotsUsed ? { slots_used: change.slotsUsed } : {}),
-      ...(change.pactSlotsUsed === null ? {} : { pact_slots_used: change.pactSlotsUsed }),
-    });
+    const characterId = this.character().id;
+    const health = this.card()?.health;
+    this.send(
+      {
+        type: 'slots.update',
+        character_id: characterId,
+        ...(change.slotsUsed ? { slots_used: change.slotsUsed } : {}),
+        ...(change.pactSlotsUsed === null ? {} : { pact_slots_used: change.pactSlotsUsed }),
+      },
+      {
+        what: 'the spell slots',
+        reverse: {
+          type: 'slots.update',
+          character_id: characterId,
+          ...(change.slotsUsed ? { slots_used: health?.slots_used ?? [] } : {}),
+          ...(change.pactSlotsUsed === null ? {} : { pact_slots_used: health?.pact_slots_used ?? 0 }),
+        },
+      },
+    );
+  }
+  protected dropConcentration(): void {
+    this.send({ type: 'concentration.drop', character_id: this.character().id });
   }
 
   protected endSpell(spell: DndVttModels.Spells.VttActiveSpellSchema): void {
@@ -168,7 +179,9 @@ export class DndCharacterSpellsComponent {
       .join(' · ');
   }
 
+  /** with no campaign there's no turn to spend (`uses`) and no map (`waiting`) */
   private castOf(spell: Spell, choice: DndVttCastChoice): DndVttModels.Spells.DndSpellCast & { type: 'spell.cast' } {
+    const atTable = !!this.campaignId();
     return {
       type: 'spell.cast',
       character_id: this.character().id,
@@ -177,43 +190,28 @@ export class DndCharacterSpellsComponent {
       slot: choice.slot,
       concentration: spell.concentration,
       ...(spell.duration ? { duration_amount: spell.duration.amount, duration_unit: spell.duration.unit } : {}),
-      ...(spell.uses === 'longer' ? {} : { uses: spell.uses }),
-      ...(choice.map === 'waiting' ? { waiting: true } : {}),
+      ...(atTable && spell.uses !== 'longer' ? { uses: spell.uses } : {}),
+      ...(atTable && choice.map === 'waiting' ? { waiting: true } : {}),
     };
   }
 
-  /** a table command for the character, made on its campaign's table; the card is read again after */
-  private send(body: DndVttModels.Spells.DndTurnCommand, done?: string): void {
-    const campaignId = this.campaignId();
-    if (!campaignId || this.busy()) return;
+  /** a command for the character (in a campaign, its table's); the card and the strip are read again after */
+  private send(body: SheetCommand, change: SheetChange | null = null): void {
+    if (this.busy()) return;
     this.busy.set(true);
-    this.transport.command(campaignId, { ...body, command_id: newId() }).subscribe({
+    this.play.command(body, change).subscribe({
       next: (result) => {
         this.busy.set(false);
+        const warnings = result.warnings ?? [];
         const waiting = body.type === 'spell.cast' && body.waiting;
-        const said = [done, waiting ? 'Place it on the table' : '', ...result.warnings].filter(Boolean).join('. ');
-        if (said)
-          this.notifications.open({ message: said, state: result.warnings.length ? 'warning' : 'info' }).subscribe();
-        this.refresh();
+        const said = [waiting ? 'Place it on the table' : '', ...warnings].filter(Boolean).join('. ');
+        if (said) this.notifications.open({ message: said, state: warnings.length ? 'warning' : 'info' }).subscribe();
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        const why = isVttError(error) && error.message ? error.message : 'Try again.';
+        const why = getErrorMessage(error);
         this.notifications.open({ message: `That didn't go through: ${why}`, state: 'error' }).subscribe();
-        this.refresh();
       },
-    });
-  }
-
-  private loadCard(campaignId: string | null, characterId: string): void {
-    if (!campaignId) {
-      this.card.set(null);
-      return;
-    }
-    this.transport.character(campaignId, characterId).subscribe({
-      next: (card) => this.card.set(card),
-      // not at the table (not a member any more): slot totals only
-      error: () => this.card.set(null),
     });
   }
 }

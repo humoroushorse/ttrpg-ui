@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
-import { DndCampaignLogFeed } from '@ttrpg-ui/features/dnd/campaigns/data-access';
+import { DndCampaignLogFeed, DndCharacterLogFeed } from '@ttrpg-ui/features/dnd/campaigns/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import {
   DndCampaignLogFiltersComponent,
@@ -23,9 +23,10 @@ const TABS: readonly { id: SheetPanelTab; label: string }[] = [
 const FILTER_KEY = 'sheet.log.filter';
 
 /**
- * The sheet's side panel (docs/vtt/lld-dnd.md, "Campaign log"): tabs of tools beside the sheet, its rolls and the
- * campaign's log for now. The log here is its campaign entries (a fight's are the table's), read-only but for the viewer's own messages,
- * live from the campaign's stream.
+ * The sheet's side panel (docs/vtt/lld-dnd.md, "Campaign log"): tabs of tools beside the sheet, its rolls and a log.
+ * In a campaign the log is its campaign entries (a fight's are the table's), read-only but for the viewer's own
+ * messages, live from the campaign's stream. With no campaign it's the character's own log, the rolls made from its
+ * sheet, read again after each roll made here (DECISIONS.md, "The sheet stands alone").
  */
 @Component({
   selector: 'lib-dnd-sheet-side-panel',
@@ -38,7 +39,7 @@ const FILTER_KEY = 'sheet.log.filter';
     MatTabsModule,
     MatTooltipModule,
   ],
-  providers: [DndCampaignLogFeed],
+  providers: [DndCampaignLogFeed, DndCharacterLogFeed],
   templateUrl: './sheet-side-panel.component.html',
   styleUrl: './sheet-side-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,10 +48,13 @@ export class DndSheetSidePanelComponent {
   private readonly storage = inject(SharedLocalStorageService);
   private readonly panel = inject(DndSheetPanel);
   protected readonly feed = inject(DndCampaignLogFeed);
+  protected readonly ownLog = inject(DndCharacterLogFeed);
   /** the page's: an attack card's Roll damage */
   protected readonly rolls = inject(DndSheetRolls);
 
-  readonly campaignId = input.required<string>();
+  /** null: the character has no campaign, so the log is its own */
+  readonly campaignId = input.required<string | null>();
+  readonly characterId = input.required<string>();
   readonly dismiss = output<void>();
 
   protected readonly tabs = computed(() => TABS.filter((t) => t.id !== 'rolls' || this.rolls.enabled()));
@@ -68,8 +72,19 @@ export class DndSheetSidePanelComponent {
     const saved = this.storage.getPersistent<DndCampaignModels.Log.LogFilter>(FILTER_KEY);
     if (saved && Array.isArray(saved.kinds)) this.feed.filter.set({ kinds: saved.kinds, campaignOnly: true });
     effect(() => {
-      const id = this.campaignId();
-      untracked(() => this.feed.open(id));
+      const campaignId = this.campaignId();
+      const characterId = this.characterId();
+      untracked(() => {
+        if (campaignId) this.feed.open(campaignId);
+        else {
+          this.feed.close();
+          this.ownLog.open(characterId);
+        }
+      });
+    });
+    // the own log isn't streamed: a roll made here is read in
+    effect(() => {
+      if (this.rolls.lastRoll() && !this.campaignId()) untracked(() => this.ownLog.refresh());
     });
   }
 

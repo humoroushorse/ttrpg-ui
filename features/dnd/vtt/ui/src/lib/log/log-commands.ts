@@ -1,4 +1,4 @@
-import { DICE_REFS, parseDice, singleD20, STANDARD_DICE } from '../dice/dice-expression';
+import { DICE_REFS, parseDice, singleD20, STANDARD_DICE } from '@ttrpg-ui/features/dnd/sheet/ui';
 
 /** What a line typed in the log's box does: a message, or a command */
 export type LogLine =

@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -12,15 +22,14 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { DndCatalogHtmlComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
-import { isVttError } from '@ttrpg-ui/shared/vtt/models';
-import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndRarityMarkComponent } from '@ttrpg-ui/features/dnd/characters/ui';
-import { DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndSheetAttacksComponent } from './sheet-attacks.component';
 import { DndSheetDensity } from './sheet-layout';
+import { DndSheetPlay } from './sheet-play';
+import { DndSheetRolls } from './sheet-rolls';
 import { chargesLine, DndSheetFilter, limitedLine, restLine, sheetSections } from '@ttrpg-ui/features/dnd/sheet/ui';
 
 type Action = DndVttModels.Spells.VttActionEntrySchema;
@@ -42,8 +51,8 @@ const FILTERS: { value: DndSheetFilter; label: string }[] = [
 /**
  * The sheet's Actions tab (docs/vtt/lld-dnd.md, "The sheet's Actions tab and limited uses"): its attacks, then what
  * it can do by what it takes (the standard actions in a line; features, feats and items), and its limited uses,
- * narrowed by the tags at the top. In a campaign, its editors spend and get back uses (the table's play state) and
- * an item's charges (its inventory)
+ * narrowed by the tags at the top. Its editors spend and get back uses (its play state: in a campaign its table's)
+ * and an item's charges (its inventory)
  */
 @Component({
   selector: 'lib-dnd-sheet-actions',
@@ -61,7 +70,6 @@ const FILTERS: { value: DndSheetFilter; label: string }[] = [
     NgTemplateOutlet,
     TitleCasePipe,
   ],
-  providers: [DndVttTransport],
   templateUrl: './sheet-actions.component.html',
   styleUrl: './sheet-actions.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,7 +83,8 @@ export class DndSheetActionsComponent {
   readonly changed = output<void>();
 
   private readonly api = inject(DndCharacterApiService);
-  private readonly transport = inject(DndVttTransport);
+  private readonly play = inject(DndSheetPlay);
+  private readonly rolls = inject(DndSheetRolls);
   private readonly notifications = inject(SharedNotificationService);
   private readonly announcer = inject(LiveAnnouncer);
 
@@ -99,9 +108,19 @@ export class DndSheetActionsComponent {
   protected readonly limitedUses = computed(() => this.value()?.limited_uses ?? []);
   protected readonly sections = computed(() => sheetSections(this.value()?.actions ?? [], this.filter()));
   protected readonly shows = (what: DndSheetFilter) => this.filter() === 'all' || this.filter() === what;
-  /** uses are spent in a campaign's play state, by its editors */
-  protected readonly canSpend = computed(() => this.canEdit() && !!this.value()?.campaign_id);
+  /** by its editors, campaign or not */
+  protected readonly canSpend = computed(() => this.canEdit());
 
+  constructor() {
+    // after a change to its play (a use spent, Undo by the hit points): the lists again, kept on screen meanwhile
+    let seen = untracked(this.rolls.changed);
+    effect(() => {
+      const changed = this.rolls.changed();
+      if (changed === seen) return;
+      seen = changed;
+      untracked(() => this.lists.reload());
+    });
+  }
   protected onFilter(value: DndSheetFilter | undefined): void {
     // the selected tag clicked again clears the listbox: back to All
     this.filter.set(value ?? 'all');
@@ -143,26 +162,21 @@ export class DndSheetActionsComponent {
     return spend ? `Spend ${what}` : `Get ${what} back`;
   }
 
+  /** the lists, the card and the strip's situation are read again after it (DndSheetRolls.changed); Undo sets it back */
   protected setUse(use: LimitedUse, used: number): void {
-    const campaignId = this.value()?.campaign_id;
-    if (!campaignId || this.busy() || used < 0 || used > use.max) return;
+    if (this.busy() || used < 0 || used > use.max) return;
     this.busy.set(true);
-    const body = {
-      type: 'use.set' as const,
-      character_id: this.character().id,
-      use_key: use.key,
-      used,
-      command_id: newId(),
-    };
-    this.transport.command(campaignId, body).subscribe({
+    const characterId = this.character().id;
+    const setTo = (count: number) =>
+      ({ type: 'use.set', character_id: characterId, use_key: use.key, used: count }) as const;
+    this.play.command(setTo(used), { what: use.name, reverse: setTo(use.used) }).subscribe({
       next: () => {
         this.busy.set(false);
         this.announcer.announce(`${use.name}: ${limitedLine({ ...use, used })}`, 'polite');
-        this.lists.reload();
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        const why = isVttError(error) && error.message ? error.message : 'Try again.';
+        const why = getErrorMessage(error);
         this.notifications.open({ message: `That didn't go through: ${why}`, state: 'error' }).subscribe();
         this.lists.reload();
       },

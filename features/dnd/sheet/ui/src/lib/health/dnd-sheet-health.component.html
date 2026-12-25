@@ -1,0 +1,65 @@
+@let state = health();
+<section class="dnd-sheet-health" aria-label="Current hit points">
+  <div class="dnd-sheet-health-row">
+    <div class="dnd-sheet-health-now">
+      <span class="g-text-label">Current HP</span>
+      <span class="g-text-title">{{ current() ?? '?' }} / {{ max() ?? '?' }}</span>
+      @if (state.hp_temp) {
+        <span class="g-text-caption">+{{ state.hp_temp }} temporary</span>
+      }
+    </div>
+    @if (canUndo()) {
+      <button
+        mat-icon-button
+        type="button"
+        matTooltip="Undo the last change"
+        aria-label="Undo the last change"
+        [disabled]="busy()"
+        (click)="undo.emit()"
+      >
+        <mat-icon>undo</mat-icon>
+      </button>
+    }
+  </div>
+  <div class="dnd-sheet-health-row">
+    <form class="dnd-sheet-health-row" aria-label="Damage or heal" [formRoot]="hitForm">
+      <mat-form-field class="dnd-sheet-health-field">
+        <mat-label>Amount</mat-label>
+        <input matInput type="number" [formField]="hitForm.amount" />
+        <mat-error>A whole number, 1 or more</mat-error>
+      </mat-form-field>
+      <button mat-stroked-button type="submit" [disabled]="busy()">Damage</button>
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="onHeal()">Heal</button>
+    </form>
+    <mat-form-field class="dnd-sheet-health-field">
+      <mat-label>Temp HP</mat-label>
+      <input matInput type="number" [formField]="temporaryForm.hpTemp" (change)="onTemporary()" />
+      <mat-error>A whole number, 0 or more</mat-error>
+    </mat-form-field>
+  </div>
+  @if (deathSaves(); as saves) {
+    <div class="dnd-sheet-health-row" role="group" aria-label="Death saves">
+      <span class="g-text-label">Death saves</span>
+      @for (kind of saveKinds; track kind) {
+        <span class="dnd-sheet-health-pips">
+          <span class="g-text-body-sm">{{ kind === 'successes' ? 'Successes' : 'Failures' }}</span>
+          @for (pip of pips; track pip) {
+            @let label = pipLabel(kind, pip);
+            <button
+              mat-icon-button
+              type="button"
+              [class]="kind === 'successes' ? 'g-color-success' : 'g-color-error'"
+              [attr.aria-pressed]="saves[kind] >= pip"
+              [matTooltip]="label"
+              [attr.aria-label]="label"
+              [disabled]="busy()"
+              (click)="onDeathSave(kind, pip)"
+            >
+              <mat-icon>{{ saves[kind] >= pip ? 'circle' : 'radio_button_unchecked' }}</mat-icon>
+            </button>
+          }
+        </span>
+      }
+    </div>
+  }
+</section>
