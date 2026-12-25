@@ -1,0 +1,41 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+.dnd-sheet-effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-sheet-effects-header,
+.dnd-sheet-effects-exhaustion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-sheet-effects-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  gap: var(--g-spacing-xs);
+  list-style: none;
+}
+
+.dnd-sheet-effects-item {
+  display: flex;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-sheet-effects-name {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.dnd-sheet-effects-rules {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}

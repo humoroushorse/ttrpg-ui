@@ -6,7 +6,7 @@ import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { combatantFace } from '../combat';
 import { canEditPlay, playHealth, playTarget } from '../play';
-import { DndVttAddEffectData, DndVttAddEffectDialogComponent } from './dnd-vtt-add-effect-dialog.component';
+import { type DndVttAddEffectData, openAddEffectDialog } from '@ttrpg-ui/features/dnd/sheet/ui';
 
 export interface DndVttAddEffectResult {
   target: DndVttModels.Vtt.DndPlayTarget;
@@ -75,18 +75,6 @@ export class DndVttAddEffectService {
   }
 
   private openWith(data: DndVttAddEffectData): Observable<DndVttModels.Vtt.DndEffectFields | undefined> {
-    return this.dialog
-      .open<DndVttAddEffectDialogComponent, DndVttAddEffectData, DndVttModels.Vtt.DndEffectFields>(
-        DndVttAddEffectDialogComponent,
-        {
-          data,
-          ariaLabel: data.title ?? 'Add a status',
-          width: '34rem',
-          maxWidth: '95vw',
-          maxHeight: '90vh',
-          autoFocus: '.dnd-vtt-effect-form button',
-        },
-      )
-      .afterClosed();
+    return openAddEffectDialog(this.dialog, data);
   }
 }

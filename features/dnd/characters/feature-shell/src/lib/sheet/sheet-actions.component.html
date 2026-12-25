@@ -146,9 +146,6 @@
   @if (shows('limited') && limitedUses().length) {
     <section class="flex flex-col gap-2" aria-labelledby="sheet-limited-heading">
       <h3 id="sheet-limited-heading" class="g-text-h3 m-0">Limited use</h3>
-      @if (!spending) {
-        <p class="g-text-body-sm m-0">Uses are counted at the campaign's table.</p>
-      }
       <ul class="sheet-actions-list">
         @for (use of limitedUses(); track use.key) {
           <li class="sheet-actions-item">

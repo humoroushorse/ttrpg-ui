@@ -1,0 +1,30 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+.dnd-sheet-health {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+// a field and its buttons line up on the field's text
+.dnd-sheet-health-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-sheet-health-now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-sheet-health-field {
+  width: 8rem;
+}
+
+.dnd-sheet-health-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}

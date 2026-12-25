@@ -1,0 +1,84 @@
+@let level = exhaustion();
+<section class="dnd-sheet-effects" aria-labelledby="dnd-sheet-effects-heading">
+  <div class="dnd-sheet-effects-header">
+    <h3 id="dnd-sheet-effects-heading" class="g-text-h3 m-0 grow">Conditions and effects</h3>
+    @if (canEdit()) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="add.emit()">
+        <mat-icon>add</mat-icon> Add
+      </button>
+    }
+  </div>
+  <ul class="dnd-sheet-effects-list">
+    @for (row of rows(); track row.effect.id) {
+      <li class="dnd-sheet-effects-item">
+        <mat-icon
+          aria-hidden="true"
+          [class.g-color-success]="row.effect.polarity === 'good'"
+          [class.g-color-error]="row.effect.polarity === 'bad'"
+          >{{ row.icon }}</mat-icon
+        >
+        <span class="dnd-sheet-effects-name">
+          <span class="g-text-body">
+            {{ row.effect.name }}
+            @if (row.effect.key) {
+              <span class="g-text-body-sm">(key)</span>
+            }
+          </span>
+          <span class="g-text-body-sm">{{ row.line }}</span>
+        </span>
+        @if (canEdit()) {
+          @let label = 'Remove ' + row.effect.name;
+          <button
+            mat-icon-button
+            type="button"
+            [matTooltip]="label"
+            [attr.aria-label]="label"
+            [disabled]="busy()"
+            (click)="remove.emit(row.effect)"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </li>
+    } @empty {
+      <li class="g-text-body-sm">None.</li>
+    }
+  </ul>
+  <div class="dnd-sheet-effects-exhaustion" role="group" aria-label="Exhaustion">
+    <span class="g-text-label">Exhaustion</span>
+    @if (canEdit()) {
+      <button
+        mat-icon-button
+        type="button"
+        matTooltip="Remove a level of exhaustion"
+        aria-label="Remove a level of exhaustion"
+        [disabled]="busy() || level <= 0"
+        (click)="setExhaustion(level - 1)"
+      >
+        <mat-icon>remove</mat-icon>
+      </button>
+    }
+    <span class="g-text-title" aria-live="polite">{{ level }} of {{ maxExhaustion }}</span>
+    @if (canEdit()) {
+      <button
+        mat-icon-button
+        type="button"
+        matTooltip="Add a level of exhaustion"
+        aria-label="Add a level of exhaustion"
+        [disabled]="busy() || level >= maxExhaustion"
+        (click)="setExhaustion(level + 1)"
+      >
+        <mat-icon>add</mat-icon>
+      </button>
+    }
+  </div>
+  @if (exhaustionLines().length) {
+    <ul class="dnd-sheet-effects-rules" [attr.aria-label]="'Exhaustion ' + level + ' in the ' + edition() + ' rules'">
+      @for (line of exhaustionLines(); track $index) {
+        <li class="g-text-body-sm">{{ line }}</li>
+      }
+    </ul>
+  } @else {
+    <p class="g-text-body-sm m-0">No exhaustion.</p>
+  }
+</section>

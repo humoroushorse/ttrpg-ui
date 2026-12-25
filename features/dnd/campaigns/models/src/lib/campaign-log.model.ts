@@ -52,7 +52,8 @@ export interface LogDiceTerm {
 
 /** What a roll entry's payload carries */
 /** What a sheet roll is (go_dnd sheetroll) */
-export type SheetRollKind = 'attack' | 'damage' | 'save' | 'check' | 'skill';
+/** initiative: in a running fight where the character has none yet it becomes its initiative, else a log card */
+export type SheetRollKind = 'attack' | 'damage' | 'save' | 'check' | 'skill' | 'initiative';
 
 export type RollMode = 'normal' | 'advantage' | 'disadvantage';
 
@@ -140,11 +141,13 @@ export const SHEET_ROLL_KIND_LABELS: Record<SheetRollKind, string> = {
   save: 'Save',
   check: 'Check',
   skill: 'Skill check',
+  initiative: 'Initiative',
 };
 
 export interface CampaignLogEntry {
   id: string;
-  campaign_id: string;
+  /** null in a character's own log (a character with no campaign) */
+  campaign_id: string | null;
   kind: LogKind;
   /** set while it belongs to a fight */
   encounter_id: string | null;

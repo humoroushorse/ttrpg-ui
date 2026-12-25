@@ -20,11 +20,16 @@
     disableClose
     [autoFocus]="false"
     [mode]="panel.besideSheet() ? 'side' : 'over'"
-    [opened]="campaignOf.hasValue()"
+    [opened]="!!rolls.target()"
   >
-    @if (campaignOf.hasValue()) {
+    @if (rolls.target(); as target) {
       @if (panel.open()) {
-        <lib-dnd-sheet-side-panel #sidePanel [campaignId]="campaignOf.value().id" (dismiss)="collapsePanel()" />
+        <lib-dnd-sheet-side-panel
+          #sidePanel
+          [campaignId]="target.campaignId"
+          [characterId]="target.characterId"
+          (dismiss)="collapsePanel()"
+        />
       } @else {
         <div class="sheet-sidebar-strip" role="toolbar" aria-label="Side panel tabs" aria-orientation="vertical">
           <button
@@ -57,10 +62,7 @@
     }
   </mat-sidenav>
   <!-- narrow, the drawer is over the sheet even as a strip (switching modes as it closes jolts the sheet): room kept -->
-  <mat-sidenav-content
-    class="sheet-content"
-    [class.sheet-content-strip]="!panel.besideSheet() && campaignOf.hasValue()"
-  >
+  <mat-sidenav-content class="sheet-content" [class.sheet-content-strip]="!panel.besideSheet() && !!rolls.target()">
     <div class="sheet-main mx-auto flex w-full max-w-6xl flex-col gap-3">
       <div>
         <a mat-button routerLink="/dnd/characters"><mat-icon>arrow_back</mat-icon> Characters</a>

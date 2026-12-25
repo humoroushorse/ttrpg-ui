@@ -3,13 +3,8 @@ import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-ac
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttTableStore, DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
-import {
-  DndItemUse,
-  DndRollAsked,
-  DndVttItemUseService,
-  DndVttRollPromptService,
-  parseDice,
-} from '@ttrpg-ui/features/dnd/vtt/ui';
+import { DndItemUse, DndRollAsked, DndVttItemUseService, DndVttRollPromptService } from '@ttrpg-ui/features/dnd/vtt/ui';
+import { parseDice } from '@ttrpg-ui/features/dnd/sheet/ui';
 type Entry = DndVttModels.Spells.VttActionEntrySchema;
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
 type ItemUse = DndVttModels.Items.VttItemUseSchema;

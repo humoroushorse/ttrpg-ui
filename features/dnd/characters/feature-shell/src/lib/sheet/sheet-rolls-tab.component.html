@@ -5,7 +5,7 @@
       [entry]="entry"
       [userId]="feed.userId()"
       [members]="feed.members()"
-      [dm]="feed.dm()"
+      [dm]="feed.dm() || rolls.mayRollAnyDamage()"
       [grips]="rolls.choices.grips()"
       [damageTypes]="rolls.choices.damageTypes()"
       (rollDamage)="rolls.rollDamage($event)"
@@ -13,6 +13,10 @@
   } @else {
     <p class="g-text-body-sm m-0">Roll from the sheet and the result shows here and in the log.</p>
   }
+</section>
+<section class="sheet-rolls-section" aria-labelledby="sheet-dice-heading">
+  <h4 id="sheet-dice-heading" class="g-text-h4 m-0">Dice</h4>
+  <lib-dnd-sheet-dice />
 </section>
 <section class="sheet-rolls-section" aria-labelledby="sheet-next-roll-heading">
   <h4 id="sheet-next-roll-heading" class="g-text-h4 m-0">Next roll</h4>

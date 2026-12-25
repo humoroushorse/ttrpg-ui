@@ -7,7 +7,7 @@ import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-ac
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { DndCampaignLogApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
-import { DndRollChoices, DndRollSituationApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
+import { DndCharacterPlayApiService, DndRollChoices } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import type { LogDamageRoll } from '@ttrpg-ui/features/dnd/campaigns/ui';
 import { DndSheetPanel } from './sheet-panel';
@@ -21,9 +21,9 @@ const SHOW_KEY = 'sheet.rolls.show-modifiers';
 
 /**
  * The sheet's rolls (docs/vtt/lld-dnd.md, "Rolls"): the server builds each from the sheet and writes it to the
- * campaign's log, and the side panel's Rolls tab shows the last one. The choices for the next roll are
- * DndRollChoices, the table's too. Provided by the character page, which says where rolls go; the Roll buttons show
- * only while it does.
+ * campaign's log, or with no campaign the character's own (DECISIONS.md, "The sheet stands alone"), and the side
+ * panel's Rolls tab shows the last one. The choices for the next roll are DndRollChoices, the table's too. Provided
+ * by the character page, which says whose rolls they are; the Roll buttons show only while it does.
  */
 @Injectable()
 export class DndSheetRolls {
@@ -31,37 +31,46 @@ export class DndSheetRolls {
   private readonly notifications = inject(SharedNotificationService);
   private readonly storage = inject(SharedLocalStorageService);
   private readonly announcer = inject(LiveAnnouncer);
-  private readonly situationApi = inject(DndRollSituationApiService);
+  private readonly play = inject(DndCharacterPlayApiService);
   private readonly panel = inject(DndSheetPanel);
   private readonly dialog = inject(MatDialog);
   readonly choices = inject(DndRollChoices);
 
   /**
-   * Set by the page: the character's campaign, where an attack card's damage goes; and the character, when the
-   * viewer may roll for it (its owner or a DM) and the sheet shows its current level, the one the server rolls
+   * Set by the page: the character, its campaign (null: none, so rolls go to its own log), and whether the viewer
+   * may roll for it: in a campaign its owner or a DM, else whoever may edit it, while the sheet shows its current
+   * level (the one the server rolls). An attack card's damage needs only the character: the server checks the card
    */
-  readonly target = signal<{ campaignId: string; characterId: string | null } | null>(null);
-  readonly enabled = computed(() => !!this.target()?.characterId);
+  readonly target = signal<{ characterId: string; campaignId: string | null; mayRoll: boolean } | null>(null);
+  readonly enabled = computed(() => !!this.target()?.mayRoll);
+  /**
+   * With no campaign, whoever may roll for the character may roll any attack card's damage in its own log (as a DM
+   * may in a campaign's): the log list's `dm`
+   */
+  readonly mayRollAnyDamage = computed(() => this.enabled() && !this.target()?.campaignId);
+  /** the character the viewer rolls for; null while they may not */
+  private readonly roller = computed(() => {
+    const target = this.target();
+    return target?.mayRoll ? target.characterId : null;
+  });
   readonly busy = signal(false);
   /** the character's Use and Skip for its next roll */
-  readonly shownChoices = computed(() => this.choices.of(this.target()?.characterId));
+  readonly shownChoices = computed(() => this.choices.of(this.roller()));
 
   /** a roll button shows what to add instead of rolling */
   readonly showModifiers = signal(this.storage.getPersistent<boolean>(SHOW_KEY) === true);
 
-  /** bumped after a roll and an effect change, so the strip reads the situation again */
+  /** bumped after a roll and a change to its play (an effect, a rest, a cast): the strip reads the situation again */
   readonly changed = signal(0);
   /** set by what shows the situation (the header's button, at idle; the Rolls tab), so the page's requests go first */
   readonly situationWanted = signal(false);
   /** "Affecting your rolls", read again after each roll and effect change (a spent die, Bless ended) */
   readonly situation = rxResource({
     params: () => {
-      const target = this.target();
-      return target?.characterId && this.situationWanted()
-        ? { campaignId: target.campaignId, characterId: target.characterId, changed: this.changed() }
-        : undefined;
+      const characterId = this.roller();
+      return characterId && this.situationWanted() ? { characterId, changed: this.changed() } : undefined;
     },
-    stream: ({ params }) => this.situationApi.situation(params.campaignId, params.characterId),
+    stream: ({ params }) => this.play.situation(params.characterId),
   });
   /** how many things change the next rolls: bonuses, conditions' modes, exhaustion */
   readonly situationCount = computed(() => {
@@ -80,19 +89,19 @@ export class DndSheetRolls {
   }
 
   toggleUse(key: string): void {
-    const characterId = this.target()?.characterId;
+    const characterId = this.roller();
     if (characterId) this.choices.toggleUse(characterId, key);
   }
 
   toggleSkip(key: string): void {
-    const characterId = this.target()?.characterId;
+    const characterId = this.roller();
     if (characterId) this.choices.toggleSkip(characterId, key);
   }
 
   roll(request: Request): void {
-    const target = this.target();
-    if (!target || this.busy() || (!request.parent_entry_id && !target.characterId)) return;
-    const characterId = target.characterId ?? undefined;
+    const sheetId = this.target()?.characterId;
+    const characterId = this.roller() ?? undefined;
+    if (!sheetId || this.busy() || (!request.parent_entry_id && !characterId)) return;
     const d20 = request.kind !== 'damage';
     const body: DndCampaignModels.Log.SheetRollRequest = {
       ...request,
@@ -101,10 +110,10 @@ export class DndSheetRolls {
     };
     this.busy.set(true);
     if (this.showModifiers() && !request.parent_entry_id) {
-      this.showPreview(target.campaignId, body);
+      this.showPreview(sheetId, body);
       return;
     }
-    this.api.rollFromSheet(target.campaignId, body, newId()).subscribe({
+    this.api.characterRoll(sheetId, body, newId()).subscribe({
       next: (entry) => {
         this.busy.set(false);
         this.choices.rolled(characterId, d20);
@@ -132,8 +141,8 @@ export class DndSheetRolls {
     });
   }
 
-  private showPreview(campaignId: string, body: DndCampaignModels.Log.SheetRollRequest): void {
-    this.api.previewFromSheet(campaignId, body).subscribe({
+  private showPreview(characterId: string, body: DndCampaignModels.Log.SheetRollRequest): void {
+    this.api.characterPreview(characterId, body).subscribe({
       next: (preview) => {
         this.busy.set(false);
         this.dialog.open(DndSheetRollPreviewDialogComponent, {

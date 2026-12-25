@@ -19,6 +19,8 @@ export interface DndVttCastData {
   withoutSlot: boolean;
   /** the viewer may draw its area now; else it waits for the DM to place */
   canDraw: boolean;
+  /** false: there's no map to put its area on (a character with no campaign); default true */
+  withMap?: boolean;
 }
 
 /** How to cast it: the level, what it spends, and whether its area goes on the map (now, or waiting for the DM) */
@@ -58,7 +60,8 @@ export class DndVttCastDialogComponent {
   protected readonly levels = castLevels(this.data.hand, this.data.spell.level);
   /** the character has slots of both kinds, so it picks */
   protected readonly bothKinds = this.data.hand.pactSlots > 0 && this.data.hand.slots.some((n) => n > 0);
-  protected readonly hasArea = this.data.spell.area_shapes.length > 0;
+  /** its area may go on the map: Its area's choice shows */
+  protected readonly hasArea = this.data.spell.area_shapes.length > 0 && this.data.withMap !== false;
   protected readonly model = signal<CastModel>({
     ...defaultCast(this.data.hand, this.data.spell.level),
     where: 'map',

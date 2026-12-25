@@ -1,0 +1,11 @@
+<form class="sheet-dice" aria-label="Roll dice" [formRoot]="diceForm">
+  <mat-form-field class="sheet-dice-field">
+    <mat-label>Dice</mat-label>
+    <input matInput autocomplete="off" placeholder="2d6+3, 1d20+@DEX" [formField]="diceForm.expression" />
+    <mat-error>{{ problem() }}</mat-error>
+  </mat-form-field>
+  <button mat-stroked-button type="submit" [showProgress]="busy()">
+    <mat-icon>casino</mat-icon> Roll
+    <mat-spinner progressIndicator diameter="18" aria-label="Rolling" />
+  </button>
+</form>

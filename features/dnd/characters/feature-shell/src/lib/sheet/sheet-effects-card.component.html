@@ -1,0 +1,19 @@
+@if (play.card(); as card) {
+  @let sheetCharacter = character();
+  <mat-card>
+    <mat-card-content>
+      <lib-dnd-sheet-effects
+        [effects]="card.health.effects"
+        [exhaustion]="card.health.exhaustion"
+        [edition]="sheetCharacter.rules.edition"
+        [characterId]="sheetCharacter.id"
+        [characterName]="sheetCharacter.name"
+        [canEdit]="play.editable()"
+        [busy]="play.busy()"
+        (add)="openAdd()"
+        (remove)="play.removeEffect($event)"
+        (exhaustionChange)="play.changeHealth({ exhaustion: $event })"
+      />
+    </mat-card-content>
+  </mat-card>
+}
