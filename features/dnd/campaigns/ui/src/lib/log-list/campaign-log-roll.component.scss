@@ -33,6 +33,15 @@
   text-align: center;
 }
 
+// beside an entered roll's total, inline with the row's text
+.dnd-log-range {
+  --mat-icon-button-state-layer-size: 1.75rem;
+
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}
+
 .dnd-log-dropped {
   opacity: 0.6;
 }

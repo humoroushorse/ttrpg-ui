@@ -22,6 +22,21 @@ const contributionLine = (contribution: Contribution, isBonus: boolean): string 
   return `${source}: ${amount}${note ? ` (${note})` : ''}`;
 };
 
+/** "Bless: +1d4", "Bardic Inspiration: +1d6, offered, once" */
+const bonusLine = (bonus: DndCharacterModels.Situation.RollBonus): string => {
+  const amount = bonus.die
+    ? bonus.die.startsWith('-')
+      ? `−${bonus.die.slice(1)}`
+      : `+${bonus.die}`
+    : signed(bonus.amount ?? 0);
+  const notes = [bonus.apply === 'offered' ? 'offered' : '', bonus.once ? 'once' : ''].filter(Boolean);
+  return `${bonus.label}: ${amount}${notes.length ? `, ${notes.join(', ')}` : ''}`;
+};
+
+/** "Poisoned: disadvantage", "Paralyzed: fails" */
+const modeLine = (mode: DndCharacterModels.Situation.RollModeSource): string =>
+  `${mode.label}: ${mode.mode === 'fail' ? 'fails' : mode.mode}${mode.offered ? ', offered' : ''}`;
+
 /**
  * A number's breakdown as tooltip lines: the total, what makes it up, what doesn't apply right
  * now, and what gives advantage or disadvantage. `isBonus` writes the base as +3 (skills, saves).
@@ -37,6 +52,8 @@ export const breakdownText = (label: string, stat: Stat, isBonus = false): strin
   if (stat.roll && stat.roll !== 'normal' && !stat.advantage?.length && !stat.disadvantage?.length) {
     lines.push(titleWords(stat.roll));
   }
+  const rows = [...(stat.bonuses ?? []).map(bonusLine), ...(stat.modes ?? []).map(modeLine)];
+  if (rows.length) lines.push('When rolled:', ...rows.map((row) => `  ${row}`));
   return lines.join('\n');
 };
 

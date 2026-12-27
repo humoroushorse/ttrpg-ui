@@ -54,6 +54,10 @@ export interface AbilityRoll {
   origin: string;
 }
 
+/** Who rolls a character's dice with no campaign: the app, or its player with real dice ("I roll real dice") */
+export interface CharacterPlay {
+  dice: 'app' | 'players';
+}
 /** A character as the list returns it (go_dnd `api/openapi/dnd.yaml`, `Character`) */
 export interface CharacterSchema {
   id: string;
@@ -71,6 +75,8 @@ export interface CharacterSchema {
   ability_roll_count: number;
   currency: Currency;
   details: CharacterDetails;
+  /** its own play settings, used with no campaign (in one, the campaign's decide) */
+  play?: CharacterPlay;
   /** bumped by every write; send it as If-Match to refuse a stale write */
   version: number;
   /** what the caller may do with it (the list fills in owner and editor only) */
@@ -224,27 +230,15 @@ export interface CharacterPreparedSpell {
   class_slug: string;
 }
 
-/** What a boon or bane does to its target (go_dnd `modifierOps`) */
-export type ModifierOp =
-  | 'add'
-  | 'set'
-  | 'base'
-  | 'min'
-  | 'max'
-  | 'adv'
-  | 'disadv'
-  | 'resist'
-  | 'immune'
-  | 'vuln'
-  | 'condition_immune'
-  | 'grant';
+/** What a boon or bane does to its target (go_dnd `sheet.ModifierOps` says which apply to each target) */
+export type ModifierOp = 'add' | 'set' | 'base' | 'min' | 'adv' | 'disadv' | 'resist' | 'immune' | 'vuln';
 
 /** A boon or bane */
 export interface CharacterModifier {
   id: string;
   label: string;
   note: string | null;
-  /** a path: ac, ability.str, skill.stealth, save.dex, speed.walk, hp.max, initiative, ... */
+  /** ac, initiative, ability:str, saving_throw:dex, ability_check:stealth, attack:melee, speed:walk, hp:max, ... */
   target: string;
   op: ModifierOp;
   value: unknown;
@@ -296,6 +290,8 @@ export interface CharacterPatch {
   currency?: Partial<Currency>;
   details?: CharacterDetails;
   rules?: RulesPatch;
+  /** merges into its own */
+  play?: Partial<CharacterPlay>;
   /** changes the class on every planned level */
   class_id?: string;
 }

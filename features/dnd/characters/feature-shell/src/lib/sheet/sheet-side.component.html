@@ -15,7 +15,12 @@
           @for (save of sheetView.saves; track save.code) {
             <li class="g-text-body">
               <lib-dnd-proficiency-mark [level]="save.stat.proficient ? 'proficient' : 'none'" />
-              <span class="grow">{{ save.name }}</span>
+              <span class="grow">
+                {{ save.name }}
+                @if (save.fails) {
+                  <span class="g-text-label-sm g-color-error">fails ({{ save.fails }})</span>
+                }
+              </span>
               <lib-dnd-sheet-stat [stat]="save.stat" [label]="save.name + ' save'" [bonus]="true" />
               <lib-dnd-sheet-roll-button kind="save" [ability]="save.code" [label]="'Roll ' + save.name + ' save'" />
             </li>

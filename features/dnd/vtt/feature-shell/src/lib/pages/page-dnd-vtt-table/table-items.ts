@@ -1,10 +1,12 @@
 import { effect, inject, Injectable, untracked } from '@angular/core';
+import { of, tap } from 'rxjs';
+import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttTableStore, DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
-import { DndItemUse, DndRollAsked, DndVttItemUseService, DndVttRollPromptService } from '@ttrpg-ui/features/dnd/vtt/ui';
-import { parseDice } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndItemUse, DndVttItemUseService } from '@ttrpg-ui/features/dnd/vtt/ui';
+import { DndSheetRollPromptService } from '@ttrpg-ui/features/dnd/sheet/ui';
 type Entry = DndVttModels.Spells.VttActionEntrySchema;
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
 type ItemUse = DndVttModels.Items.VttItemUseSchema;
@@ -27,7 +29,7 @@ export class TableItems {
   private readonly characters = inject(DndCharacterApiService);
   private readonly notifications = inject(SharedNotificationService);
   private readonly itemUse = inject(DndVttItemUseService);
-  private readonly prompts = inject(DndVttRollPromptService);
+  private readonly prompts = inject(DndSheetRollPromptService);
   constructor() {
     effect(() => {
       const recharged = this.store.itemsRecharged();
@@ -90,10 +92,16 @@ export class TableItems {
       then(null);
       return;
     }
-    this.prompts
-      .open(`${name}'s last charge`, [{ id: 'last', label: 'Its last charge', dice: '1d20', count: 1 }])
-      .afterClosed()
-      .subscribe((answer) => answer && then(answer[0]?.rolled?.[0] ?? null));
+    // the d20 goes with the item's use, which says what's wrong with it
+    this.prompts.openTotal({
+      title: `${name}'s last charge (a d20)`,
+      d20: false,
+      save: false,
+      send: (entered) => {
+        then(entered && 'total' in entered ? entered.total : null);
+        return of(true);
+      },
+    });
   }
   /** what a use left, with Undo; a last charge's d20, with Remove it on a 1 */
   tell(characterId: string, used: ItemUse | undefined): void {
@@ -155,29 +163,39 @@ export class TableItems {
     }
     this.askRecharges(recharged.character_id, pending);
   }
-  /** a field a die of each waiting recharge, each with Roll for me */
+  /** each waiting recharge's total, one prompt after another (Cancel stops the rest), each with Roll for me */
   private askRecharges(
     characterId: string,
     items: { character_item_id: string; name: string; dice?: string; all?: boolean }[],
   ): void {
-    const asked: DndRollAsked[] = items.flatMap((i) => {
-      const terms = i.dice ? (parseDice(i.dice).terms ?? []) : [];
-      const sides = terms.flatMap((t) => Array<number>(t.count ?? 0).fill(t.sides ?? 0)).filter(Boolean);
-      return sides.length
-        ? [{ id: i.character_item_id, label: `${i.name}'s recharge`, dice: i.dice ?? '', count: sides.length, sides }]
-        : [];
-    });
-    const all = items.filter((i) => !asked.some((a) => a.id === i.character_item_id));
-    for (const i of all)
-      this.store.rechargeItem(characterId, i.character_item_id, null, (item) => this.tellRecharge(item));
-    if (!asked.length) return;
+    const [item, ...rest] = items;
+    if (!item) return;
+    if (!item.dice || item.all) {
+      this.store.rechargeItem(characterId, item.character_item_id, (done) => this.tellRecharge(done));
+      this.askRecharges(characterId, rest);
+      return;
+    }
+    const commandId = newId();
     this.prompts
-      .open('Roll the recharges', asked)
+      .openTotal({
+        title: `${item.name}'s recharge (${item.dice})`,
+        d20: false,
+        save: false,
+        send: (entered) =>
+          this.store
+            .sendEntered(
+              {
+                type: 'item.recharge',
+                character_id: characterId,
+                character_item_id: item.character_item_id,
+                ...(entered ? { entered } : {}),
+              },
+              commandId,
+            )
+            .pipe(tap((result) => this.tellRecharge(result.item))),
+      })
       .afterClosed()
-      .subscribe((answer) => {
-        for (const a of answer ?? [])
-          this.store.rechargeItem(characterId, a.id, a.rolled, (item) => this.tellRecharge(item));
-      });
+      .subscribe((sent) => sent && this.askRecharges(characterId, rest));
   }
   private tellRecharge(item: ItemUse | undefined): void {
     if (!item) return;

@@ -28,7 +28,6 @@
 }
 
 .dnd-vtt-frame-hp,
-.dnd-vtt-frame-saves,
 .dnd-vtt-frame-concentration,
 .dnd-vtt-frame-statuses,
 .dnd-vtt-frame-actions {
@@ -87,10 +86,6 @@
   display: inline-flex;
   align-items: center;
   color: var(--g-color-primary);
-}
-
-.dnd-vtt-frame-pips {
-  display: inline-flex;
 }
 
 .dnd-vtt-frame-edit {

@@ -71,6 +71,11 @@
       @if (characterResource.isLoading() || sheetResource.isLoading()) {
         <mat-progress-bar mode="indeterminate" aria-label="Loading the character sheet" />
       }
+      @if (copiedAt(); as at) {
+        <p class="g-text-body-sm g-color-warning m-0">
+          Showing what was loaded at {{ at | sharedDate: 'shortTime' }}. Changes wait until you're back online.
+        </p>
+      }
 
       @if (errorMessage(); as error) {
         <mat-card>

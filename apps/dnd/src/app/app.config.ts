@@ -2,6 +2,7 @@ import {
   ApplicationConfig,
   ErrorHandler,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideZonelessChangeDetection,
   // provideZoneChangeDetection
@@ -10,7 +11,7 @@ import { provideRouter, withComponentInputBinding, withRouterResources } from '@
 import { appRoutes } from './app.routes';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { AppTheme, SHARED_THEME_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/theme/models';
-import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/local-storage/models';
+import { provideSharedLocalStorage } from '@ttrpg-ui/shared/local-storage/data-access';
 import { SHARED_CORE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/core/models';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { AUTH_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/features/auth/models';
@@ -24,6 +25,8 @@ import { DndCatalogModels } from '@ttrpg-ui/features/dnd/catalog/models';
 import { dndRefLoader } from './service/dnd-ref-loader';
 import { dndSpellSearch } from './service/dnd-spell-search';
 import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
+import { provideSharedPwa } from '@ttrpg-ui/shared/pwa/data-access';
+import { DND_DEVICE_DATA } from '@ttrpg-ui/features/dnd/characters/data-access';
 const themes: AppTheme[] = [
   { viewValue: 'dark', path: 'default-theme-dark.css', isDark: true },
   { viewValue: 'light', path: 'default-theme-light.css', isDark: false },
@@ -53,6 +56,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(appRoutes, withComponentInputBinding(), withRouterResources()),
     provideAnimationsAsync(),
     provideSharedSnackbar({ horizontalPosition: 'center', verticalPosition: 'bottom' }),
+    // the service worker (a development build has none) and the open characters kept on the device
+    provideSharedPwa({ enabled: !isDevMode(), indexedDb: DND_DEVICE_DATA }),
 
     provideHttpClient(
       withXhr(),
@@ -89,10 +94,8 @@ export const appConfig: ApplicationConfig = {
       provide: SHARED_THEME_SERVICE_CONFIG_TOKEN,
       useValue: { themes },
     },
-    {
-      provide: SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN,
-      useValue: { namespace: 'ttrpg-dnd' },
-    },
+    // its keys under the namespace; the user's go when the session ends
+    provideSharedLocalStorage({ namespace: 'ttrpg-dnd' }),
     {
       provide: SHARED_CORE_SERVICE_CONFIG_TOKEN,
       useValue: { appTitle: 'TTRPG' },

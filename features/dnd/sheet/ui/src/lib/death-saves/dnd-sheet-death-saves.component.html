@@ -1,0 +1,37 @@
+@let state = saves();
+<div class="dnd-death-saves" role="group" aria-label="Death saves">
+  <span class="g-text-label">Death saves</span>
+  @if (state.dead) {
+    <span class="g-text-body-strong g-color-error">Dead</span>
+    @if (canRevive()) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="revive.emit()">Revive</button>
+    }
+  } @else if (state.stable) {
+    <span class="g-text-body-strong">Stable</span>
+  } @else {
+    @for (kind of saveKinds; track kind) {
+      <span class="dnd-death-saves-pips">
+        <span class="g-text-body-sm">{{ kind === 'successes' ? 'Successes' : 'Failures' }}</span>
+        @for (pip of pips; track pip) {
+          @let label = pipLabel(kind, pip);
+          <button
+            mat-icon-button
+            type="button"
+            [class]="kind === 'successes' ? 'g-color-success' : 'g-color-error'"
+            [attr.aria-pressed]="state[kind] >= pip"
+            [matTooltip]="label"
+            [attr.aria-label]="label"
+            [disabled]="busy() || !editable()"
+            (click)="onPip(kind, pip)"
+          >
+            <mat-icon>{{ state[kind] >= pip ? 'circle' : 'radio_button_unchecked' }}</mat-icon>
+          </button>
+        }
+      </span>
+    }
+    @if (editable()) {
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="roll.emit()">Roll death save</button>
+      <button mat-button type="button" [disabled]="busy()" (click)="stabilize.emit()">Stabilize</button>
+    }
+  }
+</div>

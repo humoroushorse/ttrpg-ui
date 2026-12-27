@@ -5,7 +5,7 @@
       [entry]="entry"
       [userId]="feed.userId()"
       [members]="feed.members()"
-      [dm]="feed.dm() || rolls.mayRollAnyDamage()"
+      [dm]="feed.dm() || rolls.mayRollAnyDamage() || entry.payload.origin === 'offline'"
       [grips]="rolls.choices.grips()"
       [damageTypes]="rolls.choices.damageTypes()"
       (rollDamage)="rolls.rollDamage($event)"
@@ -14,6 +14,21 @@
     <p class="g-text-body-sm m-0">Roll from the sheet and the result shows here and in the log.</p>
   }
 </section>
+@if (rolls.offlineRolls().length) {
+  <section class="sheet-rolls-section" aria-labelledby="sheet-offline-rolls-heading">
+    <h4 id="sheet-offline-rolls-heading" class="g-text-h4 m-0">Rolled offline</h4>
+    <p class="g-text-body-sm m-0">Kept on this device only: they aren't in the log.</p>
+    @for (entry of rolls.offlineRolls().slice(0, 10); track entry.id) {
+      <lib-dnd-campaign-roll-card
+        [entry]="entry"
+        [dm]="true"
+        [grips]="rolls.choices.grips()"
+        [damageTypes]="rolls.choices.damageTypes()"
+        (rollDamage)="rolls.rollDamage($event)"
+      />
+    }
+  </section>
+}
 <section class="sheet-rolls-section" aria-labelledby="sheet-dice-heading">
   <h4 id="sheet-dice-heading" class="g-text-h4 m-0">Dice</h4>
   <lib-dnd-sheet-dice />

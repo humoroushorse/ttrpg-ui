@@ -1,0 +1,16 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+.dnd-sheet-roll-total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-sheet-roll-total-field {
+  width: 12rem;
+}
+
+.dnd-sheet-roll-total-naturals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-md);
+}

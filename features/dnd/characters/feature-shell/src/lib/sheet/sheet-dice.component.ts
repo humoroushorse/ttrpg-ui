@@ -13,6 +13,7 @@ import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { DndCharacterPlayApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { parseDice } from '@ttrpg-ui/features/dnd/sheet/ui';
 import { DndSheetPanel } from './sheet-panel';
+import { SharedPwaService } from '@ttrpg-ui/shared/pwa/data-access';
 import { DndSheetRolls } from './sheet-rolls';
 
 /**
@@ -41,6 +42,7 @@ export class DndSheetDiceComponent {
   private readonly panel = inject(DndSheetPanel);
   private readonly notifications = inject(SharedNotificationService);
   private readonly announcer = inject(LiveAnnouncer);
+  private readonly pwa = inject(SharedPwaService);
 
   protected readonly busy = signal(false);
   protected readonly dice = signal({ expression: '' });
@@ -63,6 +65,10 @@ export class DndSheetDiceComponent {
     const target = this.rolls.target();
     if (!target?.mayRoll || this.busy()) return;
     const expression = this.dice().expression.trim();
+    if (!this.pwa.online()) {
+      this.rolls.rollDiceOffline(target.characterId, expression);
+      return;
+    }
     this.busy.set(true);
     const body = { type: 'dice.roll' as const, expression, character_id: target.characterId, command_id: newId() };
     this.api.command(target.characterId, body).subscribe({

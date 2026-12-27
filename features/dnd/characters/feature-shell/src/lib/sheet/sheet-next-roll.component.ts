@@ -5,8 +5,9 @@ import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndSheetRolls } from './sheet-rolls';
 
 /**
- * "Next roll: Normal / Advantage / Disadvantage", for the next d20 the sheet rolls (back to Normal after it), and Show
- * modifiers instead of rolling, for a table without the app's dice
+ * "Next roll: Normal / Advantage / Disadvantage", for the next d20 the sheet rolls (back to Normal after it); who rolls
+ * the dice (the character's own with no campaign, else the campaign's, shown); and Show modifiers instead of rolling,
+ * for a table without the app's dice
  */
 @Component({
   selector: 'lib-dnd-sheet-next-roll',

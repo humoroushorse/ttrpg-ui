@@ -35,6 +35,19 @@ export interface LogDamageView {
   key: string;
 }
 
+/** A roll made with real dice and told (payload origin entered) */
+export interface LogEnteredView {
+  /** a save told only as "Passed" or "Failed"; null when a total was told */
+  outcome: string | null;
+  /**
+   * For DMs: what the dice can come to, and on a critical hit ("1d8 + 3: 4 to 11, average 7.5"); empty for the rest
+   * (with no campaign there's no DM)
+   */
+  range: string[];
+  /** for DMs: why the total looks off (it fits only a critical hit); empty for the rest */
+  note: string;
+}
+
 export interface LogEntryView {
   entry: Entry;
   style: LogEntryStyle;
@@ -54,6 +67,14 @@ export interface LogEntryView {
   total: number | null;
   /** a roll that counts one d20 and rolled a natural 20 or 1 */
   natural: 'crit' | 'fumble' | null;
+  /** rolled with real dice and told; null for the server's */
+  entered: LogEnteredView | null;
+  /** a save that failed without a roll, and why ("Paralyzed"); null for one that was rolled */
+  autoFail: string | null;
+  /** rolled in the browser while offline, kept on the device */
+  offline: boolean;
+  /** an offline roll's: when the copy of the character it was built from was loaded (ISO) */
+  offlineAsOf: string | null;
   /** a sheet roll's tag: "Attack", "Skill check"; empty for the rest */
   kindLabel: string;
   damage: LogDamageView | null;
@@ -93,12 +114,14 @@ function termView(term: Term, first: boolean): LogTermView {
     return { sign, dice: [], value, label, detail: `${label || 'Bonus'}: ${term.sign < 0 ? '−' : '+'}${value}` };
   }
   const rolls = term.rolls ?? [];
+  const keep = term.keep && term.count !== 1 ? `${term.keep}${term.keep_count ?? 1}` : '';
+  const name = `${term.count}d${term.sides}${keep}${label ? `, ${label}` : ''}`;
+  // an entered roll's dice were rolled at the table: only what they were
+  if (!rolls.length) return { sign, dice: [], value: null, label, detail: name };
   const dropped = term.dropped ?? [];
   const dice = rolls.map((value, i) => ({ value, dropped: dropped.includes(i) }));
   const kept = dice.filter((d) => !d.dropped).map((d) => d.value);
   const gone = dice.filter((d) => d.dropped).map((d) => d.value);
-  const keep = term.keep && term.count !== 1 ? `${term.keep}${term.keep_count ?? 1}` : '';
-  const name = `${term.count}d${term.sides}${keep}${label ? `, ${label}` : ''}`;
   const left = gone.length ? ` (${gone.join(', ')} dropped)` : '';
   return { sign, dice, value: null, label, detail: `${name}: ${kept.join(', ')}${left}` };
 }
@@ -116,6 +139,25 @@ function rolledOf(terms: readonly Term[]): string {
       return `${term.sign < 0 ? '-' : '+'} ${text}`;
     })
     .join(' ');
+}
+
+/** "7.5", "12", "13.8": an average to one place */
+function averageText(average: number): string {
+  return String(Math.round(average * 10) / 10);
+}
+
+function spreadLine(what: string, spread: DndCampaignModels.Log.DiceSpread): string {
+  return `${what}: ${spread.min} to ${spread.max}, average ${averageText(spread.average)}`;
+}
+
+function enteredOf(entry: Entry, rolled: string, dm: boolean): LogEnteredView | null {
+  const payload = entry.payload;
+  if (payload.origin !== 'entered') return null;
+  const outcome = payload.outcome ? (payload.outcome === 'passed' ? 'Passed' : 'Failed') : null;
+  const range: string[] = [];
+  if (dm && payload.expected) range.push(spreadLine(rolled, payload.expected));
+  if (dm && payload.expected_critical) range.push(spreadLine('On a critical hit', payload.expected_critical));
+  return { outcome, range, note: dm ? (payload.note ?? '') : '' };
 }
 
 function titleOf(entry: Entry): string {
@@ -166,6 +208,8 @@ export function logEntryViews(
     const whisper = entry.audience === 'users';
     const names = entry.recipients.map((id) => memberName(options.members, id, options.viewerId));
     const previous = entries[i - 1];
+    const rolled = rolledOf(entry.payload.terms ?? []);
+    const entered = roll ? enteredOf(entry, rolled, options.dm) : null;
     return {
       entry,
       style,
@@ -174,10 +218,14 @@ export function logEntryViews(
       whisperTo: whisper ? `to ${names.join(', ')}` : '',
       privacy: whisper ? '' : privacyOf(entry, mine),
       title: titleOf(entry),
-      rolled: rolledOf(entry.payload.terms ?? []),
+      rolled,
       terms: roll ? (entry.payload.terms ?? []).map((t, j) => termView(t, j === 0)) : [],
-      total: roll ? (entry.payload.total ?? null) : null,
+      total: roll && !entered?.outcome ? (entry.payload.total ?? null) : null,
+      autoFail: entry.payload.auto_fail ?? null,
       natural: d20 === 20 ? 'crit' : d20 === 1 ? 'fumble' : null,
+      entered,
+      offline: entry.payload.origin === 'offline',
+      offlineAsOf: entry.payload.offline_as_of ?? null,
       kindLabel: entry.payload.kind ? DndCampaignModels.Log.SHEET_ROLL_KIND_LABELS[entry.payload.kind] : '',
       damage: roll ? damageOf(entry, byId, mine, options.dm) : null,
       fightStarts: !!entry.encounter_id && entry.encounter_id !== previous?.encounter_id,

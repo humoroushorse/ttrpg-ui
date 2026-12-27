@@ -1,0 +1,12 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+.dnd-death-saves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-sm);
+}
+
+.dnd-death-saves-pips {
+  display: inline-flex;
+  align-items: center;
+}

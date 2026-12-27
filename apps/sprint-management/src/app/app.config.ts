@@ -19,7 +19,7 @@ import { SprintModels } from '@ttrpg-ui/features/sprint-management/models';
 const SPRINT_MANAGEMENT_API_SERVICE_CONFIG_TOKEN = SprintModels.Service.SPRINT_MANAGEMENT_API_SERVICE_CONFIG_TOKEN;
 import { AUTH_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/features/auth/models';
 import { AuthService } from '@ttrpg-ui/features/auth/data-access';
-import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/local-storage/models';
+import { provideSharedLocalStorage } from '@ttrpg-ui/shared/local-storage/data-access';
 import { SHARED_CORE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/core/models';
 import { AppTheme, SHARED_THEME_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/theme/models';
 import { AuthInterceptors } from '@ttrpg-ui/features/auth/util';
@@ -71,10 +71,8 @@ export const appConfig: ApplicationConfig = {
       provide: SHARED_THEME_SERVICE_CONFIG_TOKEN,
       useValue: { themes },
     },
-    {
-      provide: SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN,
-      useValue: { namespace: 'sprint-management' },
-    },
+    // its keys under the namespace; the user's go when the session ends
+    provideSharedLocalStorage({ namespace: 'sprint-management' }),
     {
       provide: SHARED_CORE_SERVICE_CONFIG_TOKEN,
       useValue: { appTitle: 'Sprint Management' },

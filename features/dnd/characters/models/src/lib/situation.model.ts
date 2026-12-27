@@ -1,9 +1,10 @@
 /**
- * What changes a character's sheet rolls right now (GET /campaigns/{id}/characters/{character_id}/roll-situation): its
- * effects' bonuses, its conditions' advantage and disadvantage, its exhaustion. A roll's use and skip name the keys.
+ * What changes a character's sheet rolls right now (GET /characters/{id}/roll-situation): its effects' bonuses, its
+ * conditions' advantage, disadvantage and failed saves, its exhaustion. The server says what each does and whether
+ * the viewer may skip it. A roll's use and skip name the keys. The sheet lists the same rows on each stat.
  */
 export interface RollBonus {
-  /** effect:<effect id> */
+  /** effect:<effect id>, always:<spell id>, feature:<slug>, exhaustion */
   key: string;
   label: string;
   /** "1d4"; "-1d4" takes away */
@@ -16,17 +17,19 @@ export interface RollBonus {
   once?: boolean;
   effect_id?: string;
   /** from an Always on switch (key always:<spell id>), not an effect */
-  kept?: boolean;
+  always_on?: boolean;
   harmful: boolean;
   /** the viewer may leave it off a roll */
   skippable: boolean;
 }
 
 export interface RollModeSource {
-  /** condition:<code> */
+  /** condition:<code>, condition:<code>:fail, exhaustion */
   key: string;
+  /** Poisoned; "Incapacitated (from Paralyzed)" for one a condition implies */
   label: string;
-  mode: 'advantage' | 'disadvantage';
+  /** fail: the save fails without a roll (Paralyzed) */
+  mode: 'advantage' | 'disadvantage' | 'fail';
   on: string[];
   offered?: boolean;
   /** it depends on what the sheet can't see (Frightened): anyone may skip it */
@@ -44,9 +47,6 @@ export interface AlwaysOnSwitch {
 export interface RollSituation {
   bonuses: RollBonus[];
   modes: RollModeSource[];
-  exhaustion: number;
-  edition: 2014 | 2024;
-  exhaustion_skippable: boolean;
   /** an older API leaves it out */
   always_on?: AlwaysOnSwitch[];
 }
@@ -101,13 +101,8 @@ export function bonusText(bonus: RollBonus): string {
   return `${amount} to ${rollTargetsText(bonus.on)}`;
 }
 
-/** what a mode does: "Disadvantage on attacks and checks" */
+/** what a mode does: "Disadvantage on attacks and checks", "Fails Strength saves and Dexterity saves" */
 export function modeText(mode: RollModeSource): string {
+  if (mode.mode === 'fail') return `Fails ${rollTargetsText(mode.on)}`;
   return `${mode.mode === 'advantage' ? 'Advantage' : 'Disadvantage'} on ${rollTargetsText(mode.on)}`;
-}
-
-/** what exhaustion does to rolls in the edition */
-export function exhaustionText(level: number, edition: 2014 | 2024): string {
-  if (edition === 2024) return `−${2 * level} to every d20 test`;
-  return level >= 3 ? 'Disadvantage on checks, attacks and saves' : 'Disadvantage on checks';
 }

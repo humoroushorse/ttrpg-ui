@@ -9,11 +9,22 @@ import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/loca
  * Nothing secret goes over the channel.
  */
 export type SharedTabMessage =
-  { type: 'auth.signed-in' } | { type: 'auth.signed-out' } | { type: 'auth.refreshed' } | { type: 'theme.changed' };
+  | { type: 'auth.signed-in' }
+  | { type: 'auth.signed-out' }
+  | { type: 'auth.refreshed' }
+  | { type: 'theme.changed' }
+  /** data kept on the device changed (SharedIndexedDb): one record, a store (no key), or every store (no store) */
+  | { type: 'device-data.changed'; store: string; key?: string };
 
 export type SharedTabMessageType = SharedTabMessage['type'];
 
-const TYPES: readonly SharedTabMessageType[] = ['auth.signed-in', 'auth.signed-out', 'auth.refreshed', 'theme.changed'];
+const TYPES: readonly SharedTabMessageType[] = [
+  'auth.signed-in',
+  'auth.signed-out',
+  'auth.refreshed',
+  'theme.changed',
+  'device-data.changed',
+];
 
 function isTabMessage(data: unknown): data is SharedTabMessage {
   return (

@@ -71,6 +71,7 @@ describe('mapping go_dnd to the core', () => {
       marker_health: 'cue',
       spell_areas: 'dms',
       cast_without_slot: 'players',
+      revive: 'dms',
     } as const;
     const behind = toLoad({
       user_id: 'u2',
@@ -116,6 +117,7 @@ describe('mapping go_dnd to the core', () => {
         marker_health: 'cue',
         spell_areas: 'dms',
         cast_without_slot: 'players',
+        revive: 'dms',
       },
     });
     expect(load).toMatchObject({
@@ -132,6 +134,7 @@ describe('mapping go_dnd to the core', () => {
           marker_health: 'cue',
           spell_areas: 'dms',
           cast_without_slot: 'players',
+          revive: 'dms',
         },
         encounter: null,
         measures: [

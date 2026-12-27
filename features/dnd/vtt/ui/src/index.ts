@@ -21,7 +21,6 @@ export * from './lib/actions-dialog/dnd-vtt-actions-dialog.component';
 export * from './lib/frame-actions/dnd-vtt-frame-actions.component';
 export * from './lib/dice/dnd-vtt-dice.component';
 export * from './lib/log/dnd-vtt-log.component';
-export * from './lib/roll-prompt/dnd-vtt-roll-prompt.component';
 export { combatantFace } from './lib/combat';
 export * from './lib/clock/dnd-vtt-clock.component';
 export * from './lib/item-use/dnd-vtt-item-use.component';

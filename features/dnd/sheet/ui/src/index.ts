@@ -1,6 +1,6 @@
 // What a character's sheet and the table share: casting a spell (the dialog and its levels), slot pips, the lines
-// and sections of a sheet's actions, the add-status dialog and dice expressions; and the sheet's hit points and
-// effects. Its own library, so the characters pages don't load the table's panels
+// and sections of a sheet's actions, the add-status dialog, dice expressions and the prompts for dice rolled at the
+// table; and the sheet's hit points and effects. Its own library, so the characters pages don't load the table's panels
 export * from './lib/cast-dialog/dnd-vtt-cast.service';
 export * from './lib/cast-dialog/dnd-vtt-cast-dialog.component';
 export type { DndSlotsInHand } from './lib/cast-dialog/cast-levels';
@@ -38,5 +38,8 @@ export {
 } from './lib/dice/dice-expression';
 export type { DiceParse } from './lib/dice/dice-expression';
 export * from './lib/health/dnd-sheet-health.component';
+export * from './lib/death-saves/dnd-sheet-death-saves.component';
 export * from './lib/effects/dnd-sheet-effects.component';
 export { exhaustionLines, MAX_EXHAUSTION } from './lib/effects/exhaustion';
+export * from './lib/roll-prompt/dnd-sheet-roll-prompt.service';
+export * from './lib/roll-prompt/dnd-sheet-roll-total.component';

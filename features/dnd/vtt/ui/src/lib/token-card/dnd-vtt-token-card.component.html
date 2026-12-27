@@ -109,27 +109,17 @@
   }
 
   @if (playState?.death_saves; as saves) {
-    <div class="dnd-vtt-frame-saves">
-      <span class="g-text-label">Death saves</span>
-      @for (kind of saveKinds; track kind) {
-        <span class="dnd-vtt-frame-pips" [attr.aria-label]="kind | titlecase">
-          @for (pip of pips; track pip) {
-            <button
-              mat-icon-button
-              type="button"
-              [disabled]="busy() || !canEdit()"
-              [class]="kind === 'successes' ? 'g-color-success' : 'g-color-error'"
-              [attr.aria-label]="kind + ' ' + pip"
-              (click)="onDeathSave(kind, pip)"
-            >
-              <mat-icon>{{ saves[kind] >= pip ? 'circle' : 'radio_button_unchecked' }}</mat-icon>
-            </button>
-          }
-        </span>
-      }
-    </div>
+    <lib-dnd-sheet-death-saves
+      [saves]="saves"
+      [editable]="canEdit()"
+      [canRevive]="!!card()?.can_revive"
+      [busy]="busy()"
+      (savesChange)="onDeathSaves($event)"
+      (roll)="onSave('death')"
+      (stabilize)="onDeathSaves({ stable: true })"
+      (revive)="onRevive()"
+    />
   }
-
   @if (canEdit()) {
     @if (bar) {
       <form class="dnd-vtt-frame-edit dnd-vtt-frame-hit" aria-label="Damage or heal" [formRoot]="hitForm">
@@ -140,6 +130,9 @@
         </mat-form-field>
         <button mat-stroked-button type="submit" [disabled]="busy()">Damage</button>
         <button mat-stroked-button type="button" [disabled]="busy()" (click)="onHeal()">Heal</button>
+        @if (playState?.death_saves) {
+          <mat-checkbox [checked]="critical()" (change)="critical.set($event.checked)">Critical hit</mat-checkbox>
+        }
         <button
           mat-icon-button
           type="button"
@@ -190,6 +183,14 @@
         <button mat-button type="button" [disabled]="busy()" (click)="onDropConcentration()">Drop</button>
       }
     </div>
+    @if (playState?.concentration_save_dc; as dc) {
+      <div class="dnd-vtt-frame-concentration">
+        <span class="g-text-body-sm grow">Concentration save: DC {{ dc }}</span>
+        @if (canEdit() && selected.data.characterId) {
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="onSave('concentration')">Roll</button>
+        }
+      </div>
+    }
   }
 
   <div class="dnd-vtt-frame-statuses">

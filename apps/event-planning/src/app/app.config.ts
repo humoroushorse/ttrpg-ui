@@ -10,7 +10,7 @@ import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { AppTheme, SHARED_THEME_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/theme/models';
-import { SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/local-storage/models';
+import { provideSharedLocalStorage } from '@ttrpg-ui/shared/local-storage/data-access';
 import { SHARED_CORE_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/shared/core/models';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { AUTH_SERVICE_CONFIG_TOKEN } from '@ttrpg-ui/features/auth/models';
@@ -88,10 +88,8 @@ export const appConfig: ApplicationConfig = {
       provide: SHARED_THEME_SERVICE_CONFIG_TOKEN,
       useValue: { themes },
     },
-    {
-      provide: SHARED_LOCAL_STORAGE_SERVICE_CONFIG_TOKEN,
-      useValue: { namespace: 'ttrpg-event-planning' },
-    },
+    // its keys under the namespace; the user's go when the session ends
+    provideSharedLocalStorage({ namespace: 'ttrpg-event-planning' }),
     {
       provide: SHARED_CORE_SERVICE_CONFIG_TOKEN,
       useValue: { appTitle: 'TTRPG' },

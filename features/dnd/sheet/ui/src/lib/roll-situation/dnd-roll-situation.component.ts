@@ -6,7 +6,7 @@ import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 type Situation = DndCharacterModels.Situation.RollSituation;
 type AlwaysOnSwitch = DndCharacterModels.Situation.AlwaysOnSwitch;
 
-/** one line of the strip: a bonus, a condition's mode, or exhaustion */
+/** one line of the strip: a bonus (exhaustion's 2024 -2 a level too) or a mode (a condition's, 2014 exhaustion's) */
 interface SituationRow {
   key: string;
   label: string;
@@ -20,7 +20,7 @@ interface SituationRow {
   effectId: string | null;
 }
 
-const { bonusText, modeText, exhaustionText } = DndCharacterModels.Situation;
+const { bonusText, modeText } = DndCharacterModels.Situation;
 
 /**
  * "Affecting your rolls": what changes the character's next rolls (Bless, Bane, Poisoned, exhaustion), each with
@@ -65,14 +65,14 @@ export class DndRollSituationComponent {
     const s = this.situation();
     // what's always on shows as its switch, to whoever may switch it
     const bonuses = s.bonuses
-      .filter((b) => !b.kept || !this.canEnd())
+      .filter((b) => !b.always_on || !this.canEnd())
       .map((b) => ({
         key: b.key,
         label: b.label,
         does: bonusText(b),
         harmful: b.harmful,
         offered: b.apply === 'offered',
-        skippable: b.skippable && b.apply !== 'offered',
+        skippable: b.skippable,
         effectId: b.effect_id ?? null,
       }));
     const modes = s.modes.map((m) => ({
@@ -81,22 +81,9 @@ export class DndRollSituationComponent {
       does: modeText(m),
       harmful: m.harmful,
       offered: !!m.offered,
-      skippable: m.skippable && !m.offered,
+      skippable: m.skippable,
       effectId: null,
     }));
-    const exhaustion: SituationRow[] = s.exhaustion
-      ? [
-          {
-            key: 'exhaustion',
-            label: `Exhaustion ${s.exhaustion}`,
-            does: exhaustionText(s.exhaustion, s.edition),
-            harmful: true,
-            offered: false,
-            skippable: s.exhaustion_skippable,
-            effectId: null,
-          },
-        ]
-      : [];
-    return [...bonuses, ...modes, ...exhaustion];
+    return [...bonuses, ...modes];
   });
 }

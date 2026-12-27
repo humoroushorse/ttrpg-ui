@@ -1,3 +1,4 @@
+import type { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import type { VttItemOptionSchema, VttItemRechargeSchema } from './items.model';
 import type { DndCastShape } from './area.model';
 import { roundsLeft, type VttEffectDeadlineSchema, type VttEncounterSchema } from './encounter.model';
@@ -106,8 +107,13 @@ export type DndTurnCommand =
       last_charge_roll?: number;
     })
   | { type: 'item.undo'; undo_id: string }
-  /** rolled: each die of the recharge as rolled at the table; left out, the app rolls */
-  | { type: 'item.recharge'; character_id: string; character_item_id: string; rolled?: number[] }
+  /** entered: the recharge's total as rolled at the table; left out, the app rolls */
+  | {
+      type: 'item.recharge';
+      character_id: string;
+      character_item_id: string;
+      entered?: DndCampaignModels.Log.SheetRollEntered;
+    }
   | (DndPlayTarget & { type: 'stand.up' })
   | { type: 'move.request'; token_id: string; x: number; y: number; path?: number[][] }
   | { type: 'move.refuse'; request_id: string; user_id: string; token_id: string }

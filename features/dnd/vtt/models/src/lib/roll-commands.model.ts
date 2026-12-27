@@ -1,3 +1,4 @@
+import type { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import type { DndShare } from './dice.model';
 import type { DndRollMode } from './vtt.model';
 
@@ -33,4 +34,24 @@ export interface DndSheetRollCommand {
   /** offered bonuses and modes to use, and ones to leave off, by key */
   use?: string[];
   skip?: string[];
+  /** rolled with real dice (the campaign's play.dice players): the total told, or a save's outcome */
+  entered?: DndCampaignModels.Log.SheetRollEntered;
+}
+/**
+ * save.roll: a death save while dying, or the concentration save waiting (health's concentration_save_dc), rolled
+ * from the sheet and applied; with entered, what was rolled at the table
+ */
+export interface DndSaveRollCommand {
+  type: 'save.roll';
+  character_id: string;
+  save: 'death' | 'concentration';
+  mode?: DndRollMode;
+  use?: string[];
+  skip?: string[];
+  entered?: DndCampaignModels.Log.SheetRollEntered;
+}
+/** health.revive: a dead character back with 1 hit point, its saves cleared (its effects stay) */
+export interface DndReviveCommand {
+  type: 'health.revive';
+  character_id: string;
 }

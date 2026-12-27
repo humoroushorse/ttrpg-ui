@@ -1,25 +1,34 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { form, FormField, FormRoot, required, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-
-type SaveKind = 'successes' | 'failures';
-
-const SAVE_NOUNS: Record<SaveKind, string> = { successes: 'success', failures: 'failure' };
+import { DndSheetDeathSavesComponent } from '../death-saves/dnd-sheet-death-saves.component';
 
 /**
  * A character's hit points on its sheet, for whoever may change them: current of maximum and temporary hit points,
- * an amount to deal as damage (Enter or Damage) or heal, death saves while it's down, and Undo when there's a change
- * to put back. The state comes in; each change goes out as a health.update's fields.
+ * an amount to deal as damage (Enter or Damage; a critical hit's while it's down) or heal, death saves while it's
+ * down, the concentration save damage called for, and Undo when there's a change to put back. The state comes in;
+ * each change goes out as a health.update's fields, a save to roll, or Revive.
  */
 @Component({
   selector: 'lib-dnd-sheet-health',
-  imports: [FormField, FormRoot, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTooltipModule],
+  imports: [
+    DndSheetDeathSavesComponent,
+    FormField,
+    FormRoot,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatTooltipModule,
+  ],
   templateUrl: './dnd-sheet-health.component.html',
   styleUrl: './dnd-sheet-health.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,11 +40,14 @@ export class DndSheetHealthComponent {
   readonly busy = input(false);
   /** Undo shows only when there's something to put back */
   readonly canUndo = input(false);
+  readonly canRevive = input(false);
   readonly healthChange = output<DndVttModels.Vtt.DndHealthChange>();
   readonly undo = output<void>();
+  readonly rollSave = output<'death' | 'concentration'>();
+  readonly revive = output<void>();
 
-  protected readonly saveKinds: readonly SaveKind[] = ['successes', 'failures'];
-  protected readonly pips = [1, 2, 3];
+  /** the next damage is a critical hit's (two death save failures), offered while it's down */
+  protected readonly critical = signal(false);
   protected readonly current = computed(() => this.health().hp_current ?? null);
   protected readonly max = computed(() => this.health().hp_max ?? this.maxHp());
   /** while down: the server's counts, or none yet */
@@ -44,6 +56,7 @@ export class DndSheetHealthComponent {
     if (health.death_saves) return health.death_saves;
     return health.hp_current === 0 ? { successes: 0, failures: 0 } : null;
   });
+  protected readonly down = computed(() => this.health().hp_current === 0);
 
   /** the amount to deal or heal */
   protected readonly hit = signal<{ amount: number | null }>({ amount: null });
@@ -80,22 +93,14 @@ export class DndSheetHealthComponent {
     if (value !== (this.health().hp_temp ?? 0)) this.healthChange.emit({ hp_temp: value });
   }
 
-  /** a pip clicked: up to it, or one fewer when it's the last one set */
-  protected onDeathSave(kind: SaveKind, pip: number): void {
-    const now = this.deathSaves()?.[kind] ?? 0;
-    const next = now === pip ? pip - 1 : pip;
-    this.healthChange.emit(kind === 'successes' ? { death_successes: next } : { death_failures: next });
-  }
-
-  /** "Death save success 2 of 3" */
-  protected pipLabel(kind: SaveKind, pip: number): string {
-    return `Death save ${SAVE_NOUNS[kind]} ${pip} of 3`;
-  }
-
   private applyHit(kind: 'damage' | 'heal'): void {
     const amount = this.hit().amount;
     if (this.busy() || amount === null) return;
-    this.healthChange.emit(kind === 'damage' ? { damage: amount } : { heal: amount });
+    const critical = kind === 'damage' && this.down() && this.critical();
+    this.healthChange.emit(
+      kind === 'damage' ? { damage: amount, ...(critical ? { critical } : {}) } : { heal: amount },
+    );
+    this.critical.set(false);
     this.hit.set({ amount: null });
     this.hitForm().reset();
   }

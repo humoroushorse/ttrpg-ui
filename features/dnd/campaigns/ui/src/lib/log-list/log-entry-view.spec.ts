@@ -91,3 +91,71 @@ describe('logEntryViews: an attack card', () => {
     expect(view.kindLabel).toBe('');
   });
 });
+
+describe('logEntryViews: a roll made with real dice', () => {
+  const entered = (extra: Partial<Entry['payload']> = {}): Entry =>
+    rollEntry('e1', {
+      source: 'sheet',
+      kind: 'attack',
+      purpose: 'Longsword attack',
+      origin: 'entered',
+      terms: [
+        { sign: 1, count: 1, sides: 20 },
+        { sign: 1, value: 5, label: 'Str modifier' },
+      ],
+      total: 17,
+      expected: { min: 6, max: 25, average: 15.5 },
+      sheet: { character_id: 'char-1', attack: 'Longsword' },
+      damage: { attack: 'Longsword' },
+      ...extra,
+    });
+
+  it('shows the total told, with its range only for a DM', () => {
+    const [player] = views([entered()], ROLLER);
+    expect(player.entered).toEqual({ outcome: null, range: [], note: '' });
+    expect(player.total).toBe(17);
+    expect(player.terms[0]).toMatchObject({ dice: [], detail: '1d20' });
+    const [dm] = views([entered()], 'a-dm', true);
+    expect(dm.entered?.range).toEqual(['1d20 + 5: 6 to 25, average 15.5']);
+  });
+
+  it('takes a natural 20 as told, so the damage is a critical hit', () => {
+    const [view] = views([entered({ natural: 20, total: 25 })], ROLLER);
+    expect(view.natural).toBe('crit');
+    expect(view.damage?.critical).toBe(true);
+  });
+
+  it("gives a DM a damage roll's critical range and note", () => {
+    const damage = rollEntry('d1', {
+      source: 'sheet',
+      kind: 'damage',
+      origin: 'entered',
+      terms: [
+        { sign: 1, count: 1, sides: 8 },
+        { sign: 1, value: 3 },
+      ],
+      total: 15,
+      expected: { min: 4, max: 11, average: 7.5 },
+      expected_critical: { min: 5, max: 19, average: 12 },
+      note: 'Above 11, the most 1d8 + 3 rolls without a critical hit; a critical hit rolls up to 19',
+    });
+    const [view] = views([damage], 'a-dm', true);
+    expect(view.entered?.range).toEqual(['1d8 + 3: 4 to 11, average 7.5', 'On a critical hit: 5 to 19, average 12']);
+    expect(view.entered?.note).toContain('Above 11');
+    expect(views([damage], ROLLER)[0].entered?.note).toBe('');
+  });
+
+  it('shows a save told as passed with no total', () => {
+    const save = rollEntry('s1', {
+      source: 'sheet',
+      kind: 'save',
+      origin: 'entered',
+      outcome: 'passed',
+      terms: [{ sign: 1, count: 1, sides: 20 }],
+      total: 0,
+    });
+    const [view] = views([save], ROLLER);
+    expect(view.entered?.outcome).toBe('Passed');
+    expect(view.total).toBeNull();
+  });
+});

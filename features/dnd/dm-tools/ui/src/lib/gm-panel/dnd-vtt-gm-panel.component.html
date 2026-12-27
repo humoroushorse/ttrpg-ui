@@ -417,6 +417,18 @@
           </mat-select>
           <mat-hint>A scroll, an item, the DM's say-so</mat-hint>
         </mat-form-field>
+        <mat-form-field>
+          <mat-label>Revive the dead</mat-label>
+          <mat-select
+            [value]="tableSettings().revive"
+            [disabled]="busy()"
+            (valueChange)="updateTableSettings.emit({ revive: $event })"
+          >
+            <mat-option value="dms">Only the DMs</mat-option>
+            <mat-option value="players">Players and DMs</mat-option>
+          </mat-select>
+          <mat-hint>Revive on a dead character's card</mat-hint>
+        </mat-form-field>
         <lib-dnd-vtt-rest-party [characters]="characters()" [busy]="busy()" (rest)="restParty.emit($event)" />
         <h4 class="g-text-h4 m-0">Who's where</h4>
         <p class="g-text-body-sm m-0">

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedSplitButtonComponent, type SharedSplitButtonGroup } from '@ttrpg-ui/shared/forms/ui';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { LogEntryView } from './log-entry-view';
 
@@ -28,13 +29,14 @@ const GRIP_GROUP: SharedSplitButtonGroup = {
 
 /**
  * A roll's card in the log: what it was for, each die in a box, the total, a natural 20 or 1 called out, and where
- * each part came from on request. An attack's card offers its damage (critical after a natural 20) to whoever rolled
+ * each part came from on request. A roll made with real dice shows its expression and the total told, and for a DM
+ * what its dice can come to and why a total looks off. An attack's card offers its damage (critical after a natural 20) to whoever rolled
  * it and the DMs, then says what the damage came to. Its own component, with its own styles, so the log list stays
  * under the style budget
  */
 @Component({
   selector: 'lib-dnd-campaign-log-roll',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule, SharedSplitButtonComponent],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, SharedDatePipe, SharedSplitButtonComponent],
   templateUrl: './campaign-log-roll.component.html',
   styleUrl: './campaign-log-roll.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +52,8 @@ export class DndCampaignLogRollComponent {
   readonly rollDamage = output<LogDamagePicks>();
   /** go to the damage roll's entry */
   readonly showEntry = output<string>();
+  /** a DM's look at what an entered roll's dice can come to */
+  protected readonly rangeShown = signal(false);
 
   private readonly types = computed(() => this.view().damage?.types ?? []);
   protected readonly groups = computed(() => {

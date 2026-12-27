@@ -52,7 +52,9 @@ const { MODIFIER_TARGETS } = DndCharacterModels.Sheet;
 const TARGET_LABELS = new Map(MODIFIER_TARGETS.map((target) => [target.target, target.label]));
 
 /** Rolls that take advantage: saves, skills, initiative, attacks */
-const ROLL_TARGETS = MODIFIER_TARGETS.filter((target) => /^(save|skill|attack)\.|^initiative$/.test(target.target));
+const ROLL_TARGETS = MODIFIER_TARGETS.filter((target) =>
+  /^(saving_throw|ability_check:|attack:|initiative$)/.test(target.target),
+);
 
 /** Resistances aren't on a number; the API still wants a target */
 const DEFENSE_TARGET = 'defense';

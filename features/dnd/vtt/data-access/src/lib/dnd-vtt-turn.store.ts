@@ -149,14 +149,10 @@ export function withDndTurn() {
           command({ type: 'item.undo', undo_id: undoId }, "Couldn't undo it", () => then?.());
         },
         /** a recharge waiting for the players' roll: theirs (each die), or the app's */
-        rechargeItem(
-          characterId: string,
-          itemId: string,
-          rolled: number[] | null,
-          then: (item?: ItemUse) => void,
-        ): void {
+        /** the app rolls it (the total prompt sends one rolled at the table itself) */
+        rechargeItem(characterId: string, itemId: string, then: (item?: ItemUse) => void): void {
           const body = { type: 'item.recharge' as const, character_id: characterId, character_item_id: itemId };
-          command(rolled ? { ...body, rolled } : body, "Couldn't recharge it", (result) => then(result.item));
+          command(body, "Couldn't recharge it", (result) => then(result.item));
         },
         standUp(target: DndVttModels.Vtt.DndPlayTarget): void {
           command({ type: 'stand.up', ...target }, "Couldn't stand up", warned);
