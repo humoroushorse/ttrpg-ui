@@ -24,7 +24,7 @@ import { RegisterUserInput } from 'features/auth/models/src/lib/models/models';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 import { UserModels } from '@ttrpg-ui/features/user/models';
-import { SharedTabSyncService } from '@ttrpg-ui/shared/core/data-access';
+import { SharedAppEvents, SharedTabSyncService } from '@ttrpg-ui/shared/core/data-access';
 
 /** The Web Lock tabs take to refresh the session one at a time */
 const REFRESH_LOCK = 'ttrpg-auth-refresh';
@@ -83,6 +83,7 @@ export class AuthService {
   private readonly redirectUrlKey = 'ttrpg.auth.redirectUrl';
 
   private readonly tabs = inject(SharedTabSyncService);
+  private readonly events = inject(SharedAppEvents);
   constructor() {
     this.userTokenDecoded.set(this.getUserToken());
     // Other tabs share the session (its cookies and the stored token), so they only say it changed.
@@ -188,7 +189,9 @@ export class AuthService {
   private deleteAuthInfo(routeToLogin = true) {
     this.userTokenDecoded.set(null);
     this.sharedLocalStorageService.remove(this.authInfoKey);
-    this.sharedLocalStorageService.clearNamespace(); // todo: is this overkill?
+    // whatever keeps data for the user clears its own: local storage's (provideSharedLocalStorage), the data kept
+    // on the device (provideSharedPwa)
+    this.events.publish({ type: 'session.ended' });
     if (!routeToLogin) return;
     const url = this.router.url;
     if (!this.onAuthPage(url)) this.setRedirectUrl(url);

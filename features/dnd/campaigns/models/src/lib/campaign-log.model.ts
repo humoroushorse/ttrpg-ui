@@ -54,6 +54,8 @@ export interface LogDiceTerm {
 /** What a sheet roll is (go_dnd sheetroll) */
 /** initiative: in a running fight where the character has none yet it becomes its initiative, else a log card */
 export type SheetRollKind = 'attack' | 'damage' | 'save' | 'check' | 'skill' | 'initiative';
+/** A log card's kind: a sheet roll's, or a save the game asked for (save.roll) */
+export type LogRollKind = SheetRollKind | 'death' | 'concentration';
 
 export type RollMode = 'normal' | 'advantage' | 'disadvantage';
 
@@ -91,6 +93,24 @@ export interface SheetRollRequest {
   use?: string[];
   /** bonuses and modes to leave off this roll (a player's: only what helps), and exhaustion */
   skip?: string[];
+  /** rolled with real dice (the dice setting's players): what the player rolled */
+  entered?: SheetRollEntered;
+}
+/**
+ * A roll made with real dice, as the player tells it: its total (and whether the d20 that counted came up 20 or 1),
+ * or for a save only its outcome. The server refuses a total the roll can't come to, saying the range
+ */
+export type SheetRollEntered = { total: number; natural?: 20 | 1 } | { outcome: 'passed' | 'failed' };
+/**
+ * Where a roll's numbers came from: the server's dice, real dice told (entered), or the browser's while offline (kept
+ * on the device, never sent); none: the server's
+ */
+export type RollOrigin = 'server' | 'entered' | 'offline';
+/** What a roll's dice can come to (go_dnd dice.Spread) */
+export interface DiceSpread {
+  min: number;
+  max: number;
+  average: number;
 }
 
 export interface LogRollPayload {
@@ -107,8 +127,8 @@ export interface LogRollPayload {
   item?: string;
   /** a recharge: the charges that came back */
   regained?: number;
-  /** a sheet roll's */
-  kind?: SheetRollKind;
+  /** a sheet roll's, or a save the game asked for */
+  kind?: LogRollKind;
   sheet?: SheetRollSource;
   /** an attack's: the damage its card offers, and its damage roll's entry once rolled */
   damage?: { attack: string; versatile?: boolean; types?: string[] };
@@ -120,6 +140,23 @@ export interface LogRollPayload {
   mode_reasons?: string[];
   /** what the roll left off: "Bless" */
   skipped?: string[];
+  origin?: RollOrigin;
+  /** offline: when the copy of the character it was built from was loaded */
+  offline_as_of?: string;
+  /** entered: the d20 that counted came up 20 or 1, as told */
+  natural?: 20 | 1;
+  /** an entered save told only as passed or failed (no total); failed for one that failed without a roll */
+  outcome?: 'passed' | 'failed';
+  /** a save that failed without a roll, and why (Paralyzed): no terms */
+  auto_fail?: string;
+  /** entered: what its dice can come to; for damage that wasn't a critical hit, what one's could */
+  expected?: DiceSpread;
+  expected_critical?: DiceSpread;
+  /** entered: the DM's note when the total only fits a critical hit */
+  note?: string;
+  /** a save the game asked for: a concentration save's DC, and what it did ("Two failures", "Kept") */
+  dc?: number;
+  result?: string;
 }
 
 /** A sheet roll as it would be built, nothing rolled (Show modifiers instead of rolling) */
@@ -132,16 +169,20 @@ export interface SheetRollPreview {
   skipped?: string[];
   /** offered bonuses that would apply if used, each used up when it is */
   optional?: { key: string; label: string; die?: string; amount?: number; once?: boolean }[];
+  /** a save that would fail without a roll, and why (Paralyzed) */
+  auto_fail?: string;
 }
 
 /** The kind's tag on a sheet roll's card */
-export const SHEET_ROLL_KIND_LABELS: Record<SheetRollKind, string> = {
+export const SHEET_ROLL_KIND_LABELS: Record<LogRollKind, string> = {
   attack: 'Attack',
   damage: 'Damage',
   save: 'Save',
   check: 'Check',
   skill: 'Skill check',
   initiative: 'Initiative',
+  death: 'Death save',
+  concentration: 'Concentration',
 };
 
 export interface CampaignLogEntry {
@@ -222,9 +263,11 @@ export const LOG_FILTER_ALL: LogFilter = { kinds: [], campaignOnly: false };
 
 /**
  * The natural 20 or 1 of a roll's d20s, each counting one die ("1d20 + 1d4", advantage, 2d20kh1, initiative): called
- * out only when just one d20 rolled it, and not when one rolled a 20 and another a 1; null otherwise
+ * out only when just one d20 rolled it, and not when one rolled a 20 and another a 1; an entered roll's as told;
+ * null otherwise
  */
 export function naturalD20(entry: CampaignLogEntry): number | null {
+  if (entry.payload.origin === 'entered') return entry.payload.natural ?? null;
   const kept = (entry.payload.terms ?? [])
     .filter((t) => t.sides === 20 && t.rolls)
     .map((t) => (t.rolls ?? []).filter((_, i) => !(t.dropped ?? []).includes(i)))

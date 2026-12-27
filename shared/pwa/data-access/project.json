@@ -1,0 +1,21 @@
+{
+  "name": "shared-pwa-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "shared/pwa/data-access/src",
+  "prefix": "lib",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:data-access"],
+  "targets": {
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "tsConfig": "shared/pwa/data-access/tsconfig.spec.json",
+        "buildTarget": "dnd:build:development",
+        "watch": false
+      }
+    }
+  }
+}

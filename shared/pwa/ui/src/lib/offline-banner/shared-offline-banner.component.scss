@@ -1,0 +1,8 @@
+// layout only; type and color come from the shared g-text-* and g-color-* classes
+.shared-offline-banner {
+  display: flex;
+  align-items: center;
+  padding: var(--g-spacing-xs) var(--g-spacing-md);
+  border-block-end: thin solid currentcolor;
+  gap: var(--g-spacing-xs);
+}

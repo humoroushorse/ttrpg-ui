@@ -29,7 +29,9 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { pageMeta } from '@ttrpg-ui/shared/core/util';
+import { SharedDatePipe } from '@ttrpg-ui/shared/date/util';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
+import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import {
@@ -39,6 +41,7 @@ import {
 } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
+import { DndOfflineCopies } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndPreparedSpellsComponent } from '../../spells/prepared-spells.component';
 import { DndCharacterSpellsComponent } from '../../spells/character-spells.component';
 import { DndSheetActionsComponent } from '../../sheet/sheet-actions.component';
@@ -72,6 +75,7 @@ const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
 @Component({
   selector: 'lib-page-dnd-characters-view',
   imports: [
+    SharedDatePipe,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -103,6 +107,8 @@ export class PageDndCharactersViewComponent {
 
   private readonly confirm = inject(SharedConfirmService);
 
+  private readonly notifications = inject(SharedNotificationService);
+
   protected readonly store = inject(DndCharactersStore);
 
   private readonly api = inject(DndCharacterApiService);
@@ -130,10 +136,22 @@ export class PageDndCharactersViewComponent {
   /** Route resource: the computed sheet, at `?level=` or the current level */
   readonly sheet = input.required<ResourceRef<Sheet | undefined>>();
 
-  /** The campaign it's in, for the header's link */
+  private readonly copies = inject(DndOfflineCopies);
+
+  /** The campaign it's in, for the header's link and who rolls (offline: as last loaded) */
   protected readonly campaignOf = rxResource({
-    params: () => this.shownCharacter()?.campaign_id ?? undefined,
-    stream: ({ params: id }) => this.campaignApi.getById(id),
+    params: () => {
+      const character = this.shownCharacter();
+      return character?.campaign_id ? { characterId: character.id, campaignId: character.campaign_id } : undefined;
+    },
+    stream: ({ params }) =>
+      this.copies.withCopy(params.characterId, 'campaign', this.campaignApi.getById(params.campaignId)),
+  });
+
+  /** offline: when the copy shown was loaded */
+  protected readonly copiedAt = computed(() => {
+    const id = this.shownCharacter()?.id;
+    return id ? (this.copies.shownFromCopy().get(id) ?? null) : null;
   });
 
   protected readonly campaignRoute = DndCampaignModels.Campaigns.campaignRoute;
@@ -218,11 +236,31 @@ export class PageDndCharactersViewComponent {
       const inCampaign = !!character?.campaign_id;
       const mayRoll = inCampaign ? !!viewer && (viewer.owner || viewer.campaign_role === 'dm') : this.canEdit();
       const current = this.shownSheet()?.level === character?.current_level;
+      // who rolls: the campaign's setting, or with none the character's own (Dice on the Next roll card)
+      const dice = (inCampaign ? campaign?.settings.play?.dice : character?.play?.dice) ?? 'app';
       this.rolls.target.set(
         character && (!inCampaign || campaign)
-          ? { characterId: character.id, campaignId: campaign?.id ?? null, mayRoll: mayRoll && current }
+          ? {
+              characterId: character.id,
+              campaignId: campaign?.id ?? null,
+              mayRoll: mayRoll && current,
+              dice,
+              canSetDice: !inCampaign && !!viewer?.owner,
+            }
           : null,
       );
+    });
+    this.rolls.setDice = (dice) => this.setDice(dice);
+    // what an offline roll is built from: the sheet at its current level, under the character's name
+    effect(() => {
+      const character = this.shownCharacter();
+      const sheet = this.shownSheet();
+      const current = !!sheet && sheet.level === character?.current_level;
+      this.rolls.offlineSheet.set(character && sheet && current ? { sheet, name: character.name } : null);
+    });
+    effect(() => {
+      const id = this.shownCharacter()?.id;
+      if (id) untracked(() => this.rolls.loadOfflineRolls(id));
     });
     // where the side panel fits beside the sheet it pushes it over (and a roll opens it); narrower, it goes over it
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -301,6 +339,19 @@ export class PageDndCharactersViewComponent {
     this.sheetPlay.reload();
   }
 
+  /** The character's own Dice (no campaign): saved on its own, so a stale version doesn't refuse it */
+  private setDice(dice: DndCampaignModels.Campaigns.DiceSetting): void {
+    const character = this.shownCharacter();
+    if (!character) return;
+    this.api.patch(character.id, { play: { dice } }).subscribe({
+      next: () => {
+        this.character().reload();
+        this.sheetPlay.reload();
+      },
+      error: (error: unknown) =>
+        this.notifications.open({ message: getErrorMessage(error), state: 'error' }).subscribe(),
+    });
+  }
   /** An editor took themselves off: it may not be theirs to see now */
   onStoppedEditing(): void {
     this.router.navigate(['/', 'dnd', 'characters']);

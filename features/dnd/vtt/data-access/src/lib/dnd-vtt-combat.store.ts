@@ -110,15 +110,14 @@ export function withDndCombat() {
          * fight: the one shown, or one followed from another scene; rolled: the d20s rolled at the table, for one
          * combatant (the campaign's players roll their own)
          */
+        /** the app rolls it (the total prompt sends one rolled at the table itself) */
         rollInitiative(
           combatantIds: string[],
           mode: DndVttModels.Vtt.DndRollMode = 'normal',
           fight = store.encounter(),
-          rolled?: number[],
         ): void {
           if (!combatantIds.length) return;
-          const body = { type: 'initiative.roll' as const, combatant_ids: combatantIds, mode };
-          send(rolled ? { ...body, rolled } : body, "Couldn't roll", fight?.scene_id);
+          send({ type: 'initiative.roll', combatant_ids: combatantIds, mode }, "Couldn't roll", fight?.scene_id);
         },
         sortInitiative(): void {
           send({ type: 'initiative.sort' }, "Couldn't sort the order");

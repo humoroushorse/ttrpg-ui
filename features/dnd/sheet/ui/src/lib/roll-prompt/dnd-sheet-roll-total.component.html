@@ -1,0 +1,46 @@
+<lib-shared-dialog-header [title]="data.title" />
+<form [formRoot]="totalForm">
+  <mat-dialog-content>
+    <div class="dnd-sheet-roll-total">
+      <p class="g-text-body m-0">Enter what you rolled at the table, every bonus added, or let the app roll.</p>
+      @if (data.save) {
+        <mat-button-toggle-group aria-label="What you know" [formField]="totalForm.told">
+          <mat-button-toggle value="total">The total</mat-button-toggle>
+          <mat-button-toggle value="passed">It passed</mat-button-toggle>
+          <mat-button-toggle value="failed">It failed</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
+      @if (model().told === 'total') {
+        <mat-form-field class="dnd-sheet-roll-total-field">
+          <mat-label>Total</mat-label>
+          <input matInput type="number" [formField]="totalForm.total" (input)="totalChanged()" />
+          @if (refused(); as refused) {
+            <mat-error>{{ refused }}</mat-error>
+          } @else {
+            <mat-error>The total, a whole number</mat-error>
+          }
+        </mat-form-field>
+        @if (data.d20) {
+          <div class="dnd-sheet-roll-total-naturals">
+            <mat-checkbox [formField]="totalForm.natural20" (change)="totalChanged()">Natural 20</mat-checkbox>
+            <mat-checkbox [formField]="totalForm.natural1" (change)="totalChanged()">Natural 1</mat-checkbox>
+          </div>
+          @if (totalForm.natural1().invalid()) {
+            <p class="g-text-body-sm g-color-error m-0">A natural 20 or a natural 1, not both.</p>
+          }
+        }
+      }
+      @if (failed(); as failed) {
+        <p class="g-text-body-sm g-color-error m-0" role="alert">{{ failed }}</p>
+      }
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-stroked-button type="button" [disabled]="busy()" (click)="rollForMe()">Roll for me</button>
+    <button mat-flat-button type="submit" [showProgress]="busy()">
+      Done
+      <mat-spinner progressIndicator diameter="18" aria-label="Sending" />
+    </button>
+  </mat-dialog-actions>
+</form>

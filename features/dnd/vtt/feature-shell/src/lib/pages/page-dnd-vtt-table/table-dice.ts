@@ -1,13 +1,17 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { tap } from 'rxjs';
+import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
 import { VttPanelToggle } from '@ttrpg-ui/shared/vtt/ui';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndRollChoices } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
-import { combatantFace, DndRollAsked, DndVttRollPromptService } from '@ttrpg-ui/features/dnd/vtt/ui';
+import { DndSheetRollPromptService, sheetRollTitle } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { combatantFace } from '@ttrpg-ui/features/dnd/vtt/ui';
 import { TableLog } from './table-log';
 type Mode = DndVttModels.Vtt.DndRollMode;
+type Fight = DndVttModels.Vtt.VttEncounterSchema;
 type SheetRoll = Omit<Extract<DndVttModels.Vtt.VttCommandBody, { type: 'roll.sheet' }>, 'type' | 'mode'>;
 type Grip = 'one_handed' | 'two_handed';
 export const DICE_PANEL = 'dice';
@@ -15,7 +19,7 @@ export const DICE_PANEL = 'dice';
 const CLEAR_KEY = 'vtt.dice.clear-after';
 /**
  * The dice panel's place on the page (open from the toolbar, Clear after rolling), and the game's rolls when the
- * campaign's players roll their own: a prompt before initiative goes in. Rolls come back as log entries, which the
+ * campaign's players roll their own: a prompt before initiative goes in, and one for a sheet roll's total. Rolls come back as log entries, which the
  * log announces (TableLog).
  */
 @Injectable()
@@ -23,7 +27,7 @@ export class TableDice {
   private readonly store = inject(DndVttTableStore);
   private readonly settings = inject(VttSettingsService);
   private readonly storage = inject(SharedLocalStorageService);
-  private readonly prompts = inject(DndVttRollPromptService);
+  private readonly prompts = inject(DndSheetRollPromptService);
   private readonly tableLog = inject(TableLog);
   private readonly choices = inject(DndRollChoices);
   readonly open = computed(() => this.settings.openPanels().includes(DICE_PANEL));
@@ -39,21 +43,43 @@ export class TableDice {
    * a roll from a character's sheet, in the scene's fight, with the viewer's Use and Skip for it (the Rolls panel),
    * which reset once it's sent; a d20 one takes Next roll's mode
    */
-  rollSheet(request: SheetRoll): void {
+  rollSheet(request: SheetRoll, attack?: string): void {
     const characterId = request.character_id ?? this.parentCharacter(request.parent_entry_id);
     const d20 = request.kind !== 'damage';
-    this.store.rollSheet({ ...request, ...this.choices.request(characterId, d20) });
+    const body = { ...request, ...this.choices.request(characterId, d20) };
+    if (this.store.play().dice === 'players') {
+      this.askTotal(body, characterId, attack);
+      return;
+    }
+    this.store.rollSheet(body);
     this.choices.rolled(characterId, d20);
+  }
+  /** the campaign's players roll their own: the total told (or Roll for me), one command id however often it's sent */
+  private askTotal(body: SheetRoll, characterId: string | undefined, attack?: string): void {
+    const commandId = newId();
+    const d20 = body.kind !== 'damage';
+    this.prompts.openTotal({
+      title: sheetRollTitle(body, attack),
+      d20,
+      save: body.kind === 'save',
+      send: (entered) =>
+        this.store
+          .sendEntered({ ...body, type: 'roll.sheet', ...(entered ? { entered } : {}) }, commandId)
+          .pipe(tap(() => this.choices.rolled(characterId, d20))),
+    });
   }
   /** an attack card's Roll damage; its grip and damage type are kept for that attack's next one */
   rollDamage(roll: { entryId: string; grip: Grip; damageType?: string; key: string }): void {
     this.choices.remember(roll.key, roll.grip, roll.damageType);
-    this.rollSheet({
-      kind: 'damage',
-      parent_entry_id: roll.entryId,
-      grip: roll.grip,
-      ...(roll.damageType ? { damage_type: roll.damageType } : {}),
-    });
+    this.rollSheet(
+      {
+        kind: 'damage',
+        parent_entry_id: roll.entryId,
+        grip: roll.grip,
+        ...(roll.damageType ? { damage_type: roll.damageType } : {}),
+      },
+      roll.key.slice(roll.key.indexOf(':') + 1),
+    );
   }
   /** an attack card's damage is its character's */
   private parentCharacter(entryId: string | undefined): string | undefined {
@@ -68,29 +94,65 @@ export class TableDice {
   roll(expression: string, mode: Mode, purpose = '', done?: (ok: boolean) => void): void {
     this.store.rollDice(expression, mode, purpose, this.tableLog.speakingAs(), done);
   }
-  /** With the campaign's players rolling their own, what they rolled first; a row left to the app goes as one */
+  /**
+   * With the campaign's players rolling their own, each combatant's total first, one prompt after another (Cancel
+   * stops the rest; Roll for me leaves that one to the app)
+   */
   rollInitiative(combatantIds: string[], mode: Mode, fight = this.store.encounter()): void {
     if (!combatantIds.length || !fight) return;
     if (this.store.play().dice !== 'players') {
       this.store.rollInitiative(combatantIds, mode, fight);
       return;
     }
-    const count = mode === 'normal' ? 1 : 2;
-    const asked: DndRollAsked[] = combatantIds.flatMap((id) => {
-      const combatant = fight.combatants.find((c) => c.id === id);
-      if (!combatant) return [];
-      const { name } = combatantFace(combatant, this.store.tokens());
-      const dice = mode === 'normal' ? '1d20' : `1d20 with ${mode}`;
-      return [{ id, label: `${name || 'A combatant'}'s initiative`, dice, count }];
-    });
+    // the players roll their characters' own; the DM's markers go to the app together
+    const tokens = this.store.tokens();
+    const character = (id: string): boolean => {
+      const tokenId = fight.combatants.find((c) => c.id === id)?.token_id;
+      return !!(tokenId && tokens.get(tokenId)?.data.characterId);
+    };
+    const markers = combatantIds.filter((id) => !character(id));
+    if (markers.length) this.store.rollInitiative(markers, mode, fight);
+    this.promptInitiative(combatantIds.filter(character), mode, fight);
+  }
+  private promptInitiative(combatantIds: string[], mode: Mode, fight: Fight): void {
+    const [id, ...rest] = combatantIds;
+    const combatant = fight.combatants.find((c) => c.id === id);
+    if (!id || !combatant) return;
+    const { name } = combatantFace(combatant, this.store.tokens());
+    const commandId = newId();
     this.prompts
-      .open(asked.length > 1 ? 'Roll initiative' : (asked[0]?.label ?? 'Roll initiative'), asked)
+      .openTotal({
+        title: `${name || 'A combatant'}'s initiative`,
+        d20: true,
+        save: false,
+        send: (entered) =>
+          this.store.sendEntered(
+            { type: 'initiative.roll', combatant_ids: [id], mode, ...(entered ? { entered } : {}) },
+            commandId,
+            fight.scene_id,
+          ),
+      })
       .afterClosed()
-      .subscribe((answer) => {
-        if (!answer) return;
-        const byApp = answer.filter((a) => !a.rolled).map((a) => a.id);
-        this.store.rollInitiative(byApp, mode, fight);
-        for (const a of answer) if (a.rolled) this.store.rollInitiative([a.id], mode, fight, a.rolled);
-      });
+      .subscribe((sent) => sent && this.promptInitiative(rest, mode, fight));
+  }
+  /** a death or concentration save, with real dice when the campaign's players roll their own */
+  rollSave(characterId: string, save: 'death' | 'concentration', dc?: number): void {
+    const { mode, use, skip } = this.choices.request(characterId, true);
+    const body = { type: 'save.roll' as const, character_id: characterId, save, mode, use, skip };
+    if (this.store.play().dice !== 'players') {
+      this.store.rollSave(body);
+      this.choices.rolled(characterId, true);
+      return;
+    }
+    const commandId = newId();
+    this.prompts.openTotal({
+      title: save === 'death' ? 'Death save' : `Concentration save (DC ${dc ?? '?'})`,
+      d20: true,
+      save: true,
+      send: (entered) =>
+        this.store
+          .sendEntered({ ...body, ...(entered ? { entered } : {}) }, commandId)
+          .pipe(tap(() => this.choices.rolled(characterId, true))),
+    });
   }
 }

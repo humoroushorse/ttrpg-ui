@@ -15,9 +15,15 @@ import type { VttViewingSchema } from './player-view.model';
 import type { DndPlaySettings, DndShare, VttClockSchema } from './dice.model';
 import type { VttSharedMeasureSchema } from './measure.model';
 import type { DndTurnCommand, VttActiveSpellSchema } from './spells.model';
-import type { VttTokenHealthSchema } from './play.model';
+import type { DndHealthChange, VttTokenHealthSchema } from './play.model';
 import type { VttCellRun, VttMeasure } from '@ttrpg-ui/shared/vtt/models';
-import type { DndDiceRollCommand, DndSheetRollCommand } from './roll-commands.model';
+import type { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import type {
+  DndDiceRollCommand,
+  DndReviveCommand,
+  DndSaveRollCommand,
+  DndSheetRollCommand,
+} from './roll-commands.model';
 
 export * from './encounter.model';
 export * from './saved-marker.model';
@@ -67,6 +73,8 @@ export interface VttTableSettingsSchema {
   spell_areas: 'dms' | 'players';
   /** who may cast a spell of 1st level or higher without a slot */
   cast_without_slot: 'players' | 'dms';
+  /** who brings a dead character back (health.revive) */
+  revive: 'dms' | 'players';
 }
 
 export const DND_TABLE_SETTINGS_DEFAULT: VttTableSettingsSchema = {
@@ -76,6 +84,7 @@ export const DND_TABLE_SETTINGS_DEFAULT: VttTableSettingsSchema = {
   marker_health: 'cue',
   spell_areas: 'dms',
   cast_without_slot: 'players',
+  revive: 'dms',
 };
 
 export interface VttSceneSchema {
@@ -263,22 +272,6 @@ export interface VttEffectSchema {
 /** What a play command changes: a character (the same in every scene), or a marker on the scene */
 export type DndPlayTarget = { character_id: string } | { token_id: string };
 
-/** health.update; left out: unchanged */
-export interface DndHealthChange {
-  damage?: number;
-  heal?: number;
-  /** null: full */
-  hp_current?: number | null;
-  hp_temp?: number;
-  /** a marker's */
-  hp_max?: number | null;
-  /** a marker's */
-  armor_class?: number | null;
-  exhaustion?: number;
-  death_successes?: number;
-  death_failures?: number;
-}
-
 /** effect.add's effect */
 export interface DndEffectFields {
   effect_kind: DndEffectKind;
@@ -434,10 +427,17 @@ export type VttCommandBody =
       initiative_bonus?: number;
     })
   | (CommandBase & { type: 'combatant.remove'; combatant_id: string })
-  /** rolled: the d20s rolled at the table (play.dice players), for one combatant */
-  | (CommandBase & { type: 'initiative.roll'; combatant_ids: string[]; mode?: DndRollMode; rolled?: number[] })
+  /** entered: the total rolled at the table (play.dice players), for one combatant */
+  | (CommandBase & {
+      type: 'initiative.roll';
+      combatant_ids: string[];
+      mode?: DndRollMode;
+      entered?: DndCampaignModels.Log.SheetRollEntered;
+    })
   | (CommandBase & DndDiceRollCommand)
   | (CommandBase & DndSheetRollCommand)
+  | (CommandBase & DndSaveRollCommand)
+  | (CommandBase & DndReviveCommand)
   /** DMs; what's left out stays */
   | (CommandBase & { type: 'clock.set'; day?: number; minute?: number; exact?: boolean })
   | (CommandBase & { type: 'clock.next' })

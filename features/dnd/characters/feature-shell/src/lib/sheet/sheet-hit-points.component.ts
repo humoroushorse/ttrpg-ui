@@ -13,8 +13,11 @@ import { DndSheetPlay } from './sheet-play';
         [maxHp]="maxHp()"
         [busy]="play.busy()"
         [canUndo]="play.canUndo()"
+        [canRevive]="!!play.card()?.can_revive"
         (healthChange)="play.changeHealth($event)"
         (undo)="play.undo()"
+        (rollSave)="play.rollSave($event)"
+        (revive)="play.revive()"
       />
     }
   `,

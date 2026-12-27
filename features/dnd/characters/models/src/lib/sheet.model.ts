@@ -1,3 +1,4 @@
+import type { RollBonus, RollModeSource } from './situation.model';
 import type { AbilityCode, ChoiceKind } from './characters.model';
 
 export type SkillCode =
@@ -54,6 +55,9 @@ export interface Stat {
   /** what gives advantage / disadvantage */
   advantage?: string[];
   disadvantage?: string[];
+  /** the situation's rows on this roll (Bless's 1d4, Poisoned's disadvantage): not in value, added when rolled */
+  bonuses?: RollBonus[];
+  modes?: RollModeSource[];
 }
 
 export interface SavingThrow extends Stat {
@@ -204,7 +208,8 @@ export interface ConditionalRoll {
 export interface CharacterSheet {
   level: number;
   proficiency_bonus: Stat;
-  abilities: Record<AbilityCode, { score: Stat; modifier: number }>;
+  /** check: a check with the ability (its modifier, and what the situation and feats add) */
+  abilities: Record<AbilityCode, { score: Stat; modifier: number; check?: Stat }>;
   saving_throws: Record<AbilityCode, SavingThrow>;
   skills: Record<SkillCode, Skill>;
   passive: Record<PassiveSkill, Stat>;
@@ -263,26 +268,26 @@ export const SKILLS: { code: SkillCode; name: string }[] = [
   { code: 'survival', name: 'Survival' },
 ];
 
-/** The numbers and rolls a boon or bane can change: the targets go_dnd applies */
+/** The numbers and rolls a boon or bane can change: the targets go_dnd applies (`sheet.ModifierOps`) */
 export const MODIFIER_TARGETS: { target: string; label: string }[] = [
   { target: 'ac', label: 'Armor Class' },
   { target: 'initiative', label: 'Initiative' },
-  { target: 'hp.max', label: 'Max HP' },
-  { target: 'hp.per_level', label: 'HP per level' },
-  { target: 'save.all', label: 'Every saving throw' },
-  ...ABILITIES.map((a) => ({ target: `ability.${a.code}`, label: `${a.name} score` })),
-  ...ABILITIES.map((a) => ({ target: `save.${a.code}`, label: `${a.name} save` })),
-  ...SKILLS.map((s) => ({ target: `skill.${s.code}`, label: s.name })),
-  { target: 'passive.perception', label: 'Passive Perception' },
-  { target: 'passive.investigation', label: 'Passive Investigation' },
-  { target: 'passive.insight', label: 'Passive Insight' },
-  { target: 'speed.walk', label: 'Walking speed' },
-  { target: 'speed.fly', label: 'Flying speed' },
-  { target: 'speed.swim', label: 'Swimming speed' },
-  { target: 'speed.climb', label: 'Climbing speed' },
-  { target: 'sense.darkvision', label: 'Darkvision' },
-  { target: 'spell.dc', label: 'Spell save DC' },
-  { target: 'spell.attack', label: 'Spell attack' },
-  { target: 'attack.melee', label: 'Melee attacks' },
-  { target: 'attack.ranged', label: 'Ranged attacks' },
+  { target: 'hp:max', label: 'Max HP' },
+  { target: 'hp:per_level', label: 'HP per level' },
+  { target: 'saving_throw', label: 'Every saving throw' },
+  ...ABILITIES.map((a) => ({ target: `ability:${a.code}`, label: `${a.name} score` })),
+  ...ABILITIES.map((a) => ({ target: `saving_throw:${a.code}`, label: `${a.name} save` })),
+  ...SKILLS.map((s) => ({ target: `ability_check:${s.code}`, label: s.name })),
+  { target: 'passive:perception', label: 'Passive Perception' },
+  { target: 'passive:investigation', label: 'Passive Investigation' },
+  { target: 'passive:insight', label: 'Passive Insight' },
+  { target: 'speed:walk', label: 'Walking speed' },
+  { target: 'speed:fly', label: 'Flying speed' },
+  { target: 'speed:swim', label: 'Swimming speed' },
+  { target: 'speed:climb', label: 'Climbing speed' },
+  { target: 'sense:darkvision', label: 'Darkvision' },
+  { target: 'spell:dc', label: 'Spell save DC' },
+  { target: 'spell:attack', label: 'Spell attack' },
+  { target: 'attack:melee', label: 'Melee attacks' },
+  { target: 'attack:ranged', label: 'Ranged attacks' },
 ];

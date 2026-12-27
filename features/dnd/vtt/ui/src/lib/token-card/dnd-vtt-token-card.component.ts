@@ -2,6 +2,7 @@ import { NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { form, FormField, FormRoot, required, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -12,6 +13,7 @@ import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { VttToken } from '@ttrpg-ui/shared/vtt/models';
 import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
+import { DndSheetDeathSavesComponent } from '@ttrpg-ui/features/dnd/sheet/ui';
 import { canEditPlay, playHealth, playTarget, sheetLink } from '../play';
 import { DndVttSwatchComponent } from '../swatch/dnd-vtt-swatch.component';
 
@@ -37,8 +39,8 @@ export interface DndVttPassage {
 /**
  * The clicked token's frame, docked in the corner like a game's target frame: its portrait and name, hit
  * points (numbers for the DM and whoever plays it, the cue or a locked bar for others), AC and the sheet's
- * numbers for whoever may see them, death saves while down, concentration, and the quick actions: damage,
- * heal, undo, temporary hit points. Its statuses show as squares; adding one is the add-status dialog
+ * numbers for whoever may see them, death saves while down (Roll, Stabilize, Revive), concentration and the save
+ * damage called for, and the quick actions: damage (a critical hit's while down), heal, undo, temporary hit points. Its statuses show as squares; adding one is the add-status dialog
  * (statusAdd), and the status panel lists them with Remove (statusesOpen). The token's own HUD is drawn on
  * the canvas (DND_VTT_SYSTEM.look).
  */
@@ -46,10 +48,12 @@ export interface DndVttPassage {
   selector: 'lib-dnd-vtt-token-card',
   imports: [
     VttPanelFrameComponent,
+    DndSheetDeathSavesComponent,
     DndVttSwatchComponent,
     FormField,
     FormRoot,
     MatButtonModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -97,6 +101,10 @@ export class DndVttTokenCardComponent {
   readonly healthChange = output<{ target: Target; change: DndVttModels.Vtt.DndHealthChange }>();
   readonly undo = output<Target>();
   readonly concentrationDrop = output<string>();
+  /** a character's death save, or the concentration save damage called for */
+  readonly saveRoll = output<{ characterId: string; save: 'death' | 'concentration'; dc?: number }>();
+  /** a dead character's id: back with 1 hit point */
+  readonly revive = output<string>();
   /** open the add-status dialog for this token */
   readonly statusAdd = output<void>();
   /** open the token's status list beside the frame */
@@ -107,8 +115,8 @@ export class DndVttTokenCardComponent {
   readonly statBlockOpen = output<string>();
 
   protected readonly exhaustionLevels = [0, 1, 2, 3, 4, 5, 6];
-  protected readonly saveKinds = ['successes', 'failures'] as const;
-  protected readonly pips = [1, 2, 3];
+  /** the next damage is a critical hit's (two death save failures), offered while a character is down */
+  protected readonly critical = signal(false);
 
   protected readonly isCharacter = computed(() => this.token().data.kind === 'character');
 
@@ -200,7 +208,9 @@ export class DndVttTokenCardComponent {
   private applyHit(kind: 'damage' | 'heal'): void {
     const amount = this.hit().amount;
     if (this.busy() || amount === null) return;
-    this.change(kind === 'damage' ? { damage: amount } : { heal: amount });
+    const critical = kind === 'damage' && this.critical() && !!this.health()?.death_saves;
+    this.change(kind === 'damage' ? { damage: amount, ...(critical ? { critical } : {}) } : { heal: amount });
+    this.critical.set(false);
     this.hit.set({ amount: null });
     this.hitForm().reset();
   }
@@ -220,11 +230,20 @@ export class DndVttTokenCardComponent {
     this.change({ exhaustion: level });
   }
 
-  /** a pip clicked: up to it, or one fewer when it's the last one set */
-  protected onDeathSave(kind: 'successes' | 'failures', pip: number): void {
-    const now = this.health()?.death_saves?.[kind] ?? 0;
-    const next = now === pip ? pip - 1 : pip;
-    this.change(kind === 'successes' ? { death_successes: next } : { death_failures: next });
+  /** a pip set, or Stabilize */
+  protected onDeathSaves(change: DndVttModels.Vtt.DndHealthChange): void {
+    this.change(change);
+  }
+
+  protected onSave(save: 'death' | 'concentration'): void {
+    const characterId = this.token().data.characterId;
+    const dc = this.health()?.concentration_save_dc;
+    if (characterId) this.saveRoll.emit({ characterId, save, ...(dc ? { dc } : {}) });
+  }
+
+  protected onRevive(): void {
+    const id = this.token().data.characterId;
+    if (id) this.revive.emit(id);
   }
 
   protected onDropConcentration(): void {

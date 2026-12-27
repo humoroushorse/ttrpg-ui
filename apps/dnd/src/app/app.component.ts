@@ -15,8 +15,11 @@ import { SharedSidenavNavComponent } from '@ttrpg-ui/shared/sidenav/ui';
 // type only, on its own line: a value import beside it would keep the deferred component in the start-up bundle
 import type { SharedSidenavRouterItem } from '@ttrpg-ui/shared/sidenav/ui';
 import { AppAccountMenuComponent } from './account-menu/app-account-menu.component';
+import { SharedPwaService } from '@ttrpg-ui/shared/pwa/data-access';
+import { SharedOfflineBannerComponent } from '@ttrpg-ui/shared/pwa/ui';
 @Component({
   imports: [
+    SharedOfflineBannerComponent,
     RouterModule,
     // the next three are used only in @defer blocks, so they load after start-up
     SharedSidenavNavComponent,
@@ -34,6 +37,8 @@ import { AppAccountMenuComponent } from './account-menu/app-account-menu.compone
 })
 export class AppComponent {
   public readonly sharedThemeService = inject(SharedThemeService);
+  /** the offline banner's */
+  protected readonly pwa = inject(SharedPwaService);
 
   private readonly sharedCoreService = inject(SharedCoreService);
 

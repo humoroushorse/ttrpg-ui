@@ -30,6 +30,9 @@
       </mat-form-field>
       <button mat-stroked-button type="submit" [disabled]="busy()">Damage</button>
       <button mat-stroked-button type="button" [disabled]="busy()" (click)="onHeal()">Heal</button>
+      @if (down()) {
+        <mat-checkbox [checked]="critical()" (change)="critical.set($event.checked)">Critical hit</mat-checkbox>
+      }
     </form>
     <mat-form-field class="dnd-sheet-health-field">
       <mat-label>Temp HP</mat-label>
@@ -38,28 +41,23 @@
     </mat-form-field>
   </div>
   @if (deathSaves(); as saves) {
-    <div class="dnd-sheet-health-row" role="group" aria-label="Death saves">
-      <span class="g-text-label">Death saves</span>
-      @for (kind of saveKinds; track kind) {
-        <span class="dnd-sheet-health-pips">
-          <span class="g-text-body-sm">{{ kind === 'successes' ? 'Successes' : 'Failures' }}</span>
-          @for (pip of pips; track pip) {
-            @let label = pipLabel(kind, pip);
-            <button
-              mat-icon-button
-              type="button"
-              [class]="kind === 'successes' ? 'g-color-success' : 'g-color-error'"
-              [attr.aria-pressed]="saves[kind] >= pip"
-              [matTooltip]="label"
-              [attr.aria-label]="label"
-              [disabled]="busy()"
-              (click)="onDeathSave(kind, pip)"
-            >
-              <mat-icon>{{ saves[kind] >= pip ? 'circle' : 'radio_button_unchecked' }}</mat-icon>
-            </button>
-          }
-        </span>
-      }
+    <lib-dnd-sheet-death-saves
+      [saves]="saves"
+      [editable]="true"
+      [canRevive]="canRevive()"
+      [busy]="busy()"
+      (savesChange)="healthChange.emit($event)"
+      (roll)="rollSave.emit('death')"
+      (stabilize)="healthChange.emit({ stable: true })"
+      (revive)="revive.emit()"
+    />
+  }
+  @if (state.concentration_save_dc; as dc) {
+    <div class="dnd-sheet-health-row">
+      <span class="g-text-body">Concentration save: DC {{ dc }}</span>
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="rollSave.emit('concentration')">
+        Roll
+      </button>
     </div>
   }
 </section>

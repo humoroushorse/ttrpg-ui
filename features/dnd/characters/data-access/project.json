@@ -8,6 +8,14 @@
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "tsConfig": "features/dnd/characters/data-access/tsconfig.spec.json",
+        "buildTarget": "dnd:build:development",
+        "watch": false
+      }
     }
   }
 }

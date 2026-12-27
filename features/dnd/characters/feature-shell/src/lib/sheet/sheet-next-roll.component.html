@@ -10,6 +10,25 @@
       <mat-button-toggle value="advantage">Advantage</mat-button-toggle>
       <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
     </mat-button-toggle-group>
+    @if (rolls.target(); as target) {
+      @let realDice = target.dice === 'players';
+      @if (target.canSetDice) {
+        <!-- with no campaign, the character's own: the campaign's decides in one -->
+        <mat-button-toggle-group
+          hideSingleSelectionIndicator
+          aria-label="Dice"
+          [value]="target.dice"
+          (change)="rolls.setDice($event.value)"
+        >
+          <mat-button-toggle value="app">The app rolls</mat-button-toggle>
+          <mat-button-toggle value="players">I roll real dice</mat-button-toggle>
+        </mat-button-toggle-group>
+      } @else if (target.campaignId) {
+        <p class="g-text-body-sm m-0">Dice: the campaign's ({{ realDice ? 'real dice' : 'the app rolls' }})</p>
+      } @else {
+        <p class="g-text-body-sm m-0">Dice: {{ realDice ? 'real dice' : 'the app rolls' }}</p>
+      }
+    }
     <!-- a table without the app's dice: the roll buttons say what to add -->
     <mat-slide-toggle [checked]="rolls.showModifiers()" (change)="rolls.setShowModifiers($event.checked)">
       Show modifiers instead of rolling

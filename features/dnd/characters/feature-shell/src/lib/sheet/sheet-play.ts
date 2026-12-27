@@ -5,8 +5,10 @@ import { Observable, tap, throwError } from 'rxjs';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { newId } from '@ttrpg-ui/shared/vtt/util';
-import { DndCharacterPlayApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
+import { DndCharacterPlayApiService, DndOfflineCopies } from '@ttrpg-ui/features/dnd/characters/data-access';
+import { SharedPwaService } from '@ttrpg-ui/shared/pwa/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
+import { DndSheetRollPromptService } from '@ttrpg-ui/features/dnd/sheet/ui';
 import { DndSheetRolls } from './sheet-rolls';
 
 /** a command the sheet sends for its character (a ping is the map's) */
@@ -76,6 +78,9 @@ export class DndSheetPlay {
   private readonly rolls = inject(DndSheetRolls);
   private readonly notifications = inject(SharedNotificationService);
   private readonly announcer = inject(LiveAnnouncer);
+  private readonly prompts = inject(DndSheetRollPromptService);
+  private readonly copies = inject(DndOfflineCopies);
+  private readonly pwa = inject(SharedPwaService);
 
   /** the same values are the same target: the card isn't read again for them */
   readonly target = signal<SheetPlayTarget | null>(null, {
@@ -94,9 +99,11 @@ export class DndSheetPlay {
   private readonly cardResource = rxResource({
     params: () => {
       const characterId = this.target()?.characterId;
-      return characterId ? { characterId, changed: this.rolls.changed(), reads: this.reads() } : undefined;
+      return characterId
+        ? { characterId, changed: this.rolls.changed(), reads: this.reads(), revision: this.copies.revision() }
+        : undefined;
     },
-    stream: ({ params }) => this.api.play(params.characterId),
+    stream: ({ params }) => this.copies.withCopy(params.characterId, 'card', this.api.play(params.characterId)),
   });
   /** kept on screen while it's read again */
   private readonly shownCard = linkedSignal<{ value: Card | null; loading: boolean }, Card | null>({
@@ -109,8 +116,8 @@ export class DndSheetPlay {
   /** null while it first loads, or when the viewer may not read it (a party member's shared sheet) */
   readonly card = this.shownCard.asReadonly();
   readonly health = computed(() => this.card()?.health ?? null);
-  /** the viewer may change its hit points and effects (the card says), at its current level */
-  readonly editable = computed(() => !!this.card()?.can_edit && !!this.target()?.atCurrentLevel);
+  /** the viewer may change its hit points and effects (the card says), at its current level, while online */
+  readonly editable = computed(() => !!this.card()?.can_edit && !!this.target()?.atCurrentLevel && this.pwa.online());
   /** a change of the card's (hit points, effects) is on its way */
   readonly busy = signal(false);
   private readonly lastChange = signal<SheetChange | null>(null);
@@ -152,7 +159,11 @@ export class DndSheetPlay {
       hp_temp: before.hp_temp ?? 0,
       exhaustion: before.exhaustion,
       ...(before.death_saves
-        ? { death_successes: before.death_saves.successes, death_failures: before.death_saves.failures }
+        ? {
+            death_successes: before.death_saves.successes,
+            death_failures: before.death_saves.failures,
+            ...(before.death_saves.stable ? { stable: true } : {}),
+          }
         : {}),
     };
     this.run({ type: 'health.update', character_id: characterId, ...change }, { what: healthWhat(change), reverse });
@@ -186,6 +197,49 @@ export class DndSheetPlay {
         reverse: { type: 'effect.add', character_id: characterId, ...effectFieldsOf(effect) },
       },
     );
+  }
+
+  /** a death save, or the concentration save damage called for; with real dice, its total asked for first */
+  rollSave(save: 'death' | 'concentration'): void {
+    const characterId = this.target()?.characterId;
+    if (!characterId || this.busy()) return;
+    const body: Body = {
+      type: 'save.roll',
+      character_id: characterId,
+      save,
+      ...this.rolls.choices.request(characterId, true),
+    };
+    const sent = (result: Result): void => {
+      this.rolls.choices.rolled(characterId, true);
+      if (result.entry) this.rolls.lastRoll.set(result.entry);
+    };
+    if (!this.rolls.realDice()) {
+      this.busy.set(true);
+      this.command(body).subscribe({
+        next: (result) => {
+          this.busy.set(false);
+          sent(result);
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.notifications.open({ message: `Couldn't roll: ${getErrorMessage(error)}`, state: 'error' }).subscribe();
+        },
+      });
+      return;
+    }
+    const dc = this.health()?.concentration_save_dc;
+    this.prompts.openTotal({
+      title: save === 'death' ? 'Death save' : `Concentration save (DC ${dc ?? '?'})`,
+      d20: true,
+      save: true,
+      send: (entered) => this.command(entered ? { ...body, entered } : body).pipe(tap(sent)),
+    });
+  }
+
+  /** a dead character back with 1 hit point */
+  revive(): void {
+    const characterId = this.target()?.characterId;
+    if (characterId) this.run({ type: 'health.revive', character_id: characterId }, null, 'Back with 1 hit point');
   }
 
   /** the table's health.undo in a campaign; with none, the last change made here put back */

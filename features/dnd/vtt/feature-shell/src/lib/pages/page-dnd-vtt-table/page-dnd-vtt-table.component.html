@@ -428,6 +428,8 @@
         (healthChange)="store.updateHealth($event.target, $event.change)"
         (undo)="store.undoHealth($event)"
         (concentrationDrop)="store.dropConcentration($event)"
+        (saveRoll)="tableDice.rollSave($event.characterId, $event.save, $event.dc)"
+        (revive)="store.revive($event)"
         (statusAdd)="openAddEffect(token.id)"
         (statusesOpen)="statusOpen.set(true)"
         (badgePickChange)="settings.setTokenBadges(token.id, $event)"

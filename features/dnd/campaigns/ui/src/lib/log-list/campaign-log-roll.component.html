@@ -5,41 +5,98 @@
     <span class="g-text-label-sm dnd-log-roll-kind">{{ roll.kindLabel }}</span>
   }
 </p>
-<p class="g-text-label-sm m-0" aria-hidden="true">Rolled {{ roll.rolled }}</p>
+@if (!roll.entered && !roll.autoFail) {
+  <p class="g-text-label-sm m-0" aria-hidden="true">Rolled {{ roll.rolled }}</p>
+}
 @for (reason of roll.entry.payload.mode_reasons ?? []; track reason) {
   <p class="g-text-label-sm m-0">{{ reason }}</p>
+}
+@if (roll.offline) {
+  <p class="g-text-label-sm g-color-warning m-0">
+    Rolled offline{{ roll.offlineAsOf ? ': as of ' + (roll.offlineAsOf | sharedDate: 'shortTime') : '' }}
+  </p>
+}
+@if (roll.entry.payload.result; as result) {
+  <!-- what a save the game asked for did: "Two failures", "Stable", "Lost Bless" -->
+  <p class="g-text-body-sm m-0">{{ result }}</p>
 }
 @if (roll.entry.payload.skipped?.length) {
   <p class="g-text-label-sm m-0">Skipped: {{ roll.entry.payload.skipped?.join(', ') }}</p>
 }
 <!-- the body says it all for screen readers; the row is what's seen -->
 <p class="cdk-visually-hidden">{{ roll.entry.body }}</p>
-<div class="dnd-log-roll-row g-text-body" aria-hidden="true">
-  @for (term of roll.terms; track $index) {
-    @if (term.sign) {
-      <span>{{ term.sign }}</span>
+@if (roll.autoFail; as why) {
+  <p class="g-text-body m-0" aria-hidden="true">
+    <strong class="g-color-error">Failed</strong> automatically ({{ why }})
+  </p>
+} @else if (roll.entered; as entered) {
+  <div class="dnd-log-roll-row g-text-body">
+    <span aria-hidden="true">{{ roll.rolled }} =</span>
+    <strong
+      aria-hidden="true"
+      [class.g-color-success]="roll.natural === 'crit'"
+      [class.g-color-error]="roll.natural === 'fumble'"
+      >{{ entered.outcome ?? roll.total }}</strong
+    >
+    @if (roll.natural === 'crit') {
+      <span class="g-text-label-sm g-color-success" aria-hidden="true">Nat 20</span>
+    } @else if (roll.natural === 'fumble') {
+      <span class="g-text-label-sm g-color-error" aria-hidden="true">Nat 1</span>
     }
-    @for (die of term.dice; track $index) {
-      @if (die.dropped) {
-        <s class="dnd-log-die dnd-log-dropped">{{ die.value }}</s>
-      } @else {
-        <span class="dnd-log-die">{{ die.value }}</span>
+    <span class="g-text-label-sm" aria-hidden="true">Real dice</span>
+    @if (entered.range.length) {
+      @let rangeLabel = rangeShown() ? "Hide the roll's range" : "Show the roll's range";
+      <button
+        mat-icon-button
+        type="button"
+        class="dnd-log-range"
+        [matTooltip]="rangeLabel"
+        [attr.aria-label]="rangeLabel"
+        [attr.aria-expanded]="rangeShown()"
+        (click)="rangeShown.set(!rangeShown())"
+      >
+        <mat-icon>{{ entered.note ? 'warning' : 'help_outline' }}</mat-icon>
+      </button>
+    }
+  </div>
+  @if (entered.note) {
+    <p class="g-text-label-sm g-color-warning m-0">{{ entered.note }}</p>
+  }
+  @if (rangeShown()) {
+    <ul class="dnd-log-breakdown g-text-label-sm">
+      @for (line of entered.range; track line) {
+        <li>{{ line }}</li>
+      }
+    </ul>
+  }
+} @else {
+  <div class="dnd-log-roll-row g-text-body" aria-hidden="true">
+    @for (term of roll.terms; track $index) {
+      @if (term.sign) {
+        <span>{{ term.sign }}</span>
+      }
+      @for (die of term.dice; track $index) {
+        @if (die.dropped) {
+          <s class="dnd-log-die dnd-log-dropped">{{ die.value }}</s>
+        } @else {
+          <span class="dnd-log-die">{{ die.value }}</span>
+        }
+      }
+      @if (term.value !== null) {
+        <span>{{ term.value }}</span>
       }
     }
-    @if (term.value !== null) {
-      <span>{{ term.value }}</span>
+    <span>=</span>
+    <strong [class.g-color-success]="roll.natural === 'crit'" [class.g-color-error]="roll.natural === 'fumble'">{{
+      roll.total
+    }}</strong>
+    @if (roll.natural === 'crit') {
+      <span class="g-text-label-sm g-color-success">Nat 20</span>
+    } @else if (roll.natural === 'fumble') {
+      <span class="g-text-label-sm g-color-error">Nat 1</span>
     }
-  }
-  <span>=</span>
-  <strong [class.g-color-success]="roll.natural === 'crit'" [class.g-color-error]="roll.natural === 'fumble'">{{
-    roll.total
-  }}</strong>
-  @if (roll.natural === 'crit') {
-    <span class="g-text-label-sm g-color-success">Nat 20</span>
-  } @else if (roll.natural === 'fumble') {
-    <span class="g-text-label-sm g-color-error">Nat 1</span>
-  }
-</div>
+  </div>
+}
 @let toggleLabel = expanded() ? 'Hide where it came from' : 'Show where it came from';
 <button
   mat-icon-button

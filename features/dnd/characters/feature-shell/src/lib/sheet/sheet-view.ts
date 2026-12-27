@@ -42,7 +42,12 @@ export const viewOf = (sheet: Sheet, character: Character) => {
       ...sheet.abilities[a.code],
       modifierText: signed(sheet.abilities[a.code].modifier),
     })),
-    saves: ABILITIES.map((a) => ({ ...a, stat: sheet.saving_throws[a.code] })),
+    // fails: what fails it without a roll (Paralyzed), or empty
+    saves: ABILITIES.map((a) => ({
+      ...a,
+      stat: sheet.saving_throws[a.code],
+      fails: sheet.saving_throws[a.code]?.modes?.find((m) => m.mode === 'fail')?.label ?? '',
+    })),
     skills: SKILLS.map((s) => ({ ...s, stat: sheet.skills[s.code] })).filter((s) => s.stat),
     speeds: Object.entries(sheet.speed).map(([kind, stat]) => ({ label: `${titleWords(kind)} speed`, stat })),
     senses: Object.entries(sheet.senses).map(([kind, stat]) => ({ label: titleWords(kind), stat })),
