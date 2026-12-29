@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
-import { DndRollSituationComponent } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndNextRollComponent, DndRollSituationComponent } from '@ttrpg-ui/features/dnd/play/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 type Situation = DndCharacterModels.Situation.RollSituation;
 type AlwaysOnSwitch = DndCharacterModels.Situation.AlwaysOnSwitch;
@@ -14,7 +13,7 @@ type AlwaysOnSwitch = DndCharacterModels.Situation.AlwaysOnSwitch;
  */
 @Component({
   selector: 'lib-dnd-vtt-rolls-panel',
-  imports: [DndRollSituationComponent, MatButtonToggleModule, MatProgressBarModule, VttPanelFrameComponent],
+  imports: [DndNextRollComponent, DndRollSituationComponent, MatProgressBarModule, VttPanelFrameComponent],
   templateUrl: './dnd-vtt-rolls-panel.component.html',
   styleUrl: './dnd-vtt-rolls-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,5 +1,5 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Cell, VttArea, VttToken, VttToolId } from '@ttrpg-ui/shared/vtt/models';
 import { cellId, runsOf } from '@ttrpg-ui/shared/vtt/util';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
@@ -7,6 +7,7 @@ import { distanceFeet, DndVttTableStore, footprint } from '@ttrpg-ui/features/dn
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import type { DndVttSummonView } from '@ttrpg-ui/features/dnd/table-panels/ui';
 import { TableCasts } from './table-casts';
+import { PlacementSession } from './placement-session';
 
 type Spell = DndVttModels.Summons.VttSpellSummons;
 type Creature = DndVttModels.Summons.DndSummonCreature;
@@ -41,7 +42,7 @@ const placeOf = (cell: Cell) => `row ${Math.floor(cell.y) + 1}, column ${Math.fl
 /**
  * Summoning (docs/vtt/lld-dnd.md, "Spells tab and cast areas"): a spell's creatures, or any creature, put down one at
  * a time as a character's summons, from the summon panel. The current creature follows the cursor (the summon tool,
- * table-summon.tool.ts) and stays current after each; "Next: 3 of 8" counts a spell's.
+ * table-cell-preview.tool.ts) and stays current after each; "Next: 3 of 8" counts a spell's.
  */
 @Injectable()
 export class TableSummons {
@@ -49,12 +50,15 @@ export class TableSummons {
   private readonly casts = inject(TableCasts);
   private readonly announcer = inject(LiveAnnouncer);
   private readonly notifications = inject(SharedNotificationService);
-  readonly summoning = signal<Summoning | null>(null);
+  readonly session: PlacementSession<Summoning> = new PlacementSession<Summoning>({
+    tool: SUMMON_TOOL,
+    cursorStart: (): Cell | null => this.caster()?.cell ?? null,
+    cursorLabel: (): string => this.cursorLabel(),
+    place: (at) => this.place(at),
+    escape: () => this.done(),
+  });
+  readonly summoning = this.session.current;
   private readonly search = signal('');
-  private readonly cursor = signal<Cell | null>(null);
-  /** clears the summon tool's preview, as summoning ends without the pointer moving (Esc) */
-  clearPreview: (() => void) | null = null;
-  private toolBefore: VttToolId = 'select';
 
   private readonly option = computed(() => {
     const summoning = this.summoning();
@@ -78,8 +82,8 @@ export class TableSummons {
     return { next: summoning.placed.length + 1, count: option.count, upTo: option.up_to };
   });
   private readonly cursorPreview = computed(() => {
-    const cell = this.cursor();
-    return cell ? this.previewAt({ x: cell.x + 0.5, y: cell.y + 0.5 }) : null;
+    const at = this.session.cursorAt();
+    return at ? this.previewAt(at) : null;
   });
   /** the keyboard's ghost, drawn as an area (the mouse's is the summon tool's preview) */
   readonly cursorArea = computed<VttArea | null>(() => {
@@ -89,7 +93,7 @@ export class TableSummons {
     return { id: 'summon', runs, tone: preview.warning ? 'bad' : 'primary', muted: true };
   });
   readonly cursorLabel = computed(() => {
-    const cell = this.cursor();
+    const cell = this.session.cursor();
     const preview = this.cursorPreview();
     return cell ? `${placeOf(cell)}${preview ? `; ${this.describe(preview)}` : ''}` : 'Arrow keys move the cursor';
   });
@@ -122,14 +126,6 @@ export class TableSummons {
     };
   });
 
-  constructor() {
-    // another tool picked: summoning stops
-    effect(() => {
-      const tool = this.store.tool();
-      if (tool !== SUMMON_TOOL && untracked(this.summoning)) untracked(() => this.end(false));
-    });
-  }
-
   /** The Spells tab's Summon: what the spell can summon; one creature alone goes straight on the cursor */
   start(spell: DndVttModels.Casts.DndCastSpell): void {
     this.store.loadSpellSummons(spell.id, (summons) => {
@@ -148,7 +144,7 @@ export class TableSummons {
   startCreature(at: Cell | null = null): void {
     this.store.searchSummonCreatures('');
     this.begin(null, null, null);
-    if (at) this.cursor.set({ x: Math.floor(at.x), y: Math.floor(at.y) });
+    if (at) this.session.cursor.set({ x: Math.floor(at.x), y: Math.floor(at.y) });
   }
 
   /** The frame's "<Name>'s summon": the character controlling a token, when it's another's */
@@ -269,42 +265,13 @@ export class TableSummons {
     this.store.summon({ name, controllerCharacterId: controllerId, sizeCells });
   }
 
-  /** The panel's cell cursor: it starts on the caster, or the scene's middle */
-  moveCursor(step: Cell): void {
-    const scene = this.store.scene();
-    if (!scene) return;
-    const caster = this.caster();
-    const cursor = this.cursor();
-    const from = cursor ??
-      caster?.cell ?? { x: Math.floor(scene.widthCells / 2), y: Math.floor(scene.heightCells / 2) };
-    const next = cursor
-      ? {
-          x: Math.min(Math.max(from.x + step.x, 0), scene.widthCells - 1),
-          y: Math.min(Math.max(from.y + step.y, 0), scene.heightCells - 1),
-        }
-      : { x: Math.floor(from.x), y: Math.floor(from.y) };
-    this.cursor.set(next);
-    void this.announcer.announce(this.cursorLabel(), 'polite');
-  }
-
-  cursorPlace(): void {
-    const cell = this.cursor();
-    if (!cell) this.moveCursor({ x: 0, y: 0 });
-    else this.place({ x: cell.x + 0.5, y: cell.y + 0.5 });
-  }
-
-  /** Esc from the map: summoning stops, keeping those put down */
-  onKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && !event.defaultPrevented && this.summoning()) this.done();
-  }
-
   done(): void {
     const summoning = this.summoning();
     const progress = this.progress();
     if (summoning && progress && summoning.placed.length < progress.count) {
       void this.announcer.announce(`Stopped at ${summoning.placed.length} of ${progress.count}`, 'polite');
     }
-    this.end(true);
+    this.session.end(true);
   }
 
   private placed(creature: Creature, name: string): void {
@@ -316,7 +283,7 @@ export class TableSummons {
     void this.announcer.announce(`${name} put down`, 'polite');
     if (option && placed.length >= option.count) {
       void this.announcer.announce(`All ${option.count} put down`, 'polite');
-      this.end(true);
+      this.session.end(true);
     }
   }
 
@@ -334,22 +301,11 @@ export class TableSummons {
   }
 
   private begin(spell: Spell | null, rangeFeet: number | null, current: Creature | null): void {
-    if (!this.summoning()) this.toolBefore = this.store.tool();
     const caster = this.caster();
     const own = caster?.data.characterId ?? caster?.data.controllerCharacterId ?? null;
     const gm = this.store.role() === 'gm';
     const controllerId = own ?? (gm ? null : (this.store.mine()[0]?.id ?? null));
     this.search.set('');
-    this.cursor.set(null);
-    this.summoning.set({ spell, rangeFeet, option: 0, current, placed: [], controllerId });
-    this.store.setTool(SUMMON_TOOL);
-  }
-
-  private end(restoreTool: boolean): void {
-    this.clearPreview?.();
-    this.summoning.set(null);
-    this.cursor.set(null);
-    if (restoreTool && this.store.tool() === SUMMON_TOOL)
-      this.store.setTool(this.toolBefore === SUMMON_TOOL ? 'select' : this.toolBefore);
+    this.session.begin({ spell, rangeFeet, option: 0, current, placed: [], controllerId });
   }
 }

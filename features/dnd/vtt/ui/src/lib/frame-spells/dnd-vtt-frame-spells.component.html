@@ -3,7 +3,7 @@
   @if (hasSlots()) {
     <div class="dnd-vtt-frame-spells-slots">
       <span class="g-text-label">Spell slots</span>
-      <lib-dnd-vtt-slot-pips [card]="card()" [busy]="busy()" (slotsChange)="onSlots($event)" />
+      <lib-dnd-slot-pips [card]="card()" [busy]="busy()" (slotsChange)="onSlots($event)" />
       <div class="dnd-vtt-frame-spells-row">
         <button
           mat-button

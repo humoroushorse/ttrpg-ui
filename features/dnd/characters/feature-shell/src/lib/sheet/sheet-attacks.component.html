@@ -13,7 +13,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (attack of attacks; track $index) {
+          @for (attack of attacks; track attack.key) {
             <tr role="row">
               <td role="cell" class="g-table-reflow-full g-text-body-strong">{{ attack.name }}</td>
               <td role="cell">
@@ -21,7 +21,7 @@
                 <lib-dnd-sheet-stat [stat]="attack.bonus" [label]="attack.name + ' attack'" [bonus]="true" />
                 <lib-dnd-sheet-roll-button
                   kind="attack"
-                  [attack]="attack.name"
+                  [attack]="attack"
                   [label]="'Roll ' + attack.name + ' attack'"
                 />
               </td>
@@ -29,8 +29,7 @@
                 <span class="g-table-reflow-label" aria-hidden="true">Damage</span>{{ attack.damage }}
                 <lib-dnd-sheet-roll-button
                   kind="damage"
-                  [attack]="attack.name"
-                  [damageRoll]="attack.damage_roll"
+                  [attack]="attack"
                   [label]="'Roll ' + attack.name + ' damage'"
                 />
               </td>
@@ -42,7 +41,7 @@
     </div>
   } @else {
     <ul class="sheet-attacks-list">
-      @for (attack of attacks; track $index) {
+      @for (attack of attacks; track attack.key) {
         <li class="sheet-attack">
           <div class="sheet-attack-head">
             <span class="g-text-body-strong">{{ attack.name }}</span>
@@ -55,7 +54,7 @@
                 <lib-dnd-sheet-stat [stat]="attack.bonus" [label]="attack.name + ' attack'" [bonus]="true" />
                 <lib-dnd-sheet-roll-button
                   kind="attack"
-                  [attack]="attack.name"
+                  [attack]="attack"
                   [label]="'Roll ' + attack.name + ' attack'"
                 />
               </dd>
@@ -66,8 +65,7 @@
                 {{ attack.damage }}
                 <lib-dnd-sheet-roll-button
                   kind="damage"
-                  [attack]="attack.name"
-                  [damageRoll]="attack.damage_roll"
+                  [attack]="attack"
                   [label]="'Roll ' + attack.name + ' damage'"
                 />
               </dd>
@@ -80,8 +78,7 @@
                   <lib-dnd-sheet-roll-button
                     kind="damage"
                     grip="two_handed"
-                    [attack]="attack.name"
-                    [damageRoll]="attack.damage_roll"
+                    [attack]="attack"
                     [label]="'Roll ' + attack.name + ' damage, two-handed'"
                   />
                 </dd>

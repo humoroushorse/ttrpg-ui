@@ -50,8 +50,6 @@ export interface LogDiceTerm {
   label?: string;
 }
 
-/** What a roll entry's payload carries */
-/** What a sheet roll is (go_dnd sheetroll) */
 /** initiative: in a running fight where the character has none yet it becomes its initiative, else a log card */
 export type SheetRollKind = 'attack' | 'damage' | 'save' | 'check' | 'skill' | 'initiative';
 /** A log card's kind: a sheet roll's, or a save the game asked for (save.roll) */
@@ -67,6 +65,7 @@ export type RollAbility = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 /** What a sheet roll came from */
 export interface SheetRollSource {
   character_id: string;
+  /** item:<id> or unarmed; a name in entries from before keys */
   attack?: string;
   ability?: RollAbility;
   skill?: string;
@@ -75,25 +74,22 @@ export interface SheetRollSource {
 }
 
 /**
- * A roll from a character's sheet, built on the server (POST /campaigns/{id}/log/rolls, the table's roll.sheet).
+ * A roll from a character's sheet, built on the server (POST /characters/{id}/rolls, the table's roll.sheet).
  * With parent_entry_id, an attack roll's damage: its character and attack come from that entry.
  */
 export interface SheetRollRequest {
   kind: SheetRollKind;
   character_id?: string;
+  /** item:<id> or unarmed */
   attack?: string;
   ability?: RollAbility;
   skill?: string;
   grip?: RollGrip;
-  /** damage: one of the types the card offers (True Strike: radiant); the weapon's by default */
   damage_type?: string;
   mode?: RollMode;
   parent_entry_id?: string;
-  /** offered bonuses and modes to use, by key (effect:<id>, condition:<code>) */
   use?: string[];
-  /** bonuses and modes to leave off this roll (a player's: only what helps), and exhaustion */
   skip?: string[];
-  /** rolled with real dice (the dice setting's players): what the player rolled */
   entered?: SheetRollEntered;
 }
 /**
@@ -130,8 +126,8 @@ export interface LogRollPayload {
   /** a sheet roll's, or a save the game asked for */
   kind?: LogRollKind;
   sheet?: SheetRollSource;
-  /** an attack's: the damage its card offers, and its damage roll's entry once rolled */
-  damage?: { attack: string; versatile?: boolean; types?: string[] };
+  /** key: none in entries from before keys; variants: the Always on spells that changed the to-hit */
+  damage?: { key?: string; attack: string; versatile?: boolean; types?: string[]; variants?: string[] };
   damage_entry_id?: string;
   /** a damage roll's: the attack it's for, and whether that was a natural 20 */
   parent_entry_id?: string;

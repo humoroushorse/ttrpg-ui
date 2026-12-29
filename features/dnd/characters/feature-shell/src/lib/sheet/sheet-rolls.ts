@@ -1,6 +1,5 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { tap } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
@@ -10,9 +9,9 @@ import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { DndCampaignLogApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
 import {
   buildOfflineRoll,
-  DndCharacterPlayApiService,
   DndOfflineCopies,
   DndRollChoices,
+  DndRollSituation,
   offlineDice,
   offlineEntry,
   OfflineBuilt,
@@ -21,8 +20,8 @@ import {
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { SharedPwaService } from '@ttrpg-ui/shared/pwa/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
-import type { LogDamageRoll } from '@ttrpg-ui/features/dnd/campaigns/ui';
-import { DndSheetRollPromptService, parseDice, sheetRollTitle } from '@ttrpg-ui/features/dnd/sheet/ui';
+import type { LogDamagePick, LogDamageRoll } from '@ttrpg-ui/features/dnd/campaigns/ui';
+import { DndSheetRollPromptService, parseDice, sheetRollTitle } from '@ttrpg-ui/features/dnd/play/ui';
 import { DndSheetPanel } from './sheet-panel';
 import { DndSheetRollPreviewDialogComponent } from './sheet-roll-preview-dialog.component';
 
@@ -45,7 +44,6 @@ export class DndSheetRolls {
   private readonly notifications = inject(SharedNotificationService);
   private readonly storage = inject(SharedLocalStorageService);
   private readonly announcer = inject(LiveAnnouncer);
-  private readonly play = inject(DndCharacterPlayApiService);
   private readonly panel = inject(DndSheetPanel);
   private readonly dialog = inject(MatDialog);
   private readonly prompts = inject(DndSheetRollPromptService);
@@ -88,7 +86,6 @@ export class DndSheetRolls {
   });
   readonly busy = signal(false);
   /** the character's Use and Skip for its next roll */
-  readonly shownChoices = computed(() => this.choices.of(this.roller()));
 
   /** a roll button shows what to add instead of rolling */
   readonly showModifiers = signal(this.storage.getPersistent<boolean>(SHOW_KEY) === true);
@@ -97,43 +94,24 @@ export class DndSheetRolls {
   readonly changed = signal(0);
   /** set by what shows the situation (the header's button, at idle; the Rolls tab), so the page's requests go first */
   readonly situationWanted = signal(false);
-  /** "Affecting your rolls", read again after each roll and effect change (a spent die, Bless ended) */
-  readonly situation = rxResource({
-    params: () => {
-      const characterId = this.roller();
-      return characterId && this.situationWanted() ? { characterId, changed: this.changed() } : undefined;
-    },
-    stream: ({ params }) =>
-      this.copies.withCopy(params.characterId, 'situation', this.play.situation(params.characterId)),
-  });
-  /** how many things change the next rolls: bonuses, conditions' modes, exhaustion */
-  readonly situationCount = computed(() => {
-    if (!this.situation.hasValue()) return 0;
-    const situation = this.situation.value();
-    return situation.bonuses.length + situation.modes.length;
-  });
+  /** "Affecting your rolls", read again after each roll and change to its play (a spent die, Bless ended) */
+  readonly situation = inject(DndRollSituation);
   /** set by the page: the sheet again, after an Always on switch changes its attack rows (True Strike) */
   reloadSheet: () => void = () => undefined;
   /** the last roll made from this page, for the Rolls tab */
   readonly lastRoll = signal<Entry | null>(null);
+
+  constructor() {
+    this.situation.follow(this.roller, this.situationWanted, this.changed);
+  }
 
   setShowModifiers(show: boolean): void {
     this.showModifiers.set(show);
     this.storage.setPersistent(SHOW_KEY, show);
   }
 
-  toggleUse(key: string): void {
-    const characterId = this.roller();
-    if (characterId) this.choices.toggleUse(characterId, key);
-  }
-
-  toggleSkip(key: string): void {
-    const characterId = this.roller();
-    if (characterId) this.choices.toggleSkip(characterId, key);
-  }
-
   /** `attack`: the attack whose damage it is, for the real-dice prompt's title */
-  roll(request: Request, attack?: string): void {
+  roll(request: Request, attackName?: string): void {
     const sheetId = this.target()?.characterId;
     const characterId = this.roller() ?? undefined;
     if (!sheetId || this.busy() || (!request.parent_entry_id && !characterId)) return;
@@ -153,7 +131,7 @@ export class DndSheetRolls {
       return;
     }
     if (this.realDice()) {
-      this.askTotal(sheetId, body, characterId, sheetRollTitle(request, attack));
+      this.askTotal(sheetId, body, characterId, sheetRollTitle(request, attackName));
       return;
     }
     this.api.characterRoll(sheetId, body, newId()).subscribe({
@@ -194,7 +172,8 @@ export class DndSheetRolls {
   /** offline: built from the stored sheet and situation, rolled here, kept on the device */
   private rollSheetOffline(sheetId: string, request: Request, characterId: string | undefined, d20: boolean): void {
     const stored = this.offlineSheet();
-    const situation = this.situation.hasValue() ? this.situation.value() : null;
+    const resource = this.situation.situation;
+    const situation = resource.hasValue() ? resource.value() : null;
     // an attack card's damage: that attack, critical after its natural 20
     const parent = request.parent_entry_id
       ? this.offlineRolls().find((e) => e.id === request.parent_entry_id)
@@ -266,6 +245,9 @@ export class DndSheetRolls {
     this.announcer.announce(`${entry.payload.purpose ?? 'Roll'}: ${result}`, 'polite');
   }
 
+  rememberDamage(pick: LogDamagePick): void {
+    this.choices.remember(pick.key, pick.grip, pick.damageType);
+  }
   /** an attack card's Roll damage; its grip and damage type are kept for that attack's next one */
   rollDamage(roll: LogDamageRoll): void {
     this.choices.remember(roll.key, roll.grip, roll.damageType);
@@ -276,7 +258,7 @@ export class DndSheetRolls {
         grip: roll.grip,
         ...(roll.damageType ? { damage_type: roll.damageType } : {}),
       },
-      roll.key.slice(roll.key.indexOf(':') + 1),
+      roll.attackName,
     );
   }
 

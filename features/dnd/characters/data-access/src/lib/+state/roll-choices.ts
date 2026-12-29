@@ -1,7 +1,8 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
-type Mode = 'normal' | 'advantage' | 'disadvantage';
-type Grip = 'one_handed' | 'two_handed';
+import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+type Mode = DndCampaignModels.Log.RollMode;
+type Grip = DndCampaignModels.Log.RollGrip;
 /** a character's Use on next roll and Skip next roll, by key (effect:<id>, condition:<code>) */
 export interface RollChoices {
   use: ReadonlySet<string>;

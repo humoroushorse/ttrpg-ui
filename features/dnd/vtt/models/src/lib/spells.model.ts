@@ -2,7 +2,7 @@ import type { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models'
 import type { VttItemOptionSchema, VttItemRechargeSchema } from './items.model';
 import type { DndCastShape } from './area.model';
 import { roundsLeft, type VttEffectDeadlineSchema, type VttEncounterSchema } from './encounter.model';
-import type { DndPlayTarget } from './vtt.model';
+import type { DndPlayTarget } from './vtt-effect-fields.model';
 import type { VttCellRun } from '@ttrpg-ui/shared/vtt/models';
 
 /**
@@ -153,7 +153,7 @@ export interface VttActionItemSchema {
 }
 /** An entry of the lists besides the spells */
 export interface VttActionEntrySchema {
-  /** action:<code>, bonus_action:<code>, attack:<slug>, feature:<slug>, feat:<slug> or item:<id>: the star's key */
+  /** action:<code>, bonus_action:<code>, attack:<attack key>, feature:<slug>, feat:<slug> or item:<id>: the star's key */
   key: string;
   /** action.take's action: a standard action's code, attack, feature or item */
   code: string;
@@ -168,6 +168,8 @@ export interface VttActionEntrySchema {
   rules_html?: string;
   /** its entry in limited_uses */
   limited_key?: string;
+  /** the sheet attack's key */
+  attack?: string;
   item?: VttActionItemSchema;
   /** always false on the sheet */
   favorite: boolean;

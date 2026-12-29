@@ -1,5 +1,5 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Cell, VTT_SYSTEM, VttArea, VttToolId } from '@ttrpg-ui/shared/vtt/models';
 import { cellId, runsOf, shapeRules } from '@ttrpg-ui/shared/vtt/util';
 import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-access';
@@ -21,6 +21,7 @@ import {
 } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import type { DndVttCastView } from '@ttrpg-ui/features/dnd/table-panels/ui';
+import { PlacementSession } from './placement-session';
 
 type Spell = DndVttModels.Casts.DndCastSpellDetail;
 type Option = DndVttModels.Casts.DndCastOption;
@@ -103,22 +104,28 @@ export class TableCasts {
   private readonly announcer = inject(LiveAnnouncer);
   private readonly notifications = inject(SharedNotificationService);
   private readonly storage = inject(SharedLocalStorageService);
-  readonly casting = signal<Casting | null>(null);
+  readonly session: PlacementSession<Casting> = new PlacementSession<Casting>({
+    tool: CAST_TOOL,
+    cursorStart: (): Cell | null => this.caster()?.cell ?? null,
+    cursorLabel: (): string => this.cursorLabel(),
+    place: (at) => this.place(at),
+    escape: () => this.cancel(),
+    onEnd: () => {
+      this.markGhost(null);
+      this.press.set(null);
+    },
+  });
+  readonly casting = this.session.current;
   /**
    * Which way a line, cone or wall not cast from its caster points (radians from pointing right, clockwise), and where
    * a press that's aiming it by dragging started it
    */
   private readonly angle = signal(0);
   private readonly press = signal<Cell | null>(null);
-  /** clears the cast tool's preview, as a cast ends without the pointer moving (Esc) */
-  clearPreview: (() => void) | null = null;
-  /** the cast bar's cell cursor, once its keys are used */
-  private readonly cursor = signal<Cell | null>(null);
   readonly legalOnly = signal(this.storage.getPersistent<boolean>(LEGAL_ONLY_KEY) === true);
   /** the mouse's ghost's tokens, by side: set by the cast tool as it moves, only when they change */
   private readonly pointerMarks = signal<SideCells>(NO_MARKS);
   private pointerKey = '';
-  private toolBefore: VttToolId = 'select';
 
   readonly option = computed(() => {
     const casting = this.casting();
@@ -145,8 +152,8 @@ export class TableCasts {
     return { min: option.resizable ? Math.max(option.minFeet, step) : option.sizeFeet, max: option.sizeFeet, step };
   });
   private readonly cursorPreview = computed(() => {
-    const cell = this.cursor();
-    return cell ? this.previewAt({ x: cell.x + 0.5, y: cell.y + 0.5 }) : null;
+    const at = this.session.cursorAt();
+    return at ? this.previewAt(at) : null;
   });
   /** what the cast bar shows */
   readonly view = computed<DndVttCastView | null>(() => {
@@ -171,7 +178,7 @@ export class TableCasts {
     };
   });
   readonly cursorLabel = computed(() => {
-    const cell = this.cursor();
+    const cell = this.session.cursor();
     const preview = this.cursorPreview();
     return cell ? `${placeOf(cell)}${preview ? `; ${this.describe(preview)}` : ''}` : 'Arrow keys move the cursor';
   });
@@ -194,14 +201,6 @@ export class TableCasts {
       .filter((side) => marks[side].length)
       .map((side) => ({ id: `cast-${side}`, runs: runsOf(new Set(marks[side])), tone: SIDE_TONE[side] }));
   });
-
-  constructor() {
-    // another tool picked: the cast in hand is dropped
-    effect(() => {
-      const tool = this.store.tool();
-      if (tool !== CAST_TOOL && untracked(this.casting)) untracked(() => this.end(false));
-    });
-  }
 
   /** The ghost with the pointer at `at` (cells, fractions kept); null when there's nothing to draw */
   previewAt(at: Cell): DndCastPreview | null {
@@ -380,45 +379,11 @@ export class TableCasts {
       });
     }
     void this.announcer.announce(`${casting.spell.name} put down: ${preview.label}`, 'polite');
-    this.end(true);
-  }
-
-  /** The cast bar's cell cursor: it starts on the caster, or the scene's middle */
-  moveCursor(step: Cell): void {
-    const scene = this.store.scene();
-    if (!scene) return;
-    const caster = this.caster();
-    const from =
-      this.cursor() ??
-      (caster ? caster.cell : { x: Math.floor(scene.widthCells / 2), y: Math.floor(scene.heightCells / 2) });
-    const next = this.cursor()
-      ? {
-          x: Math.min(Math.max(from.x + step.x, 0), scene.widthCells - 1),
-          y: Math.min(Math.max(from.y + step.y, 0), scene.heightCells - 1),
-        }
-      : { x: Math.floor(from.x), y: Math.floor(from.y) };
-    this.cursor.set(next);
-    void this.announcer.announce(this.cursorLabel(), 'polite');
-  }
-
-  /** Space or Enter at the cursor: put it down there */
-  cursorPlace(): void {
-    const cell = this.cursor();
-    if (!cell) {
-      this.moveCursor({ x: 0, y: 0 });
-      return;
-    }
-    this.place({ x: cell.x + 0.5, y: cell.y + 0.5 });
-  }
-
-  /** Esc from the map: the cast in hand is dropped */
-  onKey(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || event.defaultPrevented || !this.casting()) return;
-    this.cancel();
+    this.session.end(true);
   }
 
   cancel(): void {
-    this.end(true);
+    this.session.end(true);
   }
 
   private hint(): string {
@@ -443,13 +408,11 @@ export class TableCasts {
         .subscribe();
       return;
     }
-    if (!this.casting()) this.toolBefore = this.store.tool();
     this.press.set(null);
-    this.cursor.set(null);
     // a cast picked up again points as it did
     const toward = shape?.toward;
     this.angle.set(shape && toward ? Math.atan2(toward[1] - shape.origin[1], toward[0] - shape.origin[0]) : 0);
-    this.casting.set({
+    this.session.begin({
       spell,
       options,
       option,
@@ -458,16 +421,5 @@ export class TableCasts {
       casterTokenId,
       then,
     });
-    this.store.setTool(CAST_TOOL);
-  }
-
-  private end(restoreTool: boolean): void {
-    this.markGhost(null);
-    this.clearPreview?.();
-    this.casting.set(null);
-    this.press.set(null);
-    this.cursor.set(null);
-    if (restoreTool && this.store.tool() === CAST_TOOL)
-      this.store.setTool(this.toolBefore === CAST_TOOL ? 'select' : this.toolBefore);
   }
 }

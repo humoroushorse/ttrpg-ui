@@ -175,6 +175,16 @@ export interface CampaignCharacter {
   issues: CharacterIssue[];
 }
 
+/** GET /campaigns/{id}/gives: what a character the viewer may name as a source gives others */
+export interface CampaignGive {
+  character_id: string;
+  /** class:bard:bardic-inspiration: an effect's feature */
+  feature: string;
+  name: string;
+  /** 1d8 */
+  die: string;
+}
+
 /** GET /campaigns/{id}/characters and the rules preview */
 export interface CampaignCharacterList {
   total_entities_count: number;

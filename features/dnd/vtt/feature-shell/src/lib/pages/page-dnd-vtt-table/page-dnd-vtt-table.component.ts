@@ -101,6 +101,7 @@ import { TableDock } from './table-dock';
 import { tablePageProviders } from './table-page.providers';
 import { DndVttTableTopBarComponent } from './table-top-bar.component';
 import { DndVttTableMessageComponent } from './table-message.component';
+import { tableParty } from './table-party';
 
 /** each zoom button step */
 const ZOOM_STEP = 1.25;
@@ -160,7 +161,7 @@ const ZOOM_STEP = 1.25;
   providers: tablePageProviders(),
   host: {
     '(window:keydown)':
-      'tableCasts.onKey($event); tableSummons.onKey($event); tableLinks.onKey($event); selection.onKey($event); tableMeasure.onKey($event); tableTurn.onKey($event)',
+      'tableCasts.session.onKey($event); tableSummons.session.onKey($event); tableLinks.session.onKey($event); selection.onKey($event); tableMeasure.onKey($event); tableTurn.onKey($event)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -505,7 +506,7 @@ export class PageDndVttTableComponent {
     if (!token) return;
     this.store.select(tokenId);
     this.addEffectDialog
-      .open(token, this.gm(), this.cardFor(token), this.store.characters(), this.store.mine(), {
+      .open(token, this.gm(), this.cardFor(token), tableParty(this.store), {
         encounter: this.store.encounter(),
         tokens: this.store.tokens(),
       })

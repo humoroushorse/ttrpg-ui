@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import { DndNextRollComponent } from '@ttrpg-ui/features/dnd/play/ui';
 import { DndSheetRolls } from './sheet-rolls';
 
 /**
@@ -11,15 +11,11 @@ import { DndSheetRolls } from './sheet-rolls';
  */
 @Component({
   selector: 'lib-dnd-sheet-next-roll',
-  imports: [MatButtonToggleModule, MatSlideToggleModule],
+  imports: [DndNextRollComponent, MatButtonToggleModule, MatSlideToggleModule],
   templateUrl: './sheet-next-roll.component.html',
   styleUrl: './sheet-next-roll.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DndSheetNextRollComponent {
   protected readonly rolls = inject(DndSheetRolls);
-
-  protected set(value: DndCampaignModels.Log.RollMode): void {
-    this.rolls.choices.nextRoll.set(value);
-  }
 }

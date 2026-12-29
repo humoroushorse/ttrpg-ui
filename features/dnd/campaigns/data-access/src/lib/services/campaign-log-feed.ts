@@ -1,15 +1,17 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from './campaigns-api.service';
 import { DndCampaignLogApiService } from './campaign-log-api.service';
-import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
+import { DndCampaignEvents } from './campaign-events';
 
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
 type Filter = DndCampaignModels.Log.LogFilter;
 type LogEvent = DndCampaignModels.Log.CampaignLogEvent;
+const isLogEvent = (event: DndCampaignModels.Events.CampaignStreamEvent): event is LogEvent =>
+  (DndCampaignModels.Log.LOG_EVENT_TYPES as readonly string[]).includes(event.type);
 
 /**
  * A campaign's log away from the table (the sheet's side panel; docs/vtt/lld-dnd.md, "Campaign log"): its campaign
@@ -21,7 +23,7 @@ export class DndCampaignLogFeed {
   private readonly api = inject(DndCampaignLogApiService);
   private readonly campaigns = inject(DndCampaignApiService);
   private readonly notifications = inject(SharedNotificationService);
-  private readonly config = inject(DND_API_CONFIG);
+  private readonly events = inject(DndCampaignEvents);
 
   /** oldest first */
   readonly entries = signal<readonly Entry[]>([]);
@@ -50,11 +52,12 @@ export class DndCampaignLogFeed {
     this.read();
     this.campaigns.getMembers(campaignId).subscribe({ next: (list) => this.members.set(list.entities) });
     let connected = false;
-    this.stream = this.events(campaignId).subscribe({
+    this.stream = this.events.of(campaignId).subscribe({
       next: (event) => {
-        if (event !== 'opened') this.receive(event);
-        else if (connected) this.catchUp();
-        connected = true;
+        if (event === 'opened') {
+          if (connected) this.catchUp();
+          connected = true;
+        } else if (isLogEvent(event)) this.receive(event);
       },
     });
   }
@@ -151,30 +154,6 @@ export class DndCampaignLogFeed {
       const id = event.entry_id;
       if (this.entries().some((e) => e.id === id)) this.deleted.update((ids) => [...ids, id]);
     } else if (event.type === 'log.cleared') this.read();
-  }
-
-  /** the campaign's stream, its log events only; `opened` each time it connects */
-  private events(campaignId: string): Observable<LogEvent | 'opened'> {
-    const base = this.config.appConfig().APP_TTRPG_DND__API_BASE_PATH;
-    const url = `${base}/campaigns/${encodeURIComponent(campaignId)}/events`;
-    return new Observable<LogEvent | 'opened'>((subscriber) => {
-      const source = new EventSource(url);
-      const opened = () => subscriber.next('opened');
-      const message = (event: MessageEvent<string>) => {
-        try {
-          subscriber.next(JSON.parse(event.data) as LogEvent);
-        } catch {
-          // the next page read catches it up
-        }
-      };
-      source.addEventListener('open', opened);
-      for (const type of DndCampaignModels.Log.LOG_EVENT_TYPES) source.addEventListener(type, message);
-      return () => {
-        source.removeEventListener('open', opened);
-        for (const type of DndCampaignModels.Log.LOG_EVENT_TYPES) source.removeEventListener(type, message);
-        source.close();
-      };
-    });
   }
 
   private failed(what: string, error: unknown): void {

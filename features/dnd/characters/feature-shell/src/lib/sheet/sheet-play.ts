@@ -1,14 +1,15 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { Observable, tap, throwError } from 'rxjs';
+import { rxResource, takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, EMPTY, filter, map, Observable, switchMap, tap, throwError } from 'rxjs';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { DndCharacterPlayApiService, DndOfflineCopies } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { SharedPwaService } from '@ttrpg-ui/shared/pwa/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { DndSheetRollPromptService } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndSheetRollPromptService } from '@ttrpg-ui/features/dnd/play/ui';
+import { DndCampaignEvents } from '@ttrpg-ui/features/dnd/campaigns/data-access';
 import { DndSheetRolls } from './sheet-rolls';
 
 /** a command the sheet sends for its character (a ping is the map's) */
@@ -50,6 +51,7 @@ export function effectFieldsOf(effect: Effect): DndVttModels.Vtt.DndEffectFields
     source_character_id: effect.source_character_id ?? null,
     ...(effect.spell_id ? { spell_id: effect.spell_id } : {}),
     ...(effect.choice ? { choice: effect.choice } : {}),
+    ...(effect.feature ? { feature: effect.feature } : {}),
     duration_amount: effect.duration?.amount ?? null,
     duration_unit: effect.duration?.unit ?? 'minutes',
     visibility: effect.visibility,
@@ -81,6 +83,7 @@ export class DndSheetPlay {
   private readonly prompts = inject(DndSheetRollPromptService);
   private readonly copies = inject(DndOfflineCopies);
   private readonly pwa = inject(SharedPwaService);
+  private readonly campaignEvents = inject(DndCampaignEvents);
 
   /** the same values are the same target: the card isn't read again for them */
   readonly target = signal<SheetPlayTarget | null>(null, {
@@ -123,6 +126,33 @@ export class DndSheetPlay {
   private readonly lastChange = signal<SheetChange | null>(null);
   /** in a campaign the table knows whether there's one; with none, a change made on this page */
   readonly canUndo = computed(() => this.editable() && (!!this.target()?.campaignId || !!this.lastChange()));
+
+  constructor() {
+    // a change at the table, in another tab or by a DM: the card and the strip's situation are read again, and on a
+    // reconnect (the stream keeps nothing). The first `opened` is the page's own first read
+    toObservable(this.target)
+      .pipe(
+        map((target) =>
+          target?.campaignId ? { campaignId: target.campaignId, characterId: target.characterId } : null,
+        ),
+        distinctUntilChanged((a, b) => a?.campaignId === b?.campaignId && a?.characterId === b?.characterId),
+        switchMap((followed) =>
+          followed
+            ? this.campaignEvents
+                .of(followed.campaignId)
+                .pipe(
+                  filter((event, i) =>
+                    event === 'opened'
+                      ? i > 0
+                      : event.type === 'character.changed' && event.character_ids.includes(followed.characterId),
+                  ),
+                )
+            : EMPTY,
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.rolls.changed.update((n) => n + 1));
+  }
 
   /** the card again (after a rest, a level, a change elsewhere) */
   reload(): void {

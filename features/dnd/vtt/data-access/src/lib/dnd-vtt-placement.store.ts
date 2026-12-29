@@ -14,6 +14,8 @@ type Data = DndVttModels.Vtt.DndTokenData;
 interface PlacementState {
   /** the campaign's characters: DMs place them; players place their own, when the table lets them */
   characters: DndCampaignModels.Campaigns.CampaignCharacter[];
+  /** what the characters the viewer may name as a source give others: the add-status dialog's Feature */
+  gives: DndCampaignModels.Campaigns.CampaignGive[];
 }
 
 /** Putting tokens on the scene and taking them off: characters, the party, markers, summons. After withVttTable */
@@ -30,7 +32,7 @@ export function withDndPlacement() {
       }>(),
       props: type<{ tokens: Signal<ReadonlyMap<string, VttToken<Data>>> }>(),
     },
-    withState<PlacementState>({ characters: [] }),
+    withState<PlacementState>({ characters: [], gives: [] }),
     withComputed((store) => {
       /** characters with a token on the scene shown */
       const placed = computed(() => {
@@ -43,6 +45,15 @@ export function withDndPlacement() {
       return {
         placed,
         mine,
+        /** by character; only those with a token on this scene */
+        concentrations: computed(() => {
+          const out = new Map<string, string>();
+          for (const t of store.tokens().values()) {
+            const on = t.data.health?.concentrating_on;
+            if (t.data.characterId && on) out.set(t.data.characterId, on);
+          }
+          return out as ReadonlyMap<string, string>;
+        }),
         /** a player's own characters they may place on the scene shown */
         placeable: computed(() =>
           store.role() === 'player' && store.tableSettings().arrival === 'players'
@@ -86,6 +97,15 @@ export function withDndPlacement() {
             campaigns.getCharacters(tableId).subscribe({
               next: (list) => patchState(store, { characters: list.entities }),
               error: fail("Couldn't load the campaign's characters"),
+            });
+          },
+          /** read again each time the add-status dialog opens: a level up changes the die */
+          loadGives(): void {
+            const tableId = store.tableId();
+            if (!tableId) return;
+            campaigns.getGives(tableId).subscribe({
+              next: (gives) => patchState(store, { gives }),
+              error: fail("Couldn't load what the characters give"),
             });
           },
           addCharacterToken(characterId: string): void {

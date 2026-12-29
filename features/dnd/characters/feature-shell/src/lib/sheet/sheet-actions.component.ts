@@ -30,7 +30,7 @@ import { DndSheetAttacksComponent } from './sheet-attacks.component';
 import { DndSheetDensity } from './sheet-layout';
 import { DndSheetPlay } from './sheet-play';
 import { DndSheetRolls } from './sheet-rolls';
-import { chargesLine, DndSheetFilter, limitedLine, restLine, sheetSections } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { chargesLine, DndSheetFilter, limitedLine, restLine, sheetSections } from '@ttrpg-ui/features/dnd/play/ui';
 
 type Action = DndVttModels.Spells.VttActionEntrySchema;
 type LimitedUse = DndVttModels.Spells.VttLimitedUseSchema;

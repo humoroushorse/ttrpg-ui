@@ -30,6 +30,7 @@
     [grips]="grips()"
     [damageTypes]="damageTypes()"
     (rollDamage)="rollDamage.emit($event)"
+    (damagePicked)="damagePicked.emit($event)"
   />
   <form panelFooter class="dnd-vtt-log-form" #messageElement [formRoot]="messageForm">
     <div class="dnd-vtt-log-row">

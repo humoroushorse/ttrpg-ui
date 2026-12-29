@@ -9,13 +9,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Cell } from '@ttrpg-ui/shared/vtt/models';
-
-const STEPS: Readonly<Record<string, Cell>> = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-};
+import { arrowStep } from '@ttrpg-ui/shared/vtt/util';
 
 /**
  * While a scene link's tile is picked: what's placed, what to do, Cancel, and the keyboard's way, a cell cursor
@@ -47,7 +41,7 @@ export class DndVttLinkBarComponent {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    const step = STEPS[event.key];
+    const step = arrowStep(event.key);
     if (step) this.cursorMove.emit(step);
     else if (event.key === 'Enter' || event.key === ' ') this.cursorPlace.emit();
     else if (event.key === 'Escape') this.linkCancel.emit();

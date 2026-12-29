@@ -19,17 +19,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { Cell, VTT_DRAG_TYPE, vttDragSizeType } from '@ttrpg-ui/shared/vtt/models';
+import { arrowStep } from '@ttrpg-ui/shared/vtt/util';
 import { DndCatalogLinkComponent } from '@ttrpg-ui/features/dnd/catalog/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
 type Creature = DndVttModels.Summons.DndSummonCreature;
-
-const STEPS: Readonly<Record<string, Cell>> = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-};
 
 /** A creature the panel offers, and the tokens of it placed so far ("Wolf 1", "Wolf 2") */
 export interface DndVttSummonRow {
@@ -135,7 +129,7 @@ export class DndVttSummonBarComponent {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    const step = STEPS[event.key];
+    const step = arrowStep(event.key);
     if (step) this.cursorMove.emit(step);
     else if (event.key === ' ' || event.key === 'Enter') this.cursorPlace.emit();
     else if (event.key === 'Escape') this.done.emit();

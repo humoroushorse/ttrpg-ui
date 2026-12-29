@@ -12,7 +12,7 @@ import {
   VttShapeOrigin,
   VttShare,
 } from '@ttrpg-ui/shared/vtt/models';
-import { shapeRules } from '@ttrpg-ui/shared/vtt/util';
+import { shapeRules, arrowStep } from '@ttrpg-ui/shared/vtt/util';
 const KINDS: readonly { kind: VttMeasureKind; label: string; icon: string }[] = [
   { kind: 'squares', label: 'Measure squares', icon: 'grid_on' },
   { kind: 'terrain', label: 'Measure with difficult terrain', icon: 'terrain' },
@@ -35,12 +35,6 @@ const COVERS: readonly { value: VttCoverRule; label: string }[] = [
   { value: 'half', label: 'Half of it is inside' },
   { value: 'moves', label: "It's within range, counted in moves" },
 ];
-const STEPS: Readonly<Record<string, Cell>> = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-};
 /**
  * The measure tool's flyout: which measure, whether it stays after letting go, how shapes show and snap (the game's
  * rules until the viewer picks), Clear, and the keyboard's way to measure, a cell cursor (arrows move it, Space
@@ -94,7 +88,7 @@ export class VttMeasureBarComponent {
     this.settingsChange.emit(on || this.settings()[other] ? { [part]: on } : { [part]: false, [other]: true });
   }
   protected onKey(event: KeyboardEvent): void {
-    const step = STEPS[event.key];
+    const step = arrowStep(event.key);
     if (step) this.cursorMove.emit(step);
     else if (event.key === ' ') this.cursorStart.emit();
     else if (event.key === 'Backspace') this.cursorBack.emit();

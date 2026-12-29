@@ -9,6 +9,7 @@
       [grips]="rolls.choices.grips()"
       [damageTypes]="rolls.choices.damageTypes()"
       (rollDamage)="rolls.rollDamage($event)"
+      (damagePicked)="rolls.rememberDamage($event)"
     />
   } @else {
     <p class="g-text-body-sm m-0">Roll from the sheet and the result shows here and in the log.</p>
@@ -25,6 +26,7 @@
         [grips]="rolls.choices.grips()"
         [damageTypes]="rolls.choices.damageTypes()"
         (rollDamage)="rolls.rollDamage($event)"
+        (damagePicked)="rolls.rememberDamage($event)"
       />
     }
   </section>

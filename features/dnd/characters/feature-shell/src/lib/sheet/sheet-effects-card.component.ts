@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
-import { DndSheetEffectsComponent, openAddEffectDialog } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndSheetEffectsComponent, openAddEffectDialog } from '@ttrpg-ui/features/dnd/play/ui';
 import { DndSheetPlay } from './sheet-play';
 
 /**
@@ -23,7 +23,7 @@ export class DndSheetEffectsCardComponent {
   protected openAdd(): void {
     const character = this.character();
     openAddEffectDialog(this.dialog, {
-      casters: [{ id: character.id, name: character.name }],
+      casters: [{ id: character.id, name: character.name, concentratingOn: this.play.health()?.concentrating_on }],
       gm: !!this.play.target()?.dm,
       own: true,
       combatants: [],

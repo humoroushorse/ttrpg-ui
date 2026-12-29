@@ -108,6 +108,7 @@
                 [damageType]="view.damage ? damageTypes()[view.damage.key] : undefined"
                 (toggled)="toggleBreakdown(view.entry.id)"
                 (rollDamage)="onRollDamage(view, $event)"
+                (damagePicked)="onDamagePicked(view, $event)"
                 (showEntry)="showEntry($event)"
               />
             } @else {

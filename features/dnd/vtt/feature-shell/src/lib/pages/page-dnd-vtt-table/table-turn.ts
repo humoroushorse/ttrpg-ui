@@ -7,7 +7,7 @@ import { VttPanelToggle } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttTableStore, DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndActiveSpellGroup, DndVttActionPick, DndVttActionsService } from '@ttrpg-ui/features/dnd/vtt/ui';
-import { DndSlotsInHand, DndVttCastChoice, DndVttCastService } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndSlotsInHand, DndCastChoice, DndCastService } from '@ttrpg-ui/features/dnd/play/ui';
 import { TableCasts } from './table-casts';
 import { TableItems } from './table-items';
 import { TableDice } from './table-dice';
@@ -35,7 +35,7 @@ export class TableTurn {
   private readonly actionsDialog = inject(DndVttActionsService);
   private readonly dice = inject(TableDice);
   private readonly items = inject(TableItems);
-  private readonly castDialog = inject(DndVttCastService);
+  private readonly castDialog = inject(DndCastService);
   private readonly notifications = inject(SharedNotificationService);
   private readonly everyName = new Subject<string>();
   private readonly everyFound = signal<Spell[]>([]);
@@ -137,7 +137,9 @@ export class TableTurn {
         searchEvery: (name) => this.everyName.next(name),
         star: characterId ? (key, favorite) => this.store.setFavorite(key, favorite) : null,
         spells: !!characterId,
-        roll: characterId ? (request) => this.dice.rollSheet({ ...request, character_id: characterId }) : null,
+        roll: characterId
+          ? (request, attackName) => this.dice.rollSheet({ ...request, character_id: characterId }, attackName)
+          : null,
         nextRoll: this.dice.nextRoll,
       })
       .subscribe((pick) => {
@@ -216,6 +218,7 @@ export class TableTurn {
         hand: this.handOf(characterId),
         withoutSlot: this.gm() || this.store.tableSettings().cast_without_slot === 'players',
         canDraw,
+        concentratingOn: token.data.health?.concentrating_on ?? null,
       })
       .subscribe((choice) => choice && this.cast(token, characterId, spell, uses, choice));
   }
@@ -225,7 +228,7 @@ export class TableTurn {
     characterId: string,
     spell: Spell,
     uses: DndVttModels.Spells.DndTurnUse,
-    choice: DndVttCastChoice,
+    choice: DndCastChoice,
     item?: Partial<DndVttModels.Spells.DndSpellCast>,
   ): void {
     const cast: DndVttModels.Spells.DndSpellCast = {
@@ -243,7 +246,7 @@ export class TableTurn {
     else this.store.castSpell(choice.map === 'waiting' ? { ...cast, waiting: true } : cast);
   }
 
-  private mapOf(spell: Spell, canDraw: boolean): DndVttCastChoice['map'] {
+  private mapOf(spell: Spell, canDraw: boolean): DndCastChoice['map'] {
     if (!spell.area_shapes.length) return 'none';
     return canDraw ? 'now' : 'waiting';
   }

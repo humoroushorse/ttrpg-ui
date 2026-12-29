@@ -30,7 +30,7 @@ export class DndSheetRollsButtonComponent {
   protected readonly panel = inject(DndSheetPanel);
   /** the panel opened from here: the page puts focus in it */
   readonly opened = output<void>();
-  protected readonly count = computed(() => this.rolls.situationCount());
+  protected readonly count = computed(() => this.rolls.situation.count());
   protected readonly label = computed(() => {
     const count = this.count();
     return count ? `Rolls: ${count} affecting your rolls` : 'Rolls';

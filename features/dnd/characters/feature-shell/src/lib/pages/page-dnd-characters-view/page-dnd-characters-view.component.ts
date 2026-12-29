@@ -38,6 +38,7 @@ import {
   DndCharacterApiService,
   DndCharactersStore,
   DndRollChoices,
+  DndRollSituation,
 } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
 import { DndCampaignApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
@@ -97,7 +98,7 @@ const valueOf = <T>(resource: Resource<T | undefined>): T | undefined =>
     DndSheetStatsComponent,
     DndSheetRollsButtonComponent,
   ],
-  providers: [DndRollChoices, DndSheetPanel, DndSheetRolls, DndSheetPlay],
+  providers: [DndRollChoices, DndRollSituation, DndSheetPanel, DndSheetRolls, DndSheetPlay],
   templateUrl: './page-dnd-characters-view.component.html',
   styleUrl: './page-dnd-characters-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

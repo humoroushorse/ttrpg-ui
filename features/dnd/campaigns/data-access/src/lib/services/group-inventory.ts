@@ -1,17 +1,15 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { Observable, retry, Subject, Subscription, timer } from 'rxjs';
+import { Observable, Subject, Subscription } from 'rxjs';
 import { SharedTabSyncService } from '@ttrpg-ui/shared/core/data-access';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import { DndCampaignEvents } from './campaign-events';
 import { DndCampaignInventoryApiService } from './campaign-inventory-api.service';
 
 type Inventory = DndCampaignModels.Inventory.CampaignInventory;
 type CampaignEvent = DndCampaignModels.Inventory.CampaignEvent;
-
-/** how long a dropped stream waits before trying again, when EventSource gave up */
-const RECONNECT_MS = 5000;
 
 /**
  * One view's group inventory (docs/vtt/lld-dnd.md, "Group inventory"): provided by the component that shows it
@@ -22,6 +20,7 @@ const RECONNECT_MS = 5000;
 @Injectable()
 export class DndGroupInventory {
   private readonly api = inject(DndCampaignInventoryApiService);
+  private readonly events = inject(DndCampaignEvents);
   private readonly notifications = inject(SharedNotificationService);
   private readonly announcer = inject(LiveAnnouncer);
   private readonly tabs = inject(SharedTabSyncService);
@@ -52,10 +51,10 @@ export class DndGroupInventory {
     if (!campaignId) return;
     this.load();
     this.subscriptions.add(
-      this.api
-        .events(campaignId)
-        .pipe(retry({ delay: () => timer(RECONNECT_MS) }))
-        .subscribe((event) => (event === 'opened' ? this.load() : this.onEvent(event))),
+      this.events.of(campaignId).subscribe((event) => {
+        if (event === 'opened') this.load();
+        else if (event.type === 'inventory.changed') this.onEvent(event);
+      }),
     );
     this.subscriptions.add(this.tabs.shown().subscribe(() => this.load()));
   }

@@ -15,14 +15,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Cell } from '@ttrpg-ui/shared/vtt/models';
+import { arrowStep } from '@ttrpg-ui/shared/vtt/util';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-
-const STEPS: Readonly<Record<string, Cell>> = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-};
 
 /** What the cast bar shows of the cast in hand */
 export interface DndVttCastView {
@@ -106,7 +100,7 @@ export class DndVttCastBarComponent {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    const step = STEPS[event.key];
+    const step = arrowStep(event.key);
     if (step) this.cursorMove.emit(step);
     else if (event.key === ' ') this.cursorPlace.emit('space');
     else if (event.key === 'Enter') this.cursorPlace.emit('enter');

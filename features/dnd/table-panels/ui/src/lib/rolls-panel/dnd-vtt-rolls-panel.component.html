@@ -8,16 +8,11 @@
   @if (characterName()) {
     <section class="dnd-vtt-rolls-section" aria-labelledby="dnd-vtt-rolls-next">
       <h4 id="dnd-vtt-rolls-next" class="g-text-h4 m-0">Next roll</h4>
-      <mat-button-toggle-group
-        hideSingleSelectionIndicator
-        aria-labelledby="dnd-vtt-rolls-next"
-        [value]="nextRoll()"
-        (change)="nextRollChange.emit($event.value)"
-      >
-        <mat-button-toggle value="normal">Normal</mat-button-toggle>
-        <mat-button-toggle value="advantage">Advantage</mat-button-toggle>
-        <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
-      </mat-button-toggle-group>
+      <lib-dnd-next-roll
+        labelledBy="dnd-vtt-rolls-next"
+        [mode]="nextRoll()"
+        (modeChange)="nextRollChange.emit($event)"
+      />
     </section>
     @if (situation(); as situation) {
       <lib-dnd-roll-situation

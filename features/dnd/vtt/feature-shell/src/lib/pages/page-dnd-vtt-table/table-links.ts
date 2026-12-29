@@ -1,7 +1,8 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, inject, Injectable } from '@angular/core';
 import { Cell, VttArea, VttToken, VttToolId } from '@ttrpg-ui/shared/vtt/models';
 import { cellId } from '@ttrpg-ui/shared/vtt/util';
+import { PlacementSession } from './placement-session';
 import { VttSettingsService } from '@ttrpg-ui/shared/vtt/data-access';
 import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
@@ -55,7 +56,7 @@ const placeOf = (cell: Cell) => `row ${cell.y + 1}, column ${cell.x + 1}`;
 /**
  * Scene links on the table page (docs/vtt/lld-dnd.md, "Scene links"): what the map, Layers and the hover text show
  * of them, the DMs' right-click menu on their tiles, and picking an end's tile with the link tool
- * (table-link.tool.ts) or the link bar's cell cursor. A new link's far end on another scene opens that scene, the
+ * (table-cell-preview.tool.ts) or the link bar's cell cursor. A new link's far end on another scene opens that scene, the
  * tool still on.
  */
 @Injectable()
@@ -66,11 +67,18 @@ export class TableLinks {
   private readonly confirm = inject(SharedConfirmService);
   private readonly notifications = inject(SharedNotificationService);
   private readonly announcer = inject(LiveAnnouncer);
-  readonly placing = signal<Placing | null>(null);
-  private readonly cursor = signal<Cell | null>(null);
-  /** clears the tool's preview, as picking ends without the pointer moving (Esc) */
-  clearPreview: (() => void) | null = null;
-  private toolBefore: VttToolId = 'select';
+  readonly session: PlacementSession<Placing> = new PlacementSession<Placing>({
+    tool: LINK_TOOL,
+    cursorStart: (): Cell | null => {
+      const end = this.placingLink()?.ends.find((e) => e.side === this.placing()?.end);
+      const onScene = end && end.scene_id === this.store.scene()?.id;
+      return onScene && end.x !== null && end.y !== null ? { x: end.x, y: end.y } : null;
+    },
+    cursorLabel: (): string => this.cursorLabel(),
+    place: (at) => this.place(at),
+    escape: () => this.cancel(),
+  });
+  readonly placing = this.session.current;
 
   private readonly gm = computed(() => this.store.role() === 'gm');
   private readonly sceneNames = computed(() => new Map(this.store.scenes().map((s) => [s.id, s.name])));
@@ -111,12 +119,12 @@ export class TableLinks {
   });
 
   private readonly cursorPreview = computed(() => {
-    const cell = this.cursor();
-    return cell ? this.previewAt(cell) : null;
+    const at = this.session.cursorAt();
+    return at ? this.previewAt(at) : null;
   });
 
   readonly cursorLabel = computed(() => {
-    const cell = this.cursor();
+    const cell = this.session.cursor();
     const preview = this.cursorPreview();
     if (!cell) return '';
     return preview?.warning ? `${placeOf(cell)}: ${preview.warning}` : placeOf(cell);
@@ -168,10 +176,6 @@ export class TableLinks {
   constructor() {
     // made with the links, so it hears token.went from the start
     inject(TableWent);
-    // another tool picked: picking stops, the link as it is
-    effect(() => {
-      if (this.store.tool() !== LINK_TOOL && untracked(this.placing)) untracked(() => this.end(false));
-    });
   }
 
   /** The hover text of the ends among these map ids (the areas' are TableAreas') */
@@ -185,7 +189,7 @@ export class TableLinks {
   start(draft: DndVttNewLink): void {
     const scene = this.store.scene();
     if (!scene) return;
-    this.begin({
+    this.session.begin({
       draft,
       linkId: null,
       firstEnd: null,
@@ -200,7 +204,14 @@ export class TableLinks {
     const link = this.store.links().find((l) => l.id === linkId);
     const end = link?.ends.find((e) => e.side === side);
     if (!link || !end) return;
-    this.begin({ draft: null, linkId, firstEnd: null, end: side, sceneId: end.scene_id, description: end.description });
+    this.session.begin({
+      draft: null,
+      linkId,
+      firstEnd: null,
+      end: side,
+      sceneId: end.scene_id,
+      description: end.description,
+    });
     if (end.scene_id !== this.store.scene()?.id) this.sceneActions.open(end.scene_id);
   }
 
@@ -252,43 +263,10 @@ export class TableLinks {
         gone ? 'That scene link is gone' : 'The new link is on its way: try again',
         'assertive',
       );
-      if (gone) this.end(true);
+      if (gone) this.session.end(true);
       return;
     }
     this.store.updateLink(link.id, { end: placing.end, x, y }, () => this.endPlaced(placing, link));
-  }
-
-  /** The link bar's cell cursor: it starts on the end's tile, or the scene's middle */
-  moveCursor(step: Cell): void {
-    const scene = this.store.scene();
-    if (!scene) return;
-    const cursor = this.cursor();
-    if (!cursor) {
-      const end = this.placingLink()?.ends.find((e) => e.side === this.placing()?.end);
-      const onTile = end && end.scene_id === scene.id && end.x !== null && end.y !== null;
-      this.cursor.set(
-        onTile
-          ? { x: end.x ?? 0, y: end.y ?? 0 }
-          : { x: Math.floor(scene.widthCells / 2), y: Math.floor(scene.heightCells / 2) },
-      );
-    } else {
-      this.cursor.set({
-        x: Math.min(Math.max(cursor.x + step.x, 0), scene.widthCells - 1),
-        y: Math.min(Math.max(cursor.y + step.y, 0), scene.heightCells - 1),
-      });
-    }
-    void this.announcer.announce(this.cursorLabel(), 'polite');
-  }
-
-  cursorPlace(): void {
-    const cell = this.cursor();
-    if (!cell) this.moveCursor({ x: 0, y: 0 });
-    else this.place(cell);
-  }
-
-  /** Esc from the map */
-  onKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && !event.defaultPrevented && this.placing()) this.cancel();
   }
 
   /** A new link's far end not placed yet: it stays, unfinished, to be placed from DM tools */
@@ -298,7 +276,7 @@ export class TableLinks {
       const message = `${placing.description} isn't placed yet. Place it from DM tools → Areas → Scene links.`;
       this.notifications.open({ message, state: 'info' }).subscribe();
     }
-    this.end(true);
+    this.session.end(true);
   }
 
   /**
@@ -441,9 +419,7 @@ export class TableLinks {
   }
 
   private firstEndMade(draft: DndVttNewLink, firstEnd: { sceneId: string; x: number; y: number }): void {
-    this.cursor.set(null);
-    this.clearPreview?.();
-    this.placing.set({
+    this.session.begin({
       draft: null,
       linkId: null,
       firstEnd,
@@ -463,7 +439,7 @@ export class TableLinks {
   private endPlaced(placing: Placing, link: Link): void {
     const near = otherEnd(link, placing.end);
     const finishing = link.ends.find((e) => e.side === placing.end)?.x === null;
-    this.end(true);
+    this.session.end(true);
     if (!finishing || !near) {
       void this.announcer.announce(`${placing.description} moved`, 'polite');
       return;
@@ -473,22 +449,6 @@ export class TableLinks {
     this.notifications
       .open({ message, state: 'success', actions: back ? [{ label: 'Go back' }] : undefined })
       .subscribe((used) => used === 'Go back' && this.sceneActions.open(near.scene_id));
-  }
-
-  private begin(placing: Placing): void {
-    if (!this.placing()) this.toolBefore = this.store.tool();
-    this.cursor.set(null);
-    this.placing.set(placing);
-    this.store.setTool(LINK_TOOL);
-  }
-
-  private end(restoreTool: boolean): void {
-    this.clearPreview?.();
-    this.placing.set(null);
-    this.cursor.set(null);
-    if (restoreTool && this.store.tool() === LINK_TOOL) {
-      this.store.setTool(this.toolBefore === LINK_TOOL ? 'select' : this.toolBefore);
-    }
   }
 }
 

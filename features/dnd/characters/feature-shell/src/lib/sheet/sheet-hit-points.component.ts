@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { DndSheetHealthComponent } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndSheetHealthComponent } from '@ttrpg-ui/features/dnd/play/ui';
 import { DndSheetPlay } from './sheet-play';
 
 /** The sheet's hit point controls beside its Max HP, for whoever may change them, at the current level */

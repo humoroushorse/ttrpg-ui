@@ -1,4 +1,5 @@
-import type { DndDisposition, DndSeenBy, DndVttLayer } from './vtt.model';
+import type { DndDisposition, DndVttLayer } from './vtt-scene.model';
+import type { DndSeenBy } from './vtt-token.model';
 
 /** A catalog creature a summon allows */
 export interface DndSummonCreature {

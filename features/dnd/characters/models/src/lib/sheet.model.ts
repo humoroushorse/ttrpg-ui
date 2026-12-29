@@ -121,6 +121,8 @@ export interface SheetIssue {
 }
 
 export interface Attack {
+  /** item:<character_item id> or unarmed; a variant renames the attack, not this */
+  key: string;
   name: string;
   kind: 'melee' | 'ranged';
   ability: AbilityCode;
@@ -138,6 +140,7 @@ export interface Attack {
   variant?: string;
   /** what that means for the turn: "True Strike is your action: one attack, not Extra Attack" */
   note?: string;
+  variant_spells?: string[];
   /** the damage as the server rolls it; types: what may be picked instead of type (True Strike: radiant) */
   damage_roll?: { type: string; types?: string[] };
 }

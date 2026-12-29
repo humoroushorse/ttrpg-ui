@@ -11,6 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Cell, VttCellsPen } from '@ttrpg-ui/shared/vtt/models';
+import { arrowStep } from '@ttrpg-ui/shared/vtt/util';
 
 const PENS: readonly { shape: VttCellsPen['shape']; label: string; icon: string }[] = [
   { shape: 'brush', label: 'Brush: click or drag over cells', icon: 'brush' },
@@ -19,13 +20,6 @@ const PENS: readonly { shape: VttCellsPen['shape']; label: string; icon: string 
   { shape: 'square', label: 'Square', icon: 'crop_square' },
   { shape: 'line', label: 'Line', icon: 'horizontal_rule' },
 ];
-const STEPS: Readonly<Record<string, Cell>> = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-};
-
 /**
  * While an area is drawn: the brush or a shape (circle, cone, square, line: dragged out as the measure of that kind,
  * marking or unmarking what it covers), the cell count, Done and Cancel, and the keyboard's way to draw, a cell
@@ -64,7 +58,7 @@ export class DndVttAreaDrawBarComponent {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    const step = STEPS[event.key];
+    const step = arrowStep(event.key);
     if (step) this.cursorMove.emit({ step, mark: event.shiftKey });
     else if (event.key === ' ') this.cursorToggle.emit();
     else if (event.key === 'Enter') this.done.emit();

@@ -29,12 +29,14 @@ import { DndCampaignLogRollComponent, type LogDamagePicks } from './campaign-log
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
 type Grip = DndCampaignModels.Log.RollGrip;
 
-/** An attack card's Roll damage: the attack's entry, the grip and damage type, and what to keep them under */
-export interface LogDamageRoll {
-  entryId: string;
+export interface LogDamagePick {
   grip: Grip;
   damageType?: string;
   key: string;
+}
+export interface LogDamageRoll extends LogDamagePick {
+  entryId: string;
+  attackName: string;
 }
 /** this close to the top, the next older page loads; this close to the bottom counts as at the bottom */
 const NEAR_TOP_REM = 4;
@@ -93,6 +95,7 @@ export class DndCampaignLogListComponent {
   /** the damage type last picked per attack (True Strike: radiant) */
   readonly damageTypes = input<Readonly<Record<string, string>>>({});
   readonly rollDamage = output<LogDamageRoll>();
+  readonly damagePicked = output<LogDamagePick>();
 
   protected readonly entryElementId = logEntryElementId;
 
@@ -167,7 +170,11 @@ export class DndCampaignLogListComponent {
   }
 
   protected onRollDamage(view: LogEntryView, picks: LogDamagePicks): void {
-    if (view.damage) this.rollDamage.emit({ entryId: view.entry.id, ...picks, key: view.damage.key });
+    if (view.damage)
+      this.rollDamage.emit({ entryId: view.entry.id, attackName: view.damage.attack, ...picks, key: view.damage.key });
+  }
+  protected onDamagePicked(view: LogEntryView, picks: LogDamagePicks): void {
+    if (view.damage) this.damagePicked.emit({ ...picks, key: view.damage.key });
   }
 
   /** an entry this list has: in view and focused, so it's read out; one older than the list's pages isn't */

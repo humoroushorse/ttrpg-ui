@@ -9,6 +9,7 @@ import { DND_API_CONFIG } from '@ttrpg-ui/features/dnd/api/models';
 type Campaign = DndCampaignModels.Campaigns.CampaignSchema;
 type CampaignCharacter = DndCampaignModels.Campaigns.CampaignCharacter;
 type CampaignCharacterList = DndCampaignModels.Campaigns.CampaignCharacterList;
+type CampaignGive = DndCampaignModels.Campaigns.CampaignGive;
 type CharacterDetail = DndCharacterModels.Characters.CharacterDetail;
 type Rules = DndCharacterModels.Rules.Rules;
 type RulesPatch = DndCharacterModels.Rules.RulesPatch;
@@ -69,6 +70,9 @@ export class DndCampaignApiService {
     return this.http.get<CampaignCharacterList>(`${this.campaignUrl(id)}/characters`);
   }
 
+  getGives(id: string): Observable<CampaignGive[]> {
+    return this.http.get<{ gives: CampaignGive[] }>(`${this.campaignUrl(id)}/gives`).pipe(map((res) => res.gives));
+  }
   /** What a rules change (merged like a PATCH) would flag; saves nothing */
   previewRules(id: string, rules: RulesPatch): Observable<CampaignCharacterList> {
     return this.http.post<CampaignCharacterList>(`${this.campaignUrl(id)}/rules/preview`, rules);
