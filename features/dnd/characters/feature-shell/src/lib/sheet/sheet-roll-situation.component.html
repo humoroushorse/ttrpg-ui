@@ -1,12 +1,13 @@
-@if (situation.hasValue()) {
+@let shown = situation.situation;
+@if (shown.hasValue()) {
   <lib-dnd-roll-situation
-    [situation]="situation.value()"
-    [used]="rolls.shownChoices().use"
-    [skipped]="rolls.shownChoices().skip"
+    [situation]="shown.value()"
+    [used]="situation.shownChoices().use"
+    [skipped]="situation.shownChoices().skip"
     [canEnd]="rolls.enabled()"
-    [busy]="ending()"
-    (useToggle)="rolls.toggleUse($event)"
-    (skipToggle)="rolls.toggleSkip($event)"
+    [busy]="situation.busy()"
+    (useToggle)="situation.toggleUse($event)"
+    (skipToggle)="situation.toggleSkip($event)"
     (effectEnd)="end($event.effectId, $event.label)"
     (alwaysOnChange)="setAlwaysOn($event.switch.spell_id, $event.on)"
   />

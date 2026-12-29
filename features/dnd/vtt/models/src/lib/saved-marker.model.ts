@@ -1,4 +1,5 @@
-import type { DndDisposition, DndSeenBy, DndVttLayer } from './vtt.model';
+import type { DndDisposition, DndVttLayer } from './vtt-scene.model';
+import type { DndSeenBy } from './vtt-token.model';
 
 /**
  * A marker set up once and placed again in any of the campaign's scenes (DMs only). A placed one is a copy: changing

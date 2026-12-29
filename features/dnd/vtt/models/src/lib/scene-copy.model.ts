@@ -1,4 +1,4 @@
-import { VttSceneSchema } from './vtt.model';
+import { VttSceneSchema } from './vtt-scene.model';
 
 /** Which markers a copy takes: from the start layout, as they are now, or none */
 export type DndCopyMarkers = 'start' | 'current' | 'none';

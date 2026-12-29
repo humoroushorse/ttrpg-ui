@@ -50,6 +50,7 @@ export class DndCampaignLogRollComponent {
   readonly damageType = input<string | undefined>(undefined);
   readonly toggled = output<void>();
   readonly rollDamage = output<LogDamagePicks>();
+  readonly damagePicked = output<LogDamagePicks>();
   /** go to the damage roll's entry */
   readonly showEntry = output<string>();
   /** a DM's look at what an entered roll's dice can come to */
@@ -83,13 +84,17 @@ export class DndCampaignLogRollComponent {
   });
   protected pick(group: string, value: string): void {
     if (group === 'grip' && (value === 'one_handed' || value === 'two_handed')) this.gripPicked.set(value);
-    if (group === 'type' && this.types().includes(value)) this.typePicked.set(value);
+    else if (group === 'type' && this.types().includes(value)) this.typePicked.set(value);
+    else return;
+    this.damagePicked.emit(this.damagePicks());
   }
   protected onRollDamage(): void {
-    const damage = this.view().damage;
-    this.rollDamage.emit({
-      grip: damage?.versatile ? this.gripPicked() : 'one_handed',
+    this.rollDamage.emit(this.damagePicks());
+  }
+  private damagePicks(): LogDamagePicks {
+    return {
+      grip: this.view().damage?.versatile ? this.gripPicked() : 'one_handed',
       ...(this.types().length > 1 ? { damageType: this.typePicked() } : {}),
-    });
+    };
   }
 }

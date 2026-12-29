@@ -11,7 +11,7 @@ import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-ac
 import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { newId } from '@ttrpg-ui/shared/vtt/util';
 import { DndCharacterPlayApiService } from '@ttrpg-ui/features/dnd/characters/data-access';
-import { parseDice } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { parseDice } from '@ttrpg-ui/features/dnd/play/ui';
 import { DndSheetPanel } from './sheet-panel';
 import { SharedPwaService } from '@ttrpg-ui/shared/pwa/data-access';
 import { DndSheetRolls } from './sheet-rolls';

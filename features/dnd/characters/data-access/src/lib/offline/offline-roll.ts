@@ -26,7 +26,7 @@ export interface OfflineBuilt {
   mode: Mode;
   reasons: string[];
   /** an attack's: the damage its card offers */
-  damage?: { attack: string; versatile: boolean };
+  damage?: { key: string; attack: string; versatile: boolean };
   /** a save that fails without a roll, and why (Paralyzed) */
   autoFail?: string;
 }
@@ -39,11 +39,14 @@ const d20 = (): Term => ({ sign: 1, count: 1, sides: 20 });
 const number = (value: number, label: string): Term[] =>
   value ? [{ sign: value < 0 ? -1 : 1, value: Math.abs(value), label }] : [];
 
+/** rolls stored before keys have the name */
+const findAttack = (sheet: Sheet, ref: string | undefined): DndCharacterModels.Sheet.Attack | undefined =>
+  sheet.attacks.find((a) => a.key === ref) ?? sheet.attacks.find((a) => a.name === ref);
 /** what the situation's `on` names for the roll (go_dnd sheetroll.targets) */
 function targets(sheet: Sheet, request: Request): string[] {
   switch (request.kind) {
     case 'attack': {
-      const attack = sheet.attacks.find((a) => a.name === request.attack);
+      const attack = findAttack(sheet, request.attack);
       return attack ? ['attack', `attack:${attack.kind}`] : ['attack'];
     }
     case 'damage':
@@ -73,7 +76,7 @@ function damageDice(text: string | undefined): { count: number; sides: number; b
 /** the roll from the sheet alone */
 function base(sheet: Sheet, ask: OfflineAsk): OfflineBuilt | null {
   const request = ask.request;
-  const attack = sheet.attacks.find((a) => a.name === request.attack);
+  const attack = findAttack(sheet, request.attack);
   const built = (purpose: string, value: number): OfflineBuilt => ({
     kind: request.kind,
     purpose,
@@ -86,7 +89,7 @@ function base(sheet: Sheet, ask: OfflineAsk): OfflineBuilt | null {
       if (!attack) return null;
       return {
         ...built(`${attack.name} attack`, attack.bonus.value),
-        damage: { attack: attack.name, versatile: !!attack.versatile },
+        damage: { key: attack.key, attack: attack.name, versatile: !!attack.versatile },
       };
     case 'damage': {
       const dice = damageDice(request.grip === 'two_handed' && attack?.versatile ? attack.versatile : attack?.damage);

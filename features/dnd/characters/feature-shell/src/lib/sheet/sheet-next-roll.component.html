@@ -1,15 +1,6 @@
 @if (rolls.enabled()) {
   <div class="sheet-next-roll">
-    <mat-button-toggle-group
-      hideSingleSelectionIndicator
-      aria-label="Next roll"
-      [value]="rolls.choices.nextRoll()"
-      (change)="set($event.value)"
-    >
-      <mat-button-toggle value="normal">Normal</mat-button-toggle>
-      <mat-button-toggle value="advantage">Advantage</mat-button-toggle>
-      <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
-    </mat-button-toggle-group>
+    <lib-dnd-next-roll labelledBy="sheet-next-roll-heading" [(mode)]="rolls.choices.nextRoll" />
     @if (rolls.target(); as target) {
       @let realDice = target.dice === 'players';
       @if (target.canSetDice) {

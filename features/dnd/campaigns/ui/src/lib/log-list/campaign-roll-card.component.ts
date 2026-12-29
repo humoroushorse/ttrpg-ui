@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
-import type { LogDamageRoll } from './campaign-log-list.component';
+import type { LogDamagePick, LogDamageRoll } from './campaign-log-list.component';
 import { DndCampaignLogRollComponent, type LogDamagePicks } from './campaign-log-roll.component';
 import { logEntryViews } from './log-entry-view';
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
@@ -25,6 +25,7 @@ export class DndCampaignRollCardComponent {
   readonly grips = input<Readonly<Record<string, Grip>>>({});
   readonly damageTypes = input<Readonly<Record<string, string>>>({});
   readonly rollDamage = output<LogDamageRoll>();
+  readonly damagePicked = output<LogDamagePick>();
   protected readonly expanded = signal(false);
   protected readonly view = computed(
     () =>
@@ -39,6 +40,11 @@ export class DndCampaignRollCardComponent {
   );
   protected onRollDamage(picks: LogDamagePicks): void {
     const view = this.view();
-    if (view?.damage) this.rollDamage.emit({ entryId: view.entry.id, ...picks, key: view.damage.key });
+    if (view?.damage)
+      this.rollDamage.emit({ entryId: view.entry.id, attackName: view.damage.attack, ...picks, key: view.damage.key });
+  }
+  protected onDamagePicked(picks: LogDamagePicks): void {
+    const view = this.view();
+    if (view?.damage) this.damagePicked.emit({ ...picks, key: view.damage.key });
   }
 }

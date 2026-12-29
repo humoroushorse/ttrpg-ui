@@ -21,12 +21,13 @@ import { SharedDialogHeaderComponent } from '@ttrpg-ui/shared/dialog/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import {
   actionMeta,
+  DndNextRollComponent,
   DndSpellSource,
   DndTurnEntry,
   spellMeta,
   turnSections,
   usesLabel,
-} from '@ttrpg-ui/features/dnd/sheet/ui';
+} from '@ttrpg-ui/features/dnd/play/ui';
 
 export interface DndVttActionsData {
   characterName: string;
@@ -42,7 +43,7 @@ export interface DndVttActionsData {
   /** a marker has no spells to pick from */
   spells: boolean;
   /** a character's attack rolls, to the log (they don't take the action); null for a marker */
-  roll: ((request: { kind: 'attack' | 'damage'; attack: string }) => void) | null;
+  roll: ((request: { kind: 'attack' | 'damage'; attack: string }, attackName: string) => void) | null;
   /** the next attack roll's d20 */
   nextRoll: WritableSignal<DndVttModels.Vtt.DndRollMode>;
 }
@@ -57,6 +58,7 @@ export type DndVttActionPick = DndTurnEntry;
 @Component({
   selector: 'lib-dnd-vtt-actions-dialog',
   imports: [
+    DndNextRollComponent,
     FormField,
     MatButtonModule,
     MatButtonToggleModule,
@@ -92,11 +94,8 @@ export class DndVttActionsDialogComponent {
   }
 
   protected roll(kind: 'attack' | 'damage', item: DndTurnEntry): void {
-    this.data.roll?.({ kind, attack: item.entry.name });
-  }
-
-  protected setNextRoll(mode: DndVttModels.Vtt.DndRollMode): void {
-    this.data.nextRoll.set(mode);
+    if (item.kind === 'action' && item.entry.attack)
+      this.data.roll?.({ kind, attack: item.entry.attack }, item.entry.name);
   }
 
   constructor() {

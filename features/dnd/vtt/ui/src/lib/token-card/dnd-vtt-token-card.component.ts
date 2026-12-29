@@ -13,7 +13,7 @@ import { SharedFormRules, SharedFormSubmit } from '@ttrpg-ui/shared/forms/util';
 import { VttToken } from '@ttrpg-ui/shared/vtt/models';
 import { VttPanelFrameComponent } from '@ttrpg-ui/shared/vtt/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
-import { DndSheetDeathSavesComponent } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndSheetDeathSavesComponent } from '@ttrpg-ui/features/dnd/play/ui';
 import { canEditPlay, playHealth, playTarget, sheetLink } from '../play';
 import { DndVttSwatchComponent } from '../swatch/dnd-vtt-swatch.component';
 

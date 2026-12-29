@@ -104,7 +104,7 @@ export interface InventorySplit {
 export type InventoryChangeKind =
   'stash.added' | 'stash.updated' | 'stash.removed' | 'item.moved' | 'item.flagged' | 'coins.moved' | 'coins.split';
 
-/** A campaign stream's event (GET /campaigns/{id}/events), the data of an SSE message named by its type */
+/** The campaign stream's inventory event */
 export interface CampaignEvent {
   type: 'inventory.changed';
   campaign_id: string;
@@ -119,8 +119,6 @@ export interface CampaignEvent {
   at: string;
   trace_id?: string;
 }
-
-export const CAMPAIGN_EVENT_TYPES: readonly CampaignEvent['type'][] = ['inventory.changed'];
 
 /** The rarities in the catalog's words, lowest first */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'very rare' | 'legendary' | 'artifact';

@@ -18,16 +18,7 @@
       </mat-form-field>
     }
     @if (hasAttacks()) {
-      <mat-button-toggle-group
-        hideSingleSelectionIndicator
-        aria-label="Next roll"
-        [value]="data.nextRoll()"
-        (change)="setNextRoll($event.value)"
-      >
-        <mat-button-toggle value="normal">Normal</mat-button-toggle>
-        <mat-button-toggle value="advantage">Advantage</mat-button-toggle>
-        <mat-button-toggle value="disadvantage">Disadvantage</mat-button-toggle>
-      </mat-button-toggle-group>
+      <lib-dnd-next-roll [(mode)]="data.nextRoll" />
     }
     @if (data.loading() && !data.lists()) {
       <mat-spinner diameter="32" aria-label="Loading" />

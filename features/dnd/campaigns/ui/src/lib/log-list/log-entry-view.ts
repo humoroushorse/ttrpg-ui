@@ -31,7 +31,7 @@ export interface LogDamageView {
   mayRoll: boolean;
   /** the damage roll once made: its entry, and its total when the list has it */
   rolled: { id: string; total: number | null } | null;
-  /** what the grip last picked is kept under: the character and the attack */
+  /** <character id>:<attack key> (the name in entries from before keys) */
   key: string;
 }
 
@@ -177,7 +177,7 @@ function damageOf(entry: Entry, byId: ReadonlyMap<string, Entry>, mine: boolean,
     critical: DndCampaignModels.Log.naturalD20(entry) === 20,
     mayRoll: mine || dm,
     rolled: rolledId ? { id: rolledId, total: byId.get(rolledId)?.payload.total ?? null } : null,
-    key: `${payload.sheet.character_id}:${payload.damage.attack}`,
+    key: `${payload.sheet.character_id}:${payload.damage.key ?? payload.damage.attack}`,
   };
 }
 

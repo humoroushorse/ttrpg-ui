@@ -52,6 +52,7 @@
           (edit)="feed.edit($event.id, $event.body)"
           (remove)="feed.remove($event)"
           (rollDamage)="rolls.rollDamage($event)"
+          (damagePicked)="rolls.rememberDamage($event)"
         />
       } @else {
         <div class="sheet-panel-row">
@@ -68,6 +69,7 @@
           emptyText="No rolls yet."
           (loadOlder)="ownLog.loadOlder()"
           (rollDamage)="rolls.rollDamage($event)"
+          (damagePicked)="rolls.rememberDamage($event)"
         />
       }
     }

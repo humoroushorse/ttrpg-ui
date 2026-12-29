@@ -1,4 +1,4 @@
-import { VttEffectSchema } from './vtt.model';
+import { VttEffectSchema } from './vtt-effect-fields.model';
 
 type Effect = VttEffectSchema;
 

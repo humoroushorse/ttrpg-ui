@@ -321,6 +321,8 @@ export class VttStage {
     if (id === this.toolId) return;
     this.input.reset();
     this.toolCtx.setCursor('');
+    // the old tool's hover preview would stay until the new one draws
+    this.preview.clear();
     this.toolId = id;
   }
 

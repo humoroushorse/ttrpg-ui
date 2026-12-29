@@ -53,7 +53,7 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'dnd',
-    loadChildren: () => import('features/dnd/spells/feature-shell/src').then((m) => m.dndSpellRoutes),
+    loadChildren: () => import('@ttrpg-ui/features/dnd/spells/feature-shell').then((m) => m.dndSpellRoutes),
   },
   {
     path: 'home',

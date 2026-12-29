@@ -1,4 +1,5 @@
-import type { DndDisposition, DndTokenKind } from './vtt.model';
+import type { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import type { DndDisposition, DndTokenKind } from './vtt-scene.model';
 
 export type DndDeadlineAt = 'start' | 'end';
 
@@ -20,8 +21,7 @@ export interface VttCombatantLookSchema {
   image_url: string | null;
 }
 
-/** One d20, or two keeping the higher (advantage) or the lower (disadvantage) */
-export type DndRollMode = 'normal' | 'advantage' | 'disadvantage';
+export type DndRollMode = DndCampaignModels.Log.RollMode;
 
 export interface VttCombatantSchema {
   id: string;

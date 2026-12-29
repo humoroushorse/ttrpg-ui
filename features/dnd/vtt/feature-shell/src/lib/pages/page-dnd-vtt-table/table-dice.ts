@@ -7,13 +7,13 @@ import { SharedLocalStorageService } from '@ttrpg-ui/shared/local-storage/data-a
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndRollChoices } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
-import { DndSheetRollPromptService, sheetRollTitle } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndSheetRollPromptService, sheetRollTitle } from '@ttrpg-ui/features/dnd/play/ui';
 import { combatantFace } from '@ttrpg-ui/features/dnd/vtt/ui';
+import type { LogDamagePick, LogDamageRoll } from '@ttrpg-ui/features/dnd/campaigns/ui';
 import { TableLog } from './table-log';
 type Mode = DndVttModels.Vtt.DndRollMode;
 type Fight = DndVttModels.Vtt.VttEncounterSchema;
 type SheetRoll = Omit<Extract<DndVttModels.Vtt.VttCommandBody, { type: 'roll.sheet' }>, 'type' | 'mode'>;
-type Grip = 'one_handed' | 'two_handed';
 export const DICE_PANEL = 'dice';
 /** Clear after rolling, kept in this browser; who sees a roll is the viewer's own on the server (the log's) */
 const CLEAR_KEY = 'vtt.dice.clear-after';
@@ -43,23 +43,23 @@ export class TableDice {
    * a roll from a character's sheet, in the scene's fight, with the viewer's Use and Skip for it (the Rolls panel),
    * which reset once it's sent; a d20 one takes Next roll's mode
    */
-  rollSheet(request: SheetRoll, attack?: string): void {
+  rollSheet(request: SheetRoll, attackName?: string): void {
     const characterId = request.character_id ?? this.parentCharacter(request.parent_entry_id);
     const d20 = request.kind !== 'damage';
     const body = { ...request, ...this.choices.request(characterId, d20) };
     if (this.store.play().dice === 'players') {
-      this.askTotal(body, characterId, attack);
+      this.askTotal(body, characterId, attackName);
       return;
     }
     this.store.rollSheet(body);
     this.choices.rolled(characterId, d20);
   }
   /** the campaign's players roll their own: the total told (or Roll for me), one command id however often it's sent */
-  private askTotal(body: SheetRoll, characterId: string | undefined, attack?: string): void {
+  private askTotal(body: SheetRoll, characterId: string | undefined, attackName?: string): void {
     const commandId = newId();
     const d20 = body.kind !== 'damage';
     this.prompts.openTotal({
-      title: sheetRollTitle(body, attack),
+      title: sheetRollTitle(body, attackName),
       d20,
       save: body.kind === 'save',
       send: (entered) =>
@@ -68,8 +68,11 @@ export class TableDice {
           .pipe(tap(() => this.choices.rolled(characterId, d20))),
     });
   }
+  rememberDamage(pick: LogDamagePick): void {
+    this.choices.remember(pick.key, pick.grip, pick.damageType);
+  }
   /** an attack card's Roll damage; its grip and damage type are kept for that attack's next one */
-  rollDamage(roll: { entryId: string; grip: Grip; damageType?: string; key: string }): void {
+  rollDamage(roll: LogDamageRoll): void {
     this.choices.remember(roll.key, roll.grip, roll.damageType);
     this.rollSheet(
       {
@@ -78,7 +81,7 @@ export class TableDice {
         grip: roll.grip,
         ...(roll.damageType ? { damage_type: roll.damageType } : {}),
       },
-      roll.key.slice(roll.key.indexOf(':') + 1),
+      roll.attackName,
     );
   }
   /** an attack card's damage is its character's */

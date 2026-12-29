@@ -13,11 +13,11 @@ import { DndSheetStatComponent } from '@ttrpg-ui/features/dnd/characters/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import {
   DndSlotsChange,
-  DndVttCastChoice,
-  DndVttCastService,
-  DndVttSlotPipsComponent,
+  DndCastChoice,
+  DndCastService,
+  DndSlotPipsComponent,
   spellMeta,
-} from '@ttrpg-ui/features/dnd/sheet/ui';
+} from '@ttrpg-ui/features/dnd/play/ui';
 import { DndSheetPlay, type SheetChange, type SheetCommand } from '../sheet/sheet-play';
 
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
@@ -43,7 +43,7 @@ interface SpellLevel {
   imports: [
     DndCatalogLinkComponent,
     DndSheetStatComponent,
-    DndVttSlotPipsComponent,
+    DndSlotPipsComponent,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
@@ -62,7 +62,7 @@ export class DndCharacterSpellsComponent {
 
   private readonly characters = inject(DndCharacterApiService);
   private readonly play = inject(DndSheetPlay);
-  private readonly castDialog = inject(DndVttCastService);
+  private readonly castDialog = inject(DndCastService);
   private readonly notifications = inject(SharedNotificationService);
 
   protected readonly meta = spellMeta;
@@ -127,6 +127,7 @@ export class DndCharacterSpellsComponent {
         withoutSlot: !!card?.can_cast_without_slot,
         canDraw: false,
         withMap: !!this.campaignId(),
+        concentratingOn: this.concentratingOn(),
       })
       .subscribe((choice) => choice && this.send(this.castOf(spell, choice)));
   }
@@ -180,7 +181,7 @@ export class DndCharacterSpellsComponent {
   }
 
   /** with no campaign there's no turn to spend (`uses`) and no map (`waiting`) */
-  private castOf(spell: Spell, choice: DndVttCastChoice): DndVttModels.Spells.DndSpellCast & { type: 'spell.cast' } {
+  private castOf(spell: Spell, choice: DndCastChoice): DndVttModels.Spells.DndSpellCast & { type: 'spell.cast' } {
     const atTable = !!this.campaignId();
     return {
       type: 'spell.cast',

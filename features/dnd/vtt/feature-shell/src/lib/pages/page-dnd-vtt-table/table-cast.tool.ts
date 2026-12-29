@@ -25,9 +25,7 @@ class CastTool implements VttToolHandler {
   constructor(
     private readonly ctx: VttToolContext,
     private readonly casts: TableCasts,
-  ) {
-    casts.clearPreview = () => ctx.preview.clear();
-  }
+  ) {}
 
   down(pointer: VttToolPointer): void {
     // put down on release, so a drag can point it first

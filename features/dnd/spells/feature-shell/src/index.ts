@@ -1,2 +1,2 @@
-export * from './lib/feature-shell/feature-shell.component';
-export * from './lib/feature-shell/lib.routes';
+export * from './lib/feature-shell.component';
+export * from './lib/lib.routes';

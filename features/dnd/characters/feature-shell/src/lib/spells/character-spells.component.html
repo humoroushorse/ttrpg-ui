@@ -51,7 +51,7 @@
       }
       @if (pactSlots()) {
         @if (card()) {
-          <lib-dnd-vtt-slot-pips
+          <lib-dnd-slot-pips
             [card]="card()"
             [level]="0"
             [editable]="canCast()"
@@ -102,7 +102,7 @@
             <h4 class="g-text-h4 m-0">{{ group.label }}</h4>
             @if (group.level && slotsAt(group.level)) {
               @if (card()) {
-                <lib-dnd-vtt-slot-pips
+                <lib-dnd-slot-pips
                   [card]="card()"
                   [level]="group.level"
                   [editable]="canCast()"

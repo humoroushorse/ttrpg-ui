@@ -3,18 +3,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Cell, VttAreaMode, VttPoint } from '@ttrpg-ui/shared/vtt/models';
+import { arrowStep } from '@ttrpg-ui/shared/vtt/util';
 
 const MODES: readonly { mode: VttAreaMode; label: string; icon: string }[] = [
   { mode: 'select', label: 'Pick an area (again: the next one there)', icon: 'ads_click' },
   { mode: 'move', label: 'Drag an area to move it', icon: 'open_with' },
 ];
-const STEPS: Readonly<Record<string, Cell>> = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-};
-
 /**
  * The Areas tool's flyout: whether a press picks an area or drags one, and the keyboard's way to do both, a box with
  * the area picked (Space picks the next, Shift + Space the one before; arrows move it a cell; Enter redraws it;
@@ -42,7 +36,7 @@ export class VttAreasBarComponent {
   protected readonly modes = MODES;
 
   protected onKey(event: KeyboardEvent): void {
-    const step = STEPS[event.key];
+    const step = arrowStep(event.key);
     if (step) this.pickedMove.emit(step);
     else if (event.key === ' ') this.pick.emit(event.shiftKey ? -1 : 1);
     else if (event.key === 'Enter') this.pickedRedraw.emit();

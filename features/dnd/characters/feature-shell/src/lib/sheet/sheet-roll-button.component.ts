@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedSplitButtonComponent, type SharedSplitButtonGroup } from '@ttrpg-ui/shared/forms/ui';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
+import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { DndSheetRolls } from './sheet-rolls';
 
 const ABILITIES: readonly string[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -27,19 +28,19 @@ export class DndSheetRollButtonComponent {
   /** what it does: "Roll Stealth check" */
   readonly label = input.required<string>();
   readonly kind = input.required<DndCampaignModels.Log.SheetRollKind>();
-  readonly attack = input<string>();
+  readonly attack = input<DndCharacterModels.Sheet.Attack>();
   /** str to cha */
   readonly ability = input<string>();
   readonly skill = input<string>();
   readonly grip = input<DndCampaignModels.Log.RollGrip>();
   /** a damage roll's: its type and the ones it may be instead */
-  readonly damageRoll = input<{ type: string; types?: string[] }>();
+  private readonly damageRoll = computed(() => this.attack()?.damage_roll);
   protected readonly damageTypes = computed(() => {
     const d = this.damageRoll();
     return this.kind() === 'damage' && d?.types?.length ? [d.type, ...d.types] : [];
   });
   /** what the attack's picks are kept under, as the log's attack cards keep them */
-  private readonly key = computed(() => `${this.rolls.target()?.characterId ?? ''}:${this.attack() ?? ''}`);
+  private readonly key = computed(() => `${this.rolls.target()?.characterId ?? ''}:${this.attack()?.key ?? ''}`);
   protected readonly typePicked = computed(() => {
     const types = this.damageTypes();
     const last = this.rolls.choices.damageTypes()[this.key()];
@@ -54,13 +55,16 @@ export class DndSheetRollButtonComponent {
   }
   protected roll(damageType?: string): void {
     const ability = this.ability();
-    this.rolls.roll({
-      kind: this.kind(),
-      attack: this.attack(),
-      ability: ability && ABILITIES.includes(ability) ? (ability as DndCampaignModels.Log.RollAbility) : undefined,
-      skill: this.skill(),
-      grip: this.grip(),
-      ...(damageType && damageType !== this.damageRoll()?.type ? { damage_type: damageType } : {}),
-    });
+    this.rolls.roll(
+      {
+        kind: this.kind(),
+        attack: this.attack()?.key,
+        ability: ability && ABILITIES.includes(ability) ? (ability as DndCampaignModels.Log.RollAbility) : undefined,
+        skill: this.skill(),
+        grip: this.grip(),
+        ...(damageType && damageType !== this.damageRoll()?.type ? { damage_type: damageType } : {}),
+      },
+      this.attack()?.name,
+    );
   }
 }

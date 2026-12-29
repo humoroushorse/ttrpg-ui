@@ -1,0 +1,19 @@
+.dnd-effect-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-spacing-xs);
+}
+
+.dnd-effect-form-row {
+  display: grid;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+  grid-template-columns: 1fr 1fr;
+}
+
+.dnd-effect-form-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-xs);
+}

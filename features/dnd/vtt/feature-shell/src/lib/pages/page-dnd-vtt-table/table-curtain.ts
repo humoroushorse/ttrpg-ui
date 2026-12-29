@@ -3,6 +3,7 @@ import { VttToken } from '@ttrpg-ui/shared/vtt/models';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttAddEffectService, DndVttCurtainDialogService } from '@ttrpg-ui/features/dnd/vtt/ui';
+import { tableParty } from './table-party';
 
 /** The DM's curtain on the table page: the DM's dialog and banner, and a curtained player's own cards */
 @Injectable()
@@ -42,7 +43,7 @@ export class TableCurtain {
 
   /** Behind the curtain: a status on one of the player's own characters */
   addStatus(token: VttToken<DndVttModels.Vtt.DndTokenData>, card: DndVttModels.Vtt.VttCharacterCardSchema): void {
-    this.addEffectDialog.open(token, false, card, this.store.characters(), this.store.mine()).subscribe((result) => {
+    this.addEffectDialog.open(token, false, card, tableParty(this.store)).subscribe((result) => {
       if (result) this.store.addEffect(result.target, result.effect);
     });
   }

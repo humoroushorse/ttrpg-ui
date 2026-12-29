@@ -1,5 +1,6 @@
 import type { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
-import type { DndHealthCue, VttEffectSchema, VttTokenSchema } from './vtt.model';
+import type { DndHealthCue, VttTokenSchema } from './vtt-token.model';
+import type { VttEffectSchema } from './vtt-effect-fields.model';
 import type { VttItemUseSchema } from './items.model';
 import type { VttActiveSpellSchema } from './spells.model';
 

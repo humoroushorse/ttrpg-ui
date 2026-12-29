@@ -107,8 +107,8 @@
         (sizeStep)="tableCasts.resize($event)"
         (angleStep)="tableCasts.rotate($event)"
         (legalOnlyChange)="tableCasts.setLegalOnly($event)"
-        (cursorMove)="tableCasts.moveCursor($event)"
-        (cursorPlace)="tableCasts.cursorPlace()"
+        (cursorMove)="tableCasts.session.moveCursor($event)"
+        (cursorPlace)="tableCasts.session.cursorPlace()"
         (castCancel)="tableCasts.cancel()"
         (removeCast)="onRemoveCast()"
       />
@@ -127,8 +127,8 @@
         (pick)="tableSummons.pick($event)"
         (controllerChange)="tableSummons.setController($event)"
         (searchChange)="tableSummons.setSearch($event)"
-        (cursorMove)="tableSummons.moveCursor($event)"
-        (cursorPlace)="tableSummons.cursorPlace()"
+        (cursorMove)="tableSummons.session.moveCursor($event)"
+        (cursorPlace)="tableSummons.session.cursorPlace()"
         (placeCustom)="tableSummons.placeCustom($event.name, $event.sizeCells)"
         (done)="tableSummons.done()"
       />
@@ -143,8 +143,8 @@
         [title]="placing.title"
         [hint]="placing.hint"
         [cursorLabel]="tableLinks.cursorLabel()"
-        (cursorMove)="tableLinks.moveCursor($event)"
-        (cursorPlace)="tableLinks.cursorPlace()"
+        (cursorMove)="tableLinks.session.moveCursor($event)"
+        (cursorPlace)="tableLinks.session.cursorPlace()"
         (linkCancel)="tableLinks.cancel()"
       />
     }
@@ -365,6 +365,7 @@
         [grips]="tableDice.grips()"
         [damageTypes]="tableDice.damageTypes()"
         (rollDamage)="tableDice.rollDamage($event)"
+        (damagePicked)="tableDice.rememberDamage($event)"
         (loadOlder)="store.loadOlderLog()"
         (edit)="store.editMessage($event.id, $event.body)"
         (remove)="store.deleteMessage($event)"

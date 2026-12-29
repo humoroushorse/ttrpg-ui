@@ -6,7 +6,7 @@ import { DndCharacterApiService } from '@ttrpg-ui/features/dnd/characters/data-a
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttTableStore, DndVttTransport } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndItemUse, DndVttItemUseService } from '@ttrpg-ui/features/dnd/vtt/ui';
-import { DndSheetRollPromptService } from '@ttrpg-ui/features/dnd/sheet/ui';
+import { DndSheetRollPromptService } from '@ttrpg-ui/features/dnd/play/ui';
 type Entry = DndVttModels.Spells.VttActionEntrySchema;
 type Spell = DndVttModels.Spells.VttSpellEntrySchema;
 type ItemUse = DndVttModels.Items.VttItemUseSchema;

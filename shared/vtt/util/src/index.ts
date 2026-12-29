@@ -12,3 +12,4 @@ export * from './lib/cell-runs';
 export * from './lib/shapes';
 export * from './lib/measure';
 export * from './lib/path';
+export * from './lib/arrow-keys';

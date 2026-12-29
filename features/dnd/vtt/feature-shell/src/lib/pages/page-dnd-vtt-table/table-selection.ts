@@ -4,6 +4,7 @@ import { SharedConfirmService } from '@ttrpg-ui/shared/dialog/ui';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndVttAddEffectService, DndVttJoinChoice } from '@ttrpg-ui/features/dnd/vtt/ui';
+import { tableParty } from './table-party';
 
 /**
  * What the tokens selected can have done to them together, by the rules the right-click menu uses for one
@@ -58,7 +59,7 @@ export class TableSelection {
   addStatus(): void {
     const fight = { encounter: this.store.encounter(), tokens: this.store.tokens() };
     this.addEffectDialog
-      .openForMany(this.store.selectedTokens(), this.gm(), this.store.characters(), this.store.mine(), fight)
+      .openForMany(this.store.selectedTokens(), this.gm(), tableParty(this.store), fight)
       .subscribe((result) => {
         if (!result) return;
         for (const target of result.targets) this.store.addEffect(target, result.effect);
