@@ -45,6 +45,10 @@ export class DndCampaignLogApiService {
   characterRoll(characterId: string, request: DndCampaignModels.Log.SheetRollRequest, opId: string): Observable<Entry> {
     return this.http.post<Entry>(this.characterUrl(characterId, '/rolls'), request, { headers: { 'Op-Id': opId } });
   }
+  /** one of a sheet roll's offered dice, added after the roll; in a campaign the log's stream sends it too */
+  addToRoll(characterId: string, entryId: string, key: string): Observable<Entry> {
+    return this.http.post<Entry>(this.characterUrl(characterId, `/rolls/${entryId}/add`), { key });
+  }
   /** What a roll from a character's sheet would add, nothing rolled or written */
   characterPreview(
     characterId: string,

@@ -106,6 +106,21 @@
   padding-inline-start: var(--g-spacing-xs);
 }
 
+// Show the damage roll: the entry gone to lights up and fades
+.dnd-log-shown {
+  animation: dnd-log-shown 2s ease-out;
+}
+
+@keyframes dnd-log-shown {
+  from {
+    background-color: color-mix(in srgb, var(--g-color-primary) 30%, transparent);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
 .dnd-log-edit {
   display: flex;
   width: 100%;

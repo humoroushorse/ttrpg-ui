@@ -85,6 +85,7 @@ export type VttCommandBody =
   | (CommandBase & DndPlayTarget & DndHealthChange & { type: 'health.update' })
   | (CommandBase & DndPlayTarget & { type: 'health.undo' })
   | (CommandBase & DndPlayTarget & DndEffectFields & { type: 'effect.add' })
+  | (CommandBase & DndEffectFields & { type: 'effect.add'; targets: DndPlayTarget[] })
   | (CommandBase & DndPlayTarget & { type: 'effect.remove'; effect_id: string })
   | (CommandBase & { type: 'concentration.drop'; character_id: string })
   | (CommandBase & { type: 'encounter.start'; token_ids?: string[]; roll_markers?: boolean })

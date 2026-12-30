@@ -208,7 +208,13 @@ export class TableTurn {
     const spell = pick.entry;
     const canDraw = this.gm() || this.store.tableSettings().spell_areas === 'players';
     if (spell.level === 0) {
-      this.cast(token, characterId, spell, uses, { level: 0, slot: 'none', map: this.mapOf(spell, canDraw) });
+      this.castDialog
+        .askCantrip(spell, token.data.health?.concentrating_on ?? null)
+        .subscribe(
+          (yes) =>
+            yes &&
+            this.cast(token, characterId, spell, uses, { level: 0, slot: 'none', map: this.mapOf(spell, canDraw) }),
+        );
       return;
     }
     this.castDialog

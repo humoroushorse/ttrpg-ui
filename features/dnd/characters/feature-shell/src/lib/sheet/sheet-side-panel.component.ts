@@ -86,6 +86,10 @@ export class DndSheetSidePanelComponent {
     effect(() => {
       if (this.rolls.lastRoll() && !this.campaignId()) untracked(() => this.ownLog.refresh());
     });
+    effect(() => {
+      const changed = this.rolls.dieAdded();
+      if (changed && !this.campaignId()) untracked(() => this.ownLog.replace(changed));
+    });
   }
 
   protected selectTab(index: number): void {

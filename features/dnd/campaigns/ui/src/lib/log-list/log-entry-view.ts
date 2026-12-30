@@ -4,83 +4,79 @@ type Entry = DndCampaignModels.Log.CampaignLogEntry;
 type Member = DndCampaignModels.Campaigns.CampaignMember;
 type Term = DndCampaignModels.Log.LogDiceTerm;
 
-/** How an entry is drawn: a chat bubble, a roll's card, or a one-line note (spells, items, rests, the clock) */
+/** note: one line (spells, items, rests, the clock) */
 export type LogEntryStyle = 'chat' | 'roll' | 'note';
 
-/** One term of a roll's breakdown row: its sign, each die (or the number), and where it came from */
 export interface LogTermView {
-  /** "+", "−"; none on a first term that adds */
+  /** "+", "−", or "" on a first term that adds */
   sign: string;
   dice: { value: number; dropped: boolean }[];
-  /** a number's own text */
   value: string | null;
   label: string;
-  /** the expand's line: "1d20, advantage: 17 (4 dropped)", "DEX: +3" */
+  /** "1d20, advantage: 17 (4 dropped)", "DEX: +3" */
   detail: string;
 }
 
-/** An attack roll's damage, as its card offers it */
 export interface LogDamageView {
   attack: string;
   versatile: boolean;
-  /** the damage types to pick from, the weapon's first (True Strike: and radiant); empty when there's one */
+  /** the weapon's first; empty when there's only one */
   types: string[];
-  /** the attack came up a natural 20: the damage dice are doubled */
   critical: boolean;
-  /** whoever rolled the attack, or a DM */
+  /** whoever rolled the attack, and DMs */
   mayRoll: boolean;
-  /** the damage roll once made: its entry, and its total when the list has it */
-  rolled: { id: string; total: number | null } | null;
-  /** <character id>:<attack key> (the name in entries from before keys) */
+  rolled: { id: string; total: number | null; types: string } | null;
+  /** <character id>:<attack key>, or the attack's name in entries from before keys */
   key: string;
 }
 
-/** A roll made with real dice and told (payload origin entered) */
 export interface LogEnteredView {
-  /** a save told only as "Passed" or "Failed"; null when a total was told */
+  /** "Passed" or "Failed": a save told without a total */
   outcome: string | null;
-  /**
-   * For DMs: what the dice can come to, and on a critical hit ("1d8 + 3: 4 to 11, average 7.5"); empty for the rest
-   * (with no campaign there's no DM)
-   */
+  /** DMs only: "1d8 + 3: 4 to 11, average 7.5", then the critical hit's */
   range: string[];
-  /** for DMs: why the total looks off (it fits only a critical hit); empty for the rest */
+  /** DMs only: why the total looks off (it fits only a critical hit) */
   note: string;
 }
 
 export interface LogEntryView {
   entry: Entry;
   style: LogEntryStyle;
-  /** the viewer wrote it */
   mine: boolean;
-  /** deleted while the log was open */
+  /** "You (Cleric)", "You", "Aria" */
+  speaker: string;
+  /** while the log was open */
   deleted: boolean;
-  /** "to Cass and you"; empty for everyone */
+  /** "to Cass and you" */
   whisperTo: string;
-  /** a roll or a note only some see: "Only you", "You and the DMs", "DMs only" */
+  /** "Only you", "You and the DMs", "DMs only" */
   privacy: string;
-  /** a roll's: what it's for ("Manual roll", "Fireball damage"), its terms and total */
+  /** "Manual roll", "Fireball damage" */
   title: string;
-  /** what was rolled, without where each part came from: "1d20 + 1d4 + @DEX" */
+  /** "1d20 + 1d4 + @DEX" */
   rolled: string;
   terms: LogTermView[];
   total: number | null;
-  /** a roll that counts one d20 and rolled a natural 20 or 1 */
+  /** "8 slashing, 4 radiant" */
+  damageTypes: string;
+  /** only on a roll that counts one d20 */
   natural: 'crit' | 'fumble' | null;
-  /** rolled with real dice and told; null for the server's */
   entered: LogEnteredView | null;
-  /** a save that failed without a roll, and why ("Paralyzed"); null for one that was rolled */
+  /** why a save failed without a roll ("Paralyzed") */
   autoFail: string | null;
-  /** rolled in the browser while offline, kept on the device */
   offline: boolean;
-  /** an offline roll's: when the copy of the character it was built from was loaded (ISO) */
+  /** ISO: when the copy of the character it was built from was loaded */
   offlineAsOf: string | null;
-  /** a sheet roll's tag: "Attack", "Skill check"; empty for the rest */
+  /** "Attack", "Skill check" */
   kindLabel: string;
   damage: LogDamageView | null;
-  /** the first of a fight's entries: a divider goes above it */
+  /** whoever rolled it, and DMs: "Add Bardic Inspiration (1d6)" */
+  offered: { key: string; label: string }[];
+  /** "Bardic Inspiration, Guidance" */
+  added: string;
+  /** a divider goes above it */
   fightStarts: boolean;
-  /** the first of a day's entries: its date goes above it */
+  /** its date goes above it */
   dayStarts: boolean;
   icon: string;
   canEdit: boolean;
@@ -116,7 +112,7 @@ function termView(term: Term, first: boolean): LogTermView {
   const rolls = term.rolls ?? [];
   const keep = term.keep && term.count !== 1 ? `${term.keep}${term.keep_count ?? 1}` : '';
   const name = `${term.count}d${term.sides}${keep}${label ? `, ${label}` : ''}`;
-  // an entered roll's dice were rolled at the table: only what they were
+  // entered: rolled at the table, so no rolls
   if (!rolls.length) return { sign, dice: [], value: null, label, detail: name };
   const dropped = term.dropped ?? [];
   const dice = rolls.map((value, i) => ({ value, dropped: dropped.includes(i) }));
@@ -141,7 +137,7 @@ function rolledOf(terms: readonly Term[]): string {
     .join(' ');
 }
 
-/** "7.5", "12", "13.8": an average to one place */
+/** to one place: "7.5", "12" */
 function averageText(average: number): string {
   return String(Math.round(average * 10) / 10);
 }
@@ -166,6 +162,21 @@ function titleOf(entry: Entry): string {
   return payload.source === 'dice' ? 'Manual roll' : 'Roll';
 }
 
+/** empty when no part has a type, or the dice were told rather than rolled */
+export function damageByType(terms: readonly Term[]): string {
+  if (!terms.some((t) => t.damage_type) || terms.some((t) => t.sides && !t.rolls?.length)) return '';
+  const totals = new Map<string, number>();
+  for (const term of terms) {
+    const dropped = term.dropped ?? [];
+    const amount = term.sides
+      ? (term.rolls ?? []).reduce((sum, roll, i) => (dropped.includes(i) ? sum : sum + roll), 0)
+      : (term.value ?? 0);
+    const type = term.damage_type ?? 'untyped';
+    totals.set(type, (totals.get(type) ?? 0) + term.sign * amount);
+  }
+  return [...totals].map(([type, amount]) => `${Math.max(amount, 0)} ${type}`).join(', ');
+}
+
 function damageOf(entry: Entry, byId: ReadonlyMap<string, Entry>, mine: boolean, dm: boolean): LogDamageView | null {
   const payload = entry.payload;
   if (payload.kind !== 'attack' || !payload.damage || !payload.sheet) return null;
@@ -176,18 +187,33 @@ function damageOf(entry: Entry, byId: ReadonlyMap<string, Entry>, mine: boolean,
     types: payload.damage.types ?? [],
     critical: DndCampaignModels.Log.naturalD20(entry) === 20,
     mayRoll: mine || dm,
-    rolled: rolledId ? { id: rolledId, total: byId.get(rolledId)?.payload.total ?? null } : null,
+    rolled: rolledId ? rolledDamage(rolledId, byId.get(rolledId)) : null,
     key: `${payload.sheet.character_id}:${payload.damage.key ?? payload.damage.attack}`,
   };
 }
 
-/** The id an entry's list item has, for a link to it */
+function offeredOf(entry: Entry, mayAdd: boolean): LogEntryView['offered'] {
+  const payload = entry.payload;
+  if (!mayAdd || payload.source !== 'sheet' || !payload.sheet || payload.origin === 'offline') return [];
+  // the attack is settled once its damage is rolled
+  if (payload.damage_entry_id) return [];
+  return (payload.optional ?? []).map((die) => {
+    const amount = die.amount ?? 0;
+    const what = die.die ?? (amount < 0 ? `${amount}` : `+${amount}`);
+    return { key: die.key, label: `Add ${die.label} (${what})` };
+  });
+}
+
+function rolledDamage(id: string, entry: Entry | undefined): NonNullable<LogDamageView['rolled']> {
+  return { id, total: entry?.payload.total ?? null, types: damageByType(entry?.payload.terms ?? []) };
+}
+
 export const logEntryElementId = (entryId: string): string => `dnd-log-entry-${entryId}`;
 
 /** a day's key in the viewer's time zone, given by the caller's date pipe */
 export type DayOf = (iso: string) => string;
 
-/** The entries as the list draws them, oldest first */
+/** oldest first */
 export function logEntryViews(
   entries: readonly Entry[],
   options: {
@@ -214,6 +240,7 @@ export function logEntryViews(
       entry,
       style,
       mine,
+      speaker: mine ? (entry.character_id ? `You (${entry.speaker})` : 'You') : entry.speaker,
       deleted: options.deleted.includes(entry.id),
       whisperTo: whisper ? `to ${names.join(', ')}` : '',
       privacy: whisper ? '' : privacyOf(entry, mine),
@@ -221,6 +248,7 @@ export function logEntryViews(
       rolled,
       terms: roll ? (entry.payload.terms ?? []).map((t, j) => termView(t, j === 0)) : [],
       total: roll && !entered?.outcome ? (entry.payload.total ?? null) : null,
+      damageTypes: roll && entry.payload.kind === 'damage' ? damageByType(entry.payload.terms ?? []) : '',
       autoFail: entry.payload.auto_fail ?? null,
       natural: d20 === 20 ? 'crit' : d20 === 1 ? 'fumble' : null,
       entered,
@@ -228,6 +256,8 @@ export function logEntryViews(
       offlineAsOf: entry.payload.offline_as_of ?? null,
       kindLabel: entry.payload.kind ? DndCampaignModels.Log.SHEET_ROLL_KIND_LABELS[entry.payload.kind] : '',
       damage: roll ? damageOf(entry, byId, mine, options.dm) : null,
+      offered: roll ? offeredOf(entry, mine || options.dm) : [],
+      added: (entry.payload.added ?? []).join(', '),
       fightStarts: !!entry.encounter_id && entry.encounter_id !== previous?.encounter_id,
       dayStarts: !previous || options.dayOf(previous.created_at) !== options.dayOf(entry.created_at),
       icon: DndCampaignModels.Log.LOG_KIND_LABELS[entry.kind].icon,
@@ -238,7 +268,7 @@ export function logEntryViews(
   });
 }
 
-/** A whisper's reply goes to its sender and the other recipients, not the viewer */
+/** a whisper's sender and its other recipients, without the viewer */
 export function replyTo(entry: Entry, viewerId: string | null): string[] {
   const everyone = [entry.user_id, ...entry.recipients].filter((id): id is string => !!id && id !== viewerId);
   return [...new Set(everyone)];

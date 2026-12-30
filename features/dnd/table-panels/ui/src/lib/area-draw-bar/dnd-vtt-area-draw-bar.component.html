@@ -44,19 +44,21 @@
       settings count them. Cmd or Ctrl leaves the grid.
     }
   </p>
-  <!-- the keyboard's way to draw: its own focus, so the arrows don't move tokens or the page -->
+  <!-- the keyboard's way to draw: its own focus, so the arrows don't move tokens or the page. Its name stays the
+       same and the keys are its description, read once; each move announces only the cell -->
+  <span id="dnd-vtt-area-draw-keys-help" class="cdk-visually-hidden">{{
+    pen().shape === 'brush'
+      ? 'Arrow keys move the cursor, Space marks or unmarks, Shift with arrows marks as it moves.'
+      : 'Arrow keys move the cursor, Space starts the shape there, the arrows size it, Space or Enter puts it down, Esc drops it.'
+  }}</span>
   <div
     #keys
     class="dnd-vtt-area-draw-keys g-text-body-sm"
     tabindex="0"
     role="group"
     aria-roledescription="cell cursor"
-    [attr.aria-label]="
-      (pen().shape === 'brush'
-        ? 'Draw with the keyboard: arrow keys move the cursor, Space marks or unmarks, Shift with arrows marks as it moves. '
-        : 'Draw with the keyboard: arrow keys move the cursor, Space starts the shape there, the arrows size it, Space or Enter puts it down, Esc drops it. ') +
-      cursorLabel()
-    "
+    aria-label="Draw with the keyboard"
+    aria-describedby="dnd-vtt-area-draw-keys-help"
     (keydown)="onKey($event)"
   >
     {{ cursorLabel() }}

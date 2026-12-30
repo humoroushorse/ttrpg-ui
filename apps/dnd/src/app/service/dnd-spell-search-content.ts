@@ -28,6 +28,7 @@ export function spellPicks(injector: Injector, search: string): Observable<Pick[
             source: `${spell.source?.name_short ?? ''} ${spell.dnd_version_year ?? ''}`.trim(),
             asksSkill: atoms.some((a) => a.kind === 'skill' && !!a.choice),
             changesRolls: atoms.length > 0,
+            concentration: !!spell.is_concentration,
           };
         }),
       ),

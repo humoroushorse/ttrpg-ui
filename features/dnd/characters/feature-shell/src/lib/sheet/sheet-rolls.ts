@@ -20,7 +20,7 @@ import {
 import { DndCharacterModels } from '@ttrpg-ui/features/dnd/characters/models';
 import { SharedPwaService } from '@ttrpg-ui/shared/pwa/data-access';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
-import type { LogDamagePick, LogDamageRoll } from '@ttrpg-ui/features/dnd/campaigns/ui';
+import type { LogAddDie, LogDamagePick, LogDamageRoll } from '@ttrpg-ui/features/dnd/campaigns/ui';
 import { DndSheetRollPromptService, parseDice, sheetRollTitle } from '@ttrpg-ui/features/dnd/play/ui';
 import { DndSheetPanel } from './sheet-panel';
 import { DndSheetRollPreviewDialogComponent } from './sheet-roll-preview-dialog.component';
@@ -38,6 +38,14 @@ const SHOW_KEY = 'sheet.rolls.show-modifiers';
  * panel's Rolls tab shows the last one. The choices for the next roll are DndRollChoices, the table's too. Provided
  * by the character page, which says whose rolls they are; the Roll buttons show only while it does.
  */
+/** what a roll's card has to press: "Roll damage", "Add Bardic Inspiration" */
+function cardOffers(entry: Entry): string[] {
+  const payload = entry.payload;
+  const damage = payload.kind === 'attack' && payload.damage && !payload.damage_entry_id ? ['Roll damage'] : [];
+  const dice = payload.damage_entry_id ? [] : (payload.optional ?? []).map((die) => `Add ${die.label}`);
+  return [...damage, ...dice];
+}
+
 @Injectable()
 export class DndSheetRolls {
   private readonly api = inject(DndCampaignLogApiService);
@@ -100,6 +108,8 @@ export class DndSheetRolls {
   reloadSheet: () => void = () => undefined;
   /** the last roll made from this page, for the Rolls tab */
   readonly lastRoll = signal<Entry | null>(null);
+  /** the roll a die was last added to, after the roll */
+  readonly dieAdded = signal<Entry | null>(null);
 
   constructor() {
     this.situation.follow(this.roller, this.situationWanted, this.changed);
@@ -240,11 +250,27 @@ export class DndSheetRolls {
     this.changed.update((n) => n + 1);
     this.lastRoll.set(entry);
     this.panel.showRoll();
-    // the side panel may be closed: the result is said either way
+    // the side panel may be closed: the result is said either way, with what its card offers, so a screen reader
+    // knows to go to Your last roll (focus stays on the button pressed)
     const result = entry.payload.outcome ?? entry.payload.total ?? '';
-    this.announcer.announce(`${entry.payload.purpose ?? 'Roll'}: ${result}`, 'polite');
+    const offers = cardOffers(entry);
+    const then = offers.length ? ` On its card in Your last roll: ${offers.join(', ')}.` : '';
+    this.announcer.announce(`${entry.payload.purpose ?? 'Roll'}: ${result}.${then}`, 'polite');
   }
 
+  addDie(add: LogAddDie): void {
+    this.api.addToRoll(add.characterId, add.entryId, add.key).subscribe({
+      next: (entry) => {
+        if (this.lastRoll()?.id === entry.id) this.lastRoll.set(entry);
+        this.dieAdded.set(entry);
+        this.changed.update((n) => n + 1);
+        this.announcer.announce(`${entry.payload.purpose ?? 'Roll'}: ${entry.payload.total ?? ''}`, 'polite');
+      },
+      error: (error: unknown) => {
+        this.notifications.open({ message: getErrorMessage(error), state: 'error' }).subscribe();
+      },
+    });
+  }
   rememberDamage(pick: LogDamagePick): void {
     this.choices.remember(pick.key, pick.grip, pick.damageType);
   }

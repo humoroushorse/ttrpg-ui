@@ -95,10 +95,14 @@ function base(sheet: Sheet, ask: OfflineAsk): OfflineBuilt | null {
       const dice = damageDice(request.grip === 'two_handed' && attack?.versatile ? attack.versatile : attack?.damage);
       if (!attack || !dice) return null;
       const count = ask.critical ? dice.count * 2 : dice.count;
+      const picked = request.damage_type;
+      const roll = attack.damage_roll;
+      const type = picked && roll?.types?.includes(picked) ? picked : roll?.type;
+      const terms: Term[] = [{ sign: 1, count, sides: dice.sides }, ...number(dice.bonus, 'Bonus')];
       return {
         kind: 'damage',
         purpose: `${attack.name} damage`,
-        terms: [{ sign: 1, count, sides: dice.sides }, ...number(dice.bonus, 'Bonus')],
+        terms: type ? terms.map((term) => ({ ...term, damage_type: type })) : terms,
         mode: 'normal',
         reasons: [],
       };

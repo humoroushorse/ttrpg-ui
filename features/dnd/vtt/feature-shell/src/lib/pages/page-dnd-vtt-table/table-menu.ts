@@ -3,37 +3,32 @@ import { floorCell, runsContain } from '@ttrpg-ui/shared/vtt/util';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 
-/** One line of the right-click menu */
 export type MenuItem = { label: string; icon: string } & ({ run: () => void } | { items: MenuItem[] });
 
-/** What the menu's items do on the page, beyond the store */
 export interface TableMenuActions {
   addStatus(tokenId: string): void;
-  /** its character sheet's route, when the viewer may see it */
+  /** null when the viewer may not see it */
   sheetOf(token: VttToken<DndVttModels.Vtt.DndTokenData>): string[] | null;
-  /** in a new tab, as the frame's Sheet does */
+  /** in a new tab */
   openSheet(link: string[]): void;
-  /** its details and status list, open */
   viewStatuses(tokenId: string): void;
   removeToken(tokenId: string): void;
-  /** DM tools at a tab (1 tokens, 2 monsters, 3 saved markers), with the spot picked for the next one */
+  /** tab: 1 tokens, 2 monsters, 3 saved markers; cell: where the next one goes */
   openGmTab(cell: Cell, tab: number): void;
-  /** the summon panel, its cursor at the spot */
+  /** the cursor starts at cell */
   summonCreature(cell: Cell): void;
-  /** DMs: a summon out of its summoner's control */
   breakFree(tokenId: string): void;
   redrawArea(areaId: string): void;
-  /** a cast picked up again, on the cursor with its bar */
   editCast(area: DndVttModels.Areas.VttAreaSchema): void;
   /** asks first */
   removeArea(area: DndVttModels.Areas.VttAreaSchema): void;
-  /** DMs: the scene link end on the tile, as a submenu */
+  /** DMs only */
   linksAt(cell: Cell): MenuItem[];
-  /** "Go Upstairs" for each link the token is on that the viewer may send it through */
+  /** "Go Upstairs" */
   passagesOf(token: VttToken<DndVttModels.Vtt.DndTokenData>): MenuItem[];
 }
 
-/** A right-click on the map: what can be done on the token there, or the empty spot, then the areas and link there */
+/** the token or the empty spot first, then the areas and links there */
 export function tableMenuItems(
   at: VttContextMenu,
   store: InstanceType<typeof DndVttTableStore>,
@@ -49,10 +44,7 @@ export function tableMenuItems(
   ];
 }
 
-/**
- * Areas here: a submenu per area the viewer may change (DMs any; a player their own spell areas). Shift + F10 on
- * an area in Layers opens the same.
- */
+/** Shift + F10 on an area in Layers opens the same */
 export function areaItem(
   area: DndVttModels.Areas.VttAreaSchema,
   store: InstanceType<typeof DndVttTableStore>,
@@ -85,7 +77,6 @@ export function areaItem(
   };
 }
 
-/** The token at the spot, or the empty spot */
 function spotItems(
   at: VttContextMenu,
   store: InstanceType<typeof DndVttTableStore>,
@@ -146,8 +137,12 @@ function spotItems(
     }
     const mine = store.mine().some((c) => c.id === token.data.controllerCharacterId);
     const dismiss = token.data.kind === 'marker' && mine && store.canSummon();
-    if (gm || dismiss) {
-      const label = gm ? `Remove ${token.name || 'the token'}` : `Dismiss ${token.name}`;
+    const ownCharacter =
+      token.data.kind === 'character' &&
+      store.tableSettings().arrival === 'players' &&
+      store.mine().some((c) => c.id === token.data.characterId);
+    if (gm || dismiss || ownCharacter) {
+      const label = gm || ownCharacter ? `Remove ${token.name || 'the token'}` : `Dismiss ${token.name}`;
       items.push({ label, icon: 'delete', run: () => actions.removeToken(token.id) });
     }
     return items;
@@ -175,7 +170,6 @@ function spotItems(
   return items;
 }
 
-/** DMs: Everyone, or for a token someone plays, only them; for one nobody plays, only the DMs */
 function whoSeesIt(
   token: VttToken<DndVttModels.Vtt.DndTokenData>,
   store: InstanceType<typeof DndVttTableStore>,

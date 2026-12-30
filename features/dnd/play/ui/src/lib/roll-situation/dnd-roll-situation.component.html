@@ -36,22 +36,20 @@
             <button
               mat-button
               type="button"
-              [attr.aria-pressed]="isUsed"
-              [attr.aria-label]="'Use ' + row.label + ' on your next roll'"
+              [attr.aria-label]="(isUsed ? 'Don\'t use ' : 'Use ') + row.label + ' on your next roll'"
               (click)="useToggle.emit(row.key)"
             >
-              Use on next roll
+              {{ isUsed ? "Don't use" : 'Use on next roll' }}
             </button>
           }
           @if (row.skippable) {
             <button
               mat-button
               type="button"
-              [attr.aria-pressed]="isSkipped"
-              [attr.aria-label]="'Skip ' + row.label + ' on your next roll'"
+              [attr.aria-label]="(isSkipped ? 'Don\'t skip ' : 'Skip ') + row.label + ' on your next roll'"
               (click)="skipToggle.emit(row.key)"
             >
-              Skip next roll
+              {{ isSkipped ? "Don't skip" : 'Skip next roll' }}
             </button>
           }
           @if (canEnd() && row.effectId; as effectId) {

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
-import type { LogDamagePick, LogDamageRoll } from './campaign-log-list.component';
+import { logAddDie, type LogAddDie, type LogDamagePick, type LogDamageRoll } from './campaign-log-list.component';
 import { DndCampaignLogRollComponent, type LogDamagePicks } from './campaign-log-roll.component';
 import { logEntryViews } from './log-entry-view';
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
@@ -26,6 +26,7 @@ export class DndCampaignRollCardComponent {
   readonly damageTypes = input<Readonly<Record<string, string>>>({});
   readonly rollDamage = output<LogDamageRoll>();
   readonly damagePicked = output<LogDamagePick>();
+  readonly addDie = output<LogAddDie>();
   protected readonly expanded = signal(false);
   protected readonly view = computed(
     () =>
@@ -46,5 +47,10 @@ export class DndCampaignRollCardComponent {
   protected onDamagePicked(picks: LogDamagePicks): void {
     const view = this.view();
     if (view?.damage) this.damagePicked.emit({ ...picks, key: view.damage.key });
+  }
+  protected onAddDie(key: string): void {
+    const view = this.view();
+    const add = view ? logAddDie(view, key) : null;
+    if (add) this.addDie.emit(add);
   }
 }

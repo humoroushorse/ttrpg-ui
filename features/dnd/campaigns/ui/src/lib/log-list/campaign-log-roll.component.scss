@@ -56,7 +56,8 @@
   margin-inline-start: var(--g-spacing-xs);
 }
 
-.dnd-log-roll-damage {
+.dnd-log-roll-damage,
+.dnd-log-roll-offered {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
