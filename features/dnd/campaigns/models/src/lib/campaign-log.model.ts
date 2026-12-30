@@ -48,6 +48,7 @@ export interface LogDiceTerm {
   ref?: string;
   /** where it came from: typed in brackets, a reference's name, or the game's (advantage, Initiative) */
   label?: string;
+  damage_type?: string;
 }
 
 /** initiative: in a running fight where the character has none yet it becomes its initiative, else a log card */
@@ -153,6 +154,17 @@ export interface LogRollPayload {
   /** a save the game asked for: a concentration save's DC, and what it did ("Two failures", "Kept") */
   dc?: number;
   result?: string;
+  /** a sheet roll's offered dice it didn't use, which its card can add after the roll */
+  optional?: OfferedDie[];
+  added?: string[];
+}
+
+export interface OfferedDie {
+  key: string;
+  label: string;
+  die?: string;
+  amount?: number;
+  once?: boolean;
 }
 
 /** A sheet roll as it would be built, nothing rolled (Show modifiers instead of rolling) */
@@ -164,7 +176,7 @@ export interface SheetRollPreview {
   mode_reasons?: string[];
   skipped?: string[];
   /** offered bonuses that would apply if used, each used up when it is */
-  optional?: { key: string; label: string; die?: string; amount?: number; once?: boolean }[];
+  optional?: OfferedDie[];
   /** a save that would fail without a roll, and why (Paralyzed) */
   auto_fail?: string;
 }

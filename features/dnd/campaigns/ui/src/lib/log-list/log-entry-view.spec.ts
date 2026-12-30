@@ -1,5 +1,5 @@
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
-import { logEntryViews } from './log-entry-view';
+import { damageByType, logEntryViews } from './log-entry-view';
 
 type Entry = DndCampaignModels.Log.CampaignLogEntry;
 
@@ -68,7 +68,7 @@ describe('logEntryViews: an attack card', () => {
   it('says what the damage came to once rolled, from the entry the list has', () => {
     const damage = rollEntry('d1', { source: 'sheet', kind: 'damage', total: 11, parent_entry_id: 'a1', terms: [] });
     const [attackView, damageView] = views([attack('a1', 12, { damage_entry_id: 'd1' }), damage], ROLLER);
-    expect(attackView.damage?.rolled).toEqual({ id: 'd1', total: 11 });
+    expect(attackView.damage?.rolled).toEqual({ id: 'd1', total: 11, types: '' });
     expect(damageView.kindLabel).toBe('Damage');
     expect(damageView.damage).toBeNull();
   });
@@ -77,6 +77,7 @@ describe('logEntryViews: an attack card', () => {
     expect(views([attack('a1', 12, { damage_entry_id: 'gone' })], ROLLER)[0].damage?.rolled).toEqual({
       id: 'gone',
       total: null,
+      types: '',
     });
   });
 
@@ -157,5 +158,66 @@ describe('logEntryViews: a roll made with real dice', () => {
     const [view] = views([save], ROLLER);
     expect(view.entered?.outcome).toBe('Passed');
     expect(view.total).toBeNull();
+  });
+});
+
+describe('damageByType', () => {
+  it('adds up each type in the order they come', () => {
+    const text = damageByType([
+      { sign: 1, count: 1, sides: 8, rolls: [6], damage_type: 'slashing' },
+      { sign: 1, value: 3, damage_type: 'slashing' },
+      { sign: 1, count: 1, sides: 6, rolls: [4], damage_type: 'radiant' },
+    ]);
+    expect(text).toBe('9 slashing, 4 radiant');
+  });
+
+  it('keeps a type at 0 or more, and calls a part with none untyped', () => {
+    const text = damageByType([
+      { sign: 1, count: 1, sides: 6, rolls: [1], damage_type: 'bludgeoning' },
+      { sign: -1, value: 2, damage_type: 'bludgeoning' },
+      { sign: 1, count: 1, sides: 4, rolls: [2], label: 'Bonus' },
+    ]);
+    expect(text).toBe('0 bludgeoning, 2 untyped');
+  });
+
+  it('is empty for rolls from before types and for dice told', () => {
+    expect(damageByType([{ sign: 1, count: 1, sides: 8, rolls: [6] }])).toBe('');
+    expect(damageByType([{ sign: 1, count: 1, sides: 8, damage_type: 'slashing' }])).toBe('');
+  });
+});
+
+describe('logEntryViews: who it was', () => {
+  it("names the viewer's character after You, and someone else's by its name", () => {
+    const entry = rollEntry('r1', { source: 'dice', terms: [{ sign: 1, value: 3 }], total: 3 });
+    expect(views([entry], ROLLER)[0].speaker).toBe('You (Aria)');
+    expect(views([entry], 'someone-else')[0].speaker).toBe('Aria');
+    expect(views([{ ...entry, character_id: null, speaker: 'roller' }], ROLLER)[0].speaker).toBe('You');
+  });
+});
+
+describe('logEntryViews: dice added after the roll', () => {
+  const check = (extra: Partial<Entry['payload']> = {}): Entry =>
+    rollEntry('c1', {
+      source: 'sheet',
+      kind: 'check',
+      purpose: 'Wisdom check',
+      terms: [{ sign: 1, count: 1, sides: 20, rolls: [9] }],
+      total: 9,
+      sheet: { character_id: 'char-1', ability: 'wis' },
+      optional: [{ key: 'effect:e1', label: 'Bardic Inspiration', die: '1d6', once: true }],
+      ...extra,
+    });
+  it('offers the unused die to whoever rolled it and to DMs', () => {
+    expect(views([check()], ROLLER)[0].offered).toEqual([{ key: 'effect:e1', label: 'Add Bardic Inspiration (1d6)' }]);
+    expect(views([check()], 'someone-else', true)[0].offered).toHaveLength(1);
+    expect(views([check()], 'someone-else')[0].offered).toEqual([]);
+  });
+  it("stops once an attack's damage is rolled", () => {
+    expect(views([check({ kind: 'attack', damage_entry_id: 'd1' })], ROLLER)[0].offered).toEqual([]);
+  });
+  it('says what was added', () => {
+    const view = views([check({ optional: [], added: ['Bardic Inspiration'] })], ROLLER)[0];
+    expect(view.offered).toEqual([]);
+    expect(view.added).toBe('Bardic Inspiration');
   });
 });

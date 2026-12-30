@@ -60,6 +60,13 @@ const SKILLS: readonly { code: string; name: string }[] = [
     .join(' '),
 }));
 
+/** a spell another player's character keeps up, which the viewer may add to what they play */
+export interface DndHeldSpell {
+  casterId: string;
+  casterName: string;
+  spellName: string;
+}
+
 interface NewEffect {
   kind: FormKind;
   condition: DndVttModels.Vtt.DndCondition;
@@ -109,6 +116,7 @@ interface NewEffect {
 export class DndEffectFormComponent {
   /** who can be named as the source: a player's own characters, a DM's every one */
   readonly casters = input<readonly { id: string; name: string; concentratingOn?: string | null }[]>([]);
+  readonly held = input<readonly DndHeldSpell[]>([]);
   readonly gives = input<readonly Give[]>([]);
   readonly gm = input(false);
   /**
@@ -146,6 +154,19 @@ export class DndEffectFormComponent {
   protected readonly skills = SKILLS;
   /** the catalog spell picked from the list: its rules then change rolls (Bless); typing on drops it */
   protected readonly picked = signal<SpellPick | null>(null);
+  /** go_dnd takes the caster's catalog spell */
+  protected readonly joined = signal<DndHeldSpell | null>(null);
+  protected readonly heldPicks = computed(() => {
+    const typed = this.spellQuery().trim().toLowerCase();
+    return this.held().filter((h) => h.spellName.toLowerCase().includes(typed));
+  });
+  protected readonly casterChoices = computed(() => {
+    const joined = this.joined();
+    const casters = this.casters();
+    return joined
+      ? [...casters, { id: joined.casterId, name: joined.casterName, concentratingOn: joined.spellName }]
+      : casters;
+  });
   private readonly spellQuery = computed(() => (this.newEffect().kind === 'spell' ? this.newEffect().name : ''));
   protected readonly spellPicks = toSignal(
     toObservable(this.spellQuery).pipe(
@@ -176,10 +197,16 @@ export class DndEffectFormComponent {
       validate(fields.name, ({ valueOf }) =>
         valueOf(fields.kind) !== 'condition' && this.heldTwice() ? { kind: 'repeated' } : undefined,
       );
+      validate(fields.name, ({ valueOf }) =>
+        valueOf(fields.kind) === 'spell' && valueOf(fields.name).trim() && !this.picked() && !this.joined()
+          ? { kind: 'unpicked' }
+          : undefined,
+      );
       SharedFormRules.wholeNumber(fields.duration, { min: 1, max: 999 });
-      // concentration needs its caster; so does an effect a player puts on someone else's token
+      // so does an effect a player puts on someone else's token
       required(fields.source, {
-        when: ({ valueOf }) => valueOf(fields.concentration) || valueOf(fields.kind) === 'feature' || !this.own(),
+        when: ({ valueOf }) =>
+          valueOf(fields.concentration) || ['spell', 'feature'].includes(valueOf(fields.kind)) || !this.own(),
       });
     },
     { submission: { action: async () => this.addEffect(), onInvalid: SharedFormSubmit.focusFirstInvalid } },
@@ -218,7 +245,7 @@ export class DndEffectFormComponent {
 
   protected readonly endsConcentration = computed(() => {
     const values = this.newEffect();
-    const caster = this.casters().find((c) => c.id === values.source);
+    const caster = this.casterChoices().find((c) => c.id === values.source);
     const on = caster?.concentratingOn;
     const name = (values.kind === 'feature' ? (this.featurePicked()?.name ?? '') : values.name).trim();
     if (!values.concentration || !caster || !on || on.toLowerCase() === name.toLowerCase()) return '';
@@ -232,7 +259,7 @@ export class DndEffectFormComponent {
   protected readonly repeat = computed(() => {
     const same = this.repeated();
     if (!same) return null;
-    const from = this.casters().find((c) => c.id === same.source_character_id)?.name;
+    const from = this.casterChoices().find((c) => c.id === same.source_character_id)?.name;
     return from ? `${same.name} from ${from} is on it already` : `${same.name} is on it already`;
   });
 
@@ -241,6 +268,7 @@ export class DndEffectFormComponent {
     effect(() => {
       const name = this.newEffect().name;
       if (untracked(this.picked)?.name !== name) untracked(() => this.picked.set(null));
+      if (untracked(this.joined)?.spellName !== name) untracked(() => this.joined.set(null));
     });
     // a condition's own polarity until changed by hand: set when the kind or the condition changes, not on
     // the first run, which only reads them
@@ -256,14 +284,19 @@ export class DndEffectFormComponent {
         kind === 'condition' ? DndVttModels.Vtt.conditionPolarity(condition) : kind === 'feature' ? 'good' : 'neutral';
       untracked(() => this.effectForm.polarity().value.set(polarity));
     });
-    // the first caster by default, until another of them is picked
+    // another caster picked: it's their own cast, so the spell is picked from the list again
     effect(() => {
-      const casters = this.casters();
+      const source = this.effectForm.source().value();
+      if (untracked(this.joined)?.casterId !== source) untracked(() => this.joined.set(null));
+    });
+    // with several to pick from, nobody until one is picked
+    effect(() => {
+      const casters = this.casterChoices();
       untracked(() => {
         const source = this.newEffect().source;
         if (source !== null && casters.some((c) => c.id === source)) return;
-        const first = casters[0]?.id ?? null;
-        if (first !== source) this.effectForm.source().value.set(first);
+        const only = casters.length === 1 ? casters[0].id : null;
+        if (only !== source) this.effectForm.source().value.set(only);
       });
     });
     // a feature's source is one who gives something, and its feature one of theirs
@@ -281,14 +314,24 @@ export class DndEffectFormComponent {
   }
 
   protected pickSpell(event: MatAutocompleteSelectedEvent): void {
-    const spell = event.option.value as SpellPick;
-    this.picked.set(spell);
-    this.effectForm.name().value.set(spell.name);
+    const choice = event.option.value as SpellPick | DndHeldSpell;
+    if ('casterId' in choice) {
+      this.picked.set(null);
+      this.joined.set(choice);
+      this.effectForm.name().value.set(choice.spellName);
+      this.effectForm.concentration().value.set(true);
+      this.effectForm.source().value.set(choice.casterId);
+      return;
+    }
+    this.joined.set(null);
+    this.picked.set(choice);
+    this.effectForm.name().value.set(choice.name);
+    this.effectForm.concentration().value.set(choice.concentration);
   }
 
-  /** what the list shows: the name and its source, as the catalog has several of one spell */
-  protected spellLabel(spell: SpellPick | string): string {
-    return typeof spell === 'string' ? spell : spell.name;
+  protected spellLabel(spell: SpellPick | DndHeldSpell | string): string {
+    if (typeof spell === 'string') return spell;
+    return 'casterId' in spell ? spell.spellName : spell.name;
   }
 
   private fromSource(effect: DndVttModels.Vtt.VttEffectSchema): boolean {
@@ -319,6 +362,7 @@ export class DndEffectFormComponent {
       ...(values.kind === 'spell' && picked?.asksSkill && values.skill ? { choice: values.skill } : {}),
     });
     this.picked.set(null);
+    this.joined.set(null);
     // ready for the next one: the kind, condition, polarity, unit, caster and who sees it stay
     this.newEffect.update((fields) => ({ ...fields, name: '', duration: null, key: false, concentration: false }));
     this.effectForm().reset();

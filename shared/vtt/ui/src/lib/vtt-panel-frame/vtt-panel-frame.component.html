@@ -27,7 +27,7 @@
       </button>
     }
   </header>
-  <div class="vtt-panel-frame-body">
+  <div class="vtt-panel-frame-body" (mousedown)="keepTabArrowsUnfocused($event)">
     <ng-content />
   </div>
   <ng-content select="[panelFooter]" />

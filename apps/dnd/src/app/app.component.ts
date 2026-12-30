@@ -69,9 +69,6 @@ export class AppComponent {
     ),
     { initialValue: false },
   );
-  public sidnavHeight = computed<string>(() => {
-    return this.fullPage() ? '100dvh' : `calc(100dvh - ${this.toolbarHeight()}px)`;
-  });
 
   filterRoutes(routes: SharedSidenavRouterItem[]): SharedSidenavRouterItem[] {
     return routes.reduce<SharedSidenavRouterItem[]>((acc, route) => {

@@ -36,6 +36,17 @@ function casters(party: DndVttAddEffectParty, gm: boolean): DndAddEffectData['ca
     concentratingOn: party.concentrations.get(character.id) ?? null,
   }));
 }
+/** a player's: what the others' characters keep up, to join on what the player plays */
+function heldByOthers(party: DndVttAddEffectParty, gm: boolean): DndAddEffectData['held'] {
+  if (gm) return [];
+  const mine = new Set(party.mine.map((c) => c.id));
+  return party.characters.flatMap((character) => {
+    const spellName = party.concentrations.get(character.id);
+    return spellName && !mine.has(character.id)
+      ? [{ casterId: character.id, casterName: character.name, spellName }]
+      : [];
+  });
+}
 
 /**
  * Opens the add-status dialog for a token, with what the viewer may offer: the casters they can name
@@ -55,6 +66,7 @@ export class DndVttAddEffectService {
     const target = playTarget(token);
     const data: DndAddEffectData = {
       casters: casters(party, gm),
+      held: heldByOthers(party, gm),
       gives: party.gives,
       gm,
       own: canEditPlay(token, gm, card),
@@ -78,6 +90,7 @@ export class DndVttAddEffectService {
     }
     const data: DndAddEffectData = {
       casters: casters(party, gm),
+      held: heldByOthers(party, gm),
       gives: party.gives,
       gm,
       own: tokens.every((token) => canEditPlay(token, gm, null)),

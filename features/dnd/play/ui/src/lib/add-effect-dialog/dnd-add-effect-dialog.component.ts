@@ -6,9 +6,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { SharedDialogHeaderComponent } from '@ttrpg-ui/shared/dialog/ui';
 import { DndVttModels } from '@ttrpg-ui/features/dnd/vtt/models';
 import { DndCampaignModels } from '@ttrpg-ui/features/dnd/campaigns/models';
-import { DndEffectFormComponent } from '../effect-form/dnd-effect-form.component';
+import { DndEffectFormComponent, type DndHeldSpell } from '../effect-form/dnd-effect-form.component';
 export interface DndAddEffectData {
   casters: readonly { id: string; name: string; concentratingOn?: string | null }[];
+  held?: readonly DndHeldSpell[];
   /** loaded as the dialog opens */
   gives?: Signal<readonly DndCampaignModels.Campaigns.CampaignGive[]>;
   gm: boolean;

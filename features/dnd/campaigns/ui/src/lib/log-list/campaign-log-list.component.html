@@ -31,6 +31,8 @@
         [class.dnd-log-roll]="view.style === 'roll'"
         [class.dnd-log-crit]="view.natural === 'crit'"
         [class.dnd-log-fumble]="view.natural === 'fumble'"
+        [class.dnd-log-shown]="shownId() === view.entry.id"
+        (animationend)="onShownEnd($event)"
         [class.dnd-log-fight]="!!view.entry.encounter_id"
       >
         <div class="dnd-log-meta g-text-label-sm">
@@ -38,7 +40,7 @@
             <mat-icon inline aria-hidden="true">{{ view.icon }}</mat-icon>
           }
           @if (view.entry.kind !== 'combat') {
-            <span>{{ view.mine ? 'You' : view.entry.speaker }}</span>
+            <span>{{ view.speaker }}</span>
           }
           @if (view.whisperTo) {
             <mat-icon inline aria-hidden="true">lock</mat-icon>
@@ -110,6 +112,7 @@
                 (rollDamage)="onRollDamage(view, $event)"
                 (damagePicked)="onDamagePicked(view, $event)"
                 (showEntry)="showEntry($event)"
+                (addDie)="onAddDie(view, $event)"
               />
             } @else {
               <p class="g-text-body m-0">{{ view.entry.body }}</p>

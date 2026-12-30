@@ -46,6 +46,27 @@ export function withDndPlay() {
         );
       };
 
+      /** a DM making a monster invisible (a token nobody plays) also takes it from the players, who couldn't see it */
+      const hiddenBy = (target: DndVttModels.Vtt.DndPlayTarget, effect: DndVttModels.Vtt.DndEffectFields) => {
+        const token = 'token_id' in target ? store.tokens().get(target.token_id) : undefined;
+        const hides =
+          store.role() === 'gm' &&
+          effect.condition === 'invisible' &&
+          !!token &&
+          DndVttModels.Vtt.visibilityOf(token) === 'everyone' &&
+          !token.data.characterId &&
+          !token.data.controllerCharacterId;
+        return hides ? token : null;
+      };
+      const hide = (token: VttToken<Data>): void => {
+        setVisibility(token.id, 'dms');
+        const who = token.name || 'It';
+        notifications.openSnackBar(
+          `${who} is invisible, so only the DMs see it now. Who sees it, in its right-click menu, shows it again.`,
+          'close',
+          { duration: 8000 },
+        );
+      };
       return {
         setVisibility,
         /**
@@ -59,29 +80,17 @@ export function withDndPlay() {
         undoHealth(target: DndVttModels.Vtt.DndPlayTarget): void {
           command({ type: 'health.undo', ...target }, "Couldn't undo");
         },
-        /**
-         * A DM making a monster invisible (a token nobody plays) also takes it from the players, who couldn't see
-         * it; "Who sees it" shows it again. The party's own invisible tokens stay, as ghosts
-         */
+        /** The party's own invisible tokens stay, as ghosts */
         addEffect(target: DndVttModels.Vtt.DndPlayTarget, effect: DndVttModels.Vtt.DndEffectFields): void {
-          const token = 'token_id' in target ? store.tokens().get(target.token_id) : undefined;
-          const hides =
-            store.role() === 'gm' &&
-            effect.condition === 'invisible' &&
-            !!token &&
-            DndVttModels.Vtt.visibilityOf(token) === 'everyone' &&
-            !token.data.characterId &&
-            !token.data.controllerCharacterId;
-          command({ type: 'effect.add', ...target, ...effect }, "Couldn't add the effect", () => {
-            if (!hides || !token) return;
-            setVisibility(token.id, 'dms');
-            const who = token.name || 'It';
-            notifications.openSnackBar(
-              `${who} is invisible, so only the DMs see it now. Who sees it, in its right-click menu, shows it again.`,
-              'close',
-              { duration: 8000 },
-            );
-          });
+          const token = hiddenBy(target, effect);
+          command({ type: 'effect.add', ...target, ...effect }, "Couldn't add the effect", () => token && hide(token));
+        },
+        /** one command, so a refusal for one (a Bless that affects 3, for 4) adds it to none */
+        addEffects(targets: readonly DndVttModels.Vtt.DndPlayTarget[], effect: DndVttModels.Vtt.DndEffectFields): void {
+          const hidden = targets.flatMap((target) => hiddenBy(target, effect) ?? []);
+          command({ type: 'effect.add', targets: [...targets], ...effect }, "Couldn't add the effect", () =>
+            hidden.forEach(hide),
+          );
         },
         removeEffect(target: DndVttModels.Vtt.DndPlayTarget, effectId: string): void {
           command({ type: 'effect.remove', ...target, effect_id: effectId }, "Couldn't remove the effect");

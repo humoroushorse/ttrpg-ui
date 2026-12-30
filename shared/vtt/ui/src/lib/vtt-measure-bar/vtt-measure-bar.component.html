@@ -71,16 +71,19 @@
       <mat-icon>backspace</mat-icon>
     </button>
   }
-  <!-- the keyboard's way to measure: its own focus, so the arrows don't move tokens or the page -->
+  <!-- the keyboard's way to measure: its own focus, so the arrows don't move tokens or the page. Its name stays
+       the same and the keys are its description, read once; each move announces only the cell -->
+  <span id="vtt-measure-keys-help" class="cdk-visually-hidden"
+    >Arrow keys move the cursor, Space starts a measure there and then adds a stop, Backspace takes the last stop away,
+    Esc clears it.</span
+  >
   <div
     class="vtt-measure-keys"
     tabindex="0"
     role="group"
     aria-roledescription="cell cursor"
-    [attr.aria-label]="
-      'Measure with the keyboard: arrow keys move the cursor, Space starts a measure there and then adds a stop, Backspace takes the last stop away, Esc clears it. ' +
-      cursorLabel()
-    "
+    aria-label="Measure with the keyboard"
+    aria-describedby="vtt-measure-keys-help"
     matTooltip="Measure with the keyboard"
     matTooltipPosition="right"
     (keydown)="onKey($event)"

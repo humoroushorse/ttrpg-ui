@@ -62,7 +62,7 @@ export class TableSelection {
       .openForMany(this.store.selectedTokens(), this.gm(), tableParty(this.store), fight)
       .subscribe((result) => {
         if (!result) return;
-        for (const target of result.targets) this.store.addEffect(target, result.effect);
+        this.store.addEffects(result.targets, result.effect);
       });
   }
 

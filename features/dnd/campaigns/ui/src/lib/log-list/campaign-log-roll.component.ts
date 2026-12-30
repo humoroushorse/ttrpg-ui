@@ -53,6 +53,8 @@ export class DndCampaignLogRollComponent {
   readonly damagePicked = output<LogDamagePicks>();
   /** go to the damage roll's entry */
   readonly showEntry = output<string>();
+  /** an offered die's key */
+  readonly addDie = output<string>();
   /** a DM's look at what an entered roll's dice can come to */
   protected readonly rangeShown = signal(false);
 

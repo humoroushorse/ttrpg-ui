@@ -9,7 +9,10 @@ import { DndRollChoices } from '@ttrpg-ui/features/dnd/characters/data-access';
 import { DndVttTableStore } from '@ttrpg-ui/features/dnd/vtt/data-access';
 import { DndSheetRollPromptService, sheetRollTitle } from '@ttrpg-ui/features/dnd/play/ui';
 import { combatantFace } from '@ttrpg-ui/features/dnd/vtt/ui';
-import type { LogDamagePick, LogDamageRoll } from '@ttrpg-ui/features/dnd/campaigns/ui';
+import type { LogAddDie, LogDamagePick, LogDamageRoll } from '@ttrpg-ui/features/dnd/campaigns/ui';
+import { DndCampaignLogApiService } from '@ttrpg-ui/features/dnd/campaigns/data-access';
+import { SharedNotificationService } from '@ttrpg-ui/shared/notification/data-access';
+import { getErrorMessage } from '@ttrpg-ui/shared/store/util';
 import { TableLog } from './table-log';
 type Mode = DndVttModels.Vtt.DndRollMode;
 type Fight = DndVttModels.Vtt.VttEncounterSchema;
@@ -30,6 +33,8 @@ export class TableDice {
   private readonly prompts = inject(DndSheetRollPromptService);
   private readonly tableLog = inject(TableLog);
   private readonly choices = inject(DndRollChoices);
+  private readonly logApi = inject(DndCampaignLogApiService);
+  private readonly notifications = inject(SharedNotificationService);
   readonly open = computed(() => this.settings.openPanels().includes(DICE_PANEL));
   readonly panelToggles = computed<VttPanelToggle[]>(() => [
     { id: DICE_PANEL, label: 'Dice', icon: 'casino', shown: this.open() },
@@ -72,6 +77,13 @@ export class TableDice {
     this.choices.remember(pick.key, pick.grip, pick.damageType);
   }
   /** an attack card's Roll damage; its grip and damage type are kept for that attack's next one */
+  /** the log's stream brings the card back with the die */
+  addDie(add: LogAddDie): void {
+    this.logApi.addToRoll(add.characterId, add.entryId, add.key).subscribe({
+      error: (error: unknown) =>
+        this.notifications.open({ message: getErrorMessage(error), state: 'error' }).subscribe(),
+    });
+  }
   rollDamage(roll: LogDamageRoll): void {
     this.choices.remember(roll.key, roll.grip, roll.damageType);
     this.rollSheet(

@@ -1,17 +1,21 @@
 <aside class="sheet-panel" aria-label="Side panel">
   <div class="sheet-panel-row">
-    <mat-tab-group
-      class="grow"
-      animationDuration="0ms"
-      mat-stretch-tabs="false"
-      aria-label="Side panel tools"
-      [selectedIndex]="tabIndex()"
-      (selectedIndexChange)="selectTab($event)"
-    >
-      @for (tab of tabs(); track tab.id) {
-        <mat-tab [label]="tab.label" />
-      }
-    </mat-tab-group>
+    <!-- made again when Rolls comes or goes (the sheet loads): a tab group keeps its tab when one is added before
+         it, and would stop matching the panel's tab -->
+    @for (shown of [tabs()]; track shown.length) {
+      <mat-tab-group
+        class="grow"
+        animationDuration="0ms"
+        mat-stretch-tabs="false"
+        aria-label="Side panel tools"
+        [selectedIndex]="tabIndex()"
+        (selectedIndexChange)="selectTab($event)"
+      >
+        @for (tab of shown; track tab.id) {
+          <mat-tab [label]="tab.label" />
+        }
+      </mat-tab-group>
+    }
     <button
       mat-icon-button
       type="button"
@@ -53,6 +57,7 @@
           (remove)="feed.remove($event)"
           (rollDamage)="rolls.rollDamage($event)"
           (damagePicked)="rolls.rememberDamage($event)"
+          (addDie)="rolls.addDie($event)"
         />
       } @else {
         <div class="sheet-panel-row">
@@ -70,6 +75,7 @@
           (loadOlder)="ownLog.loadOlder()"
           (rollDamage)="rolls.rollDamage($event)"
           (damagePicked)="rolls.rememberDamage($event)"
+          (addDie)="rolls.addDie($event)"
         />
       }
     }

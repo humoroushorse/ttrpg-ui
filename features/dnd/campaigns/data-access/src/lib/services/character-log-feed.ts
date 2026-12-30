@@ -45,6 +45,11 @@ export class DndCharacterLogFeed {
     });
   }
 
+  /** an entry changed after it was written (a die added after the roll) */
+  replace(entry: Entry): void {
+    this.entries.set(this.entries().map((e) => (e.id === entry.id ? entry : e)));
+  }
+
   loadOlder(): void {
     const oldest = this.entries()[0];
     if (!this.characterId || !oldest || !this.more() || this.loading()) return;

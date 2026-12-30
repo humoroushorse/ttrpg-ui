@@ -109,7 +109,9 @@ export class DndCharacterSpellsComponent {
   protected cast(spell: Spell): void {
     if (spell.level === 0) {
       const map = this.campaignId() && spell.area_shapes.length ? 'waiting' : 'none';
-      this.send(this.castOf(spell, { level: 0, slot: 'none', map }));
+      this.castDialog
+        .askCantrip(spell, this.concentratingOn())
+        .subscribe((yes) => yes && this.send(this.castOf(spell, { level: 0, slot: 'none', map })));
       return;
     }
     const card = this.card();

@@ -38,6 +38,16 @@ export interface LogDamageRoll extends LogDamagePick {
   entryId: string;
   attackName: string;
 }
+/** one of a roll's offered dice, added after the roll */
+export interface LogAddDie {
+  entryId: string;
+  characterId: string;
+  key: string;
+}
+export function logAddDie(view: LogEntryView, key: string): LogAddDie | null {
+  const characterId = view.entry.payload.sheet?.character_id;
+  return characterId ? { entryId: view.entry.id, characterId, key } : null;
+}
 /** this close to the top, the next older page loads; this close to the bottom counts as at the bottom */
 const NEAR_TOP_REM = 4;
 const NEAR_BOTTOM_REM = 3;
@@ -96,6 +106,7 @@ export class DndCampaignLogListComponent {
   readonly damageTypes = input<Readonly<Record<string, string>>>({});
   readonly rollDamage = output<LogDamageRoll>();
   readonly damagePicked = output<LogDamagePick>();
+  readonly addDie = output<LogAddDie>();
 
   protected readonly entryElementId = logEntryElementId;
 
@@ -176,12 +187,24 @@ export class DndCampaignLogListComponent {
   protected onDamagePicked(view: LogEntryView, picks: LogDamagePicks): void {
     if (view.damage) this.damagePicked.emit({ ...picks, key: view.damage.key });
   }
+  protected onAddDie(view: LogEntryView, key: string): void {
+    const add = logAddDie(view, key);
+    if (add) this.addDie.emit(add);
+  }
+
+  /** lit up until its animation ends */
+  protected readonly shownId = signal<string | null>(null);
 
   /** an entry this list has: in view and focused, so it's read out; one older than the list's pages isn't */
   protected showEntry(entryId: string): void {
     const element = this.scroller().nativeElement.querySelector<HTMLElement>(`#${logEntryElementId(entryId)}`);
     element?.scrollIntoView({ block: 'nearest' });
     element?.focus();
+    if (element) this.shownId.set(entryId);
+  }
+  /** its own animation, not one of its buttons' */
+  protected onShownEnd(event: AnimationEvent): void {
+    if (event.target === event.currentTarget) this.shownId.set(null);
   }
 
   protected toggleBreakdown(id: string): void {

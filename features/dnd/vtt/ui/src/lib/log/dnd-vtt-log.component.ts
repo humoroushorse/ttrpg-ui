@@ -15,6 +15,7 @@ import {
   DndCampaignLogFiltersComponent,
   DndCampaignLogListComponent,
   logFilterNote,
+  type LogAddDie,
   type LogDamagePick,
   type LogDamageRoll,
 } from '@ttrpg-ui/features/dnd/campaigns/ui';
@@ -98,6 +99,7 @@ export class DndVttLogComponent {
   readonly damageTypes = input<Readonly<Record<string, string>>>({});
   readonly rollDamage = output<LogDamageRoll>();
   readonly damagePicked = output<LogDamagePick>();
+  readonly addDie = output<LogAddDie>();
 
   protected readonly shares = DndCampaignModels.Log.ROLL_SHARES;
   protected readonly note = computed(() => logFilterNote(this.filter()));

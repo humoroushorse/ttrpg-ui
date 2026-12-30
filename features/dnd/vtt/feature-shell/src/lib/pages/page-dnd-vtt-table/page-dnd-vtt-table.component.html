@@ -366,6 +366,7 @@
         [damageTypes]="tableDice.damageTypes()"
         (rollDamage)="tableDice.rollDamage($event)"
         (damagePicked)="tableDice.rememberDamage($event)"
+        (addDie)="tableDice.addDie($event)"
         (loadOlder)="store.loadOlderLog()"
         (edit)="store.editMessage($event.id, $event.body)"
         (remove)="store.deleteMessage($event)"

@@ -96,6 +96,19 @@
       <span class="g-text-label-sm g-color-error">Nat 1</span>
     }
   </div>
+  @if (roll.damageTypes) {
+    <p class="g-text-body-sm m-0">{{ roll.damageTypes }}</p>
+  }
+}
+@if (roll.added) {
+  <p class="g-text-label-sm m-0">Added after the roll: {{ roll.added }}</p>
+}
+@if (roll.offered.length) {
+  <div class="dnd-log-roll-offered">
+    @for (die of roll.offered; track die.key) {
+      <button mat-stroked-button type="button" (click)="addDie.emit(die.key)">{{ die.label }}</button>
+    }
+  </div>
 }
 @let toggleLabel = expanded() ? 'Hide where it came from' : 'Show where it came from';
 <button
@@ -119,7 +132,9 @@
 @if (roll.damage; as damage) {
   <div class="dnd-log-roll-damage">
     @if (damage.rolled; as rolled) {
-      <span class="g-text-body-sm">Damage {{ rolled.total === null ? 'rolled' : rolled.total }}</span>
+      <span class="g-text-body-sm"
+        >Damage {{ rolled.total === null ? 'rolled' : rolled.total }}{{ rolled.types ? ': ' + rolled.types : '' }}</span
+      >
       <button mat-button type="button" (click)="showEntry.emit(rolled.id)">Show the damage roll</button>
     } @else if (damage.mayRoll) {
       <lib-shared-split-button

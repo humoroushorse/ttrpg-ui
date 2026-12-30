@@ -22,13 +22,19 @@ export class DndOfflineCopies {
   private readonly shown = signal<ReadonlyMap<string, number>>(new Map());
   /** the characters shown from their copy, and when it was saved (ms) */
   readonly shownFromCopy = this.shown.asReadonly();
-  /** bumped when another tab changes the copies while this one is offline, so what it shows is read again */
+  /** bumped when another tab changes a copy this one shows, so it's read again */
   readonly revision = signal(0);
 
   constructor() {
     this.db.notices.pipe(takeUntilDestroyed()).subscribe((notice) => {
-      if (!notice.store) this.shown.set(new Map());
-      if (!this.pwa.online()) this.revision.update((n) => n + 1);
+      if (!notice.store) {
+        this.shown.set(new Map());
+        return;
+      }
+      // only a copy shown here: a tab showing what the server sent would load again, save, and tell the other tab,
+      // back and forth for as long as both think they're offline
+      const shownHere = notice.key === undefined ? this.shown().size > 0 : this.shown().has(notice.key);
+      if (notice.store === CHARACTERS && shownHere) this.revision.update((n) => n + 1);
     });
   }
 

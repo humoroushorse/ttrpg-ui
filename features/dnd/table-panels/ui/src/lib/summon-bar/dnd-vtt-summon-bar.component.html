@@ -94,16 +94,19 @@
     </form>
   }
   <p class="g-text-body-sm m-0" role="status" [class.g-color-error]="summon().warning">{{ summon().label }}</p>
-  <!-- the keyboard's way to place one: its own focus, so the arrows don't move tokens or the page -->
+  <!-- the keyboard's way to place one: its own focus, so the arrows don't move tokens or the page. Its name stays
+       the same and the keys are its description, read once; each move announces only the cell -->
+  <span id="dnd-vtt-summon-keys-help" class="cdk-visually-hidden"
+    >Arrow keys move the cursor, Space or Enter puts one down, Esc stops.</span
+  >
   <div
     #keys
     class="dnd-vtt-summon-keys g-text-body-sm"
     tabindex="0"
     role="group"
     aria-roledescription="cell cursor"
-    [attr.aria-label]="
-      'Place with the keyboard: arrow keys move the cursor, Space or Enter puts one down, Esc stops. ' + cursorLabel()
-    "
+    aria-label="Place with the keyboard"
+    aria-describedby="dnd-vtt-summon-keys-help"
     (keydown)="onKey($event)"
   >
     {{ cursorLabel() }}

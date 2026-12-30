@@ -1,4 +1,17 @@
+// the offline banner, the toolbar and the page share the window: the page gets what they leave
+:host {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.app-body {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
 .component-toolbar {
+  flex: none;
   background-color: var(--g-color-primary);
   color: var(--g-color-on-primary);
 

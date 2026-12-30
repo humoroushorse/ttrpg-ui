@@ -32,4 +32,11 @@ export class VttPanelFrameComponent {
   readonly dismiss = output<void>();
   /** the panel it frames, for its grip; none when it's shown inside something else */
   protected readonly panel = inject(VttPanelDirective, { optional: true });
+  /**
+   * A tab group's scroll arrows take focus on their first click (tabindex -1), and the browser scrolls the panel's
+   * body sideways to show the arrow: the whole panel seemed to jump. Their own mousedown still scrolls the tabs.
+   */
+  protected keepTabArrowsUnfocused(event: MouseEvent): void {
+    if ((event.target as Element | null)?.closest('.mat-mdc-tab-header-pagination')) event.preventDefault();
+  }
 }

@@ -11,6 +11,7 @@ export interface SpellPick {
   asksSkill: boolean;
   /** its atoms change rolls (Bless); without any, adding it only shows */
   changesRolls: boolean;
+  concentration: boolean;
 }
 
 /**

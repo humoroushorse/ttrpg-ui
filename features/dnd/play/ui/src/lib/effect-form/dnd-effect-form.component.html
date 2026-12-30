@@ -67,15 +67,19 @@
         [placeholder]="kind === 'spell' ? 'Bless, Hex, Faerie Fire' : 'Cursed, Inspired, Marked'"
       />
       <mat-autocomplete #spellList="matAutocomplete" [displayWith]="spellLabel" (optionSelected)="pickSpell($event)">
+        @if (heldPicks().length) {
+          <mat-optgroup label="Kept up by others: join it">
+            @for (held of heldPicks(); track held.casterId) {
+              <mat-option [value]="held">{{ held.spellName }} ({{ held.casterName }}'s)</mat-option>
+            }
+          </mat-optgroup>
+        }
         @for (spell of spellPicks(); track spell.id) {
           <mat-option [value]="spell"
             >{{ spell.name }} <span class="g-text-body-sm">{{ spell.source }}</span></mat-option
           >
         }
       </mat-autocomplete>
-      @if (kind === 'spell' && effectForm.name().value().trim() && !picked()) {
-        <mat-hint>Pick it from the list for its rules to apply</mat-hint>
-      }
       @if (repeat(); as same) {
         @if (!heldTwice()) {
           <mat-hint class="g-color-warning">{{ same }}: this adds another</mat-hint>
@@ -83,6 +87,8 @@
       }
       @if (effectForm.name().getError('maxLength')) {
         <mat-error>60 characters at most</mat-error>
+      } @else if (effectForm.name().getError('unpicked')) {
+        <mat-error>Pick a spell from the list</mat-error>
       } @else if (effectForm.name().getError('repeated')) {
         <mat-error>{{ repeat() }}, kept up by the caster's concentration</mat-error>
       } @else {
@@ -148,7 +154,7 @@
   }
   <div class="dnd-effect-form-flags">
     <mat-checkbox [formField]="effectForm.key">Key (first on the token)</mat-checkbox>
-    @if (casters().length) {
+    @if (casterChoices().length) {
       <mat-checkbox [formField]="effectForm.concentration">Concentration</mat-checkbox>
     }
   </div>
@@ -156,11 +162,11 @@
     <mat-form-field>
       <mat-label>{{ kind === 'spell' ? 'Cast by' : 'From' }}</mat-label>
       <mat-select [formField]="effectForm.source">
-        @for (caster of casters(); track caster.id) {
+        @for (caster of casterChoices(); track caster.id) {
           <mat-option [value]="caster.id">{{ caster.name }}</mat-option>
         }
       </mat-select>
-      <mat-error>Pick who it comes from</mat-error>
+      <mat-error>{{ kind === 'spell' ? 'Pick who cast it' : 'Pick who it comes from' }}</mat-error>
       @if (endsConcentration(); as ends) {
         <mat-hint class="g-color-warning">{{ ends }}</mat-hint>
       } @else if (effectForm.concentration().value()) {
